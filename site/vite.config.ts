@@ -33,7 +33,9 @@ export default defineConfig(({ mode }) => {
           chunkFileNames: 'assets/js/[name]-[hash].js',
           assetFileNames({ names }) {
             const name = names[0] ?? ''
-            if (name.endsWith('.bin')) return 'assets/models/[name]-[hash][extname]'
+            if (name.endsWith('.bin')) {
+              return name.includes('boneTexture') ? 'assets/textures/[name]-[hash][extname]' : 'assets/models/[name]-[hash][extname]'
+            }
             if (name.endsWith('.jpg')) return 'assets/textures/[name]-[hash][extname]'
             if (name.endsWith('.svg') || name.endsWith('.png')) return 'assets/icons/[name]-[hash][extname]'
             return 'assets/[ext]/[name]-[hash][extname]'

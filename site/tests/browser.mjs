@@ -85,8 +85,8 @@ async function load(path, expectFailure = false) {
   await until(() => requests().filter(entry => entry.name.endsWith('.jpg')).length >= 2, '左右虹膜贴图')
   const models = requests().map(entry => new URL(entry.name).pathname)
     .filter(name => name.endsWith('.bin') || name.endsWith('.jpg')).sort()
-  check(models.length === 4 && new Set(models).size === 4 && models.filter(name => name.endsWith('.bin')).length === 2,
-    win.location.pathname + ' 独立加载两份模型与两张贴图，各一次')
+  check(models.length === 5 && new Set(models).size === 5 && models.filter(name => name.endsWith('.bin')).length === 3,
+    win.location.pathname + ' 独立加载模型、肌束、骨面纹理与两张贴图，各一次')
   return models
 }
 
@@ -192,8 +192,19 @@ async function run() {
   check(find('[data-act="more"]').getAttribute('aria-expanded') === 'true', '横屏更多菜单可用')
   await click('#peekMenu [data-act="xray-self"]')
   check(atlas().state.xray === 'self', '切换当前分件透明')
+  await click('[data-act="more"]')
+  await click('#peekMenu [data-act="xray-others"]')
+  check(atlas().state.xray === 'others', '切换其他分件透明')
+  await click('#btnShot')
+  await until(() => find('#shareDialog')?.open && !find('#shareImage')?.hidden, '截图分享预览')
+  check(find('#shareImage').getAttribute('src')?.startsWith('blob:') &&
+    find('#shareImage').naturalWidth === 1200 && !find('#shareSave').disabled, '截图分享使用当前纹理生成预览')
+  await click('#shareClose')
+  await until(() => !find('#shareDialog')?.open, '关闭截图分享')
   if (!offline) {
     await fetch('/fail-model', { method: 'POST' })
+    await load('/share/', true)
+    await fetch('/fail-texture', { method: 'POST' })
     await load('/share/', true)
     await load()
     check(!find('.startup-error') && !atlas().state.selected, '网络恢复后可从错误提示重新加载')

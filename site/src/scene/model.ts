@@ -36,11 +36,13 @@ function createEntry(
 
 export type Entry = ReturnType<typeof createEntry>
 
-export function createModel({ vertices, fibers }: ModelBuffers, maxAnisotropy: number, invalidate: () => void) {
+export function createModel(
+  { vertices, fibers }: ModelBuffers, bonePixels: Uint8Array, maxAnisotropy: number, invalidate: () => void,
+) {
   const root = new Group()
   const bounds = new Box3()
   const eyes = createEyes(invalidate)
-  const texture = createBoneTexture(maxAnisotropy)
+  const texture = createBoneTexture(maxAnisotropy, bonePixels)
   const byId = new Map<string, Entry>()
 
   for (const item of meshes) {

@@ -3,6 +3,7 @@ import { presetLight, type Light, type RenderMode } from '../lighting/light'
 import { loadModelBuffers, type ModelBuffers } from '../model/buffers'
 import { partById, viewLayers } from '../model/parts'
 import { jawVisible } from '../scene/jaw'
+import { loadBoneTexturePixels } from '../scene/materials/boneTexture'
 import { createViewer, type Viewer } from '../scene/viewer'
 import { views, type View } from '../scene/views'
 import { useKeyboard } from './keyboard'
@@ -103,8 +104,12 @@ export function provideAtlas() {
 
   async function initViewer() {
     let buffers: ModelBuffers
+    let bonePixels: Uint8Array
     try {
-      buffers = await loadModelBuffers(request.signal)
+      [buffers, bonePixels] = await Promise.all([
+        loadModelBuffers(request.signal),
+        loadBoneTexturePixels(request.signal),
+      ])
     } catch (error) {
       if (request.signal.aborted) return
       request.abort()
@@ -114,7 +119,7 @@ export function provideAtlas() {
     }
     if (request.signal.aborted) return
     try {
-      viewer = createViewer(document.getElementById('stage')!, state, buffers, {
+      viewer = createViewer(document.getElementById('stage')!, state, buffers, bonePixels, {
         select: selection.pick, hover, interact: panels.cancelSettle,
         background(touch) {
           if (!touch) selection.select(null)

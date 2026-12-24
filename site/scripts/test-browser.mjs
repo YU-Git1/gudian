@@ -40,10 +40,15 @@ if (!offline) {
   }
 }
 let failNextModel = false
+let failNextTexture = false
 const result = Promise.withResolvers()
 const server = createServer((req, res) => {
   if (req.url === '/fail-model' && req.method === 'POST') {
     failNextModel = true
+    return res.end('OK')
+  }
+  if (req.url === '/fail-texture' && req.method === 'POST') {
+    failNextTexture = true
     return res.end('OK')
   }
   if (req.url === '/result' && req.method === 'POST') {
@@ -60,6 +65,10 @@ const server = createServer((req, res) => {
   const path = req.url.split('?')[0]
   if (failNextModel && path.startsWith('/assets/models/geometry-')) {
     failNextModel = false
+    return res.writeHead(404, { 'Cache-Control': 'no-store' }).end()
+  }
+  if (failNextTexture && path.startsWith('/assets/textures/boneTexture-')) {
+    failNextTexture = false
     return res.writeHead(404, { 'Cache-Control': 'no-store' }).end()
   }
   const file = routes.get(path)

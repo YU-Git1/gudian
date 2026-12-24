@@ -14,7 +14,7 @@ import { createViewport } from './viewport'
 
 /** 统一管理 WebGL 上下文、渲染循环和资源释放。Vue 只同步必要的业务状态。 */
 export function createViewer(
-  stage: HTMLElement, state: AtlasState, buffers: ModelBuffers,
+  stage: HTMLElement, state: AtlasState, buffers: ModelBuffers, bonePixels: Uint8Array,
   actions: Omit<PickActions, 'interrupt'> & { interact: () => void },
 ) {
   const canvas = stage.querySelector<HTMLCanvasElement>('#gl')!
@@ -39,7 +39,7 @@ export function createViewer(
     dirty = true
     schedule()
   }
-  const model = createModel(buffers, renderer.capabilities.getMaxAnisotropy(), invalidate)
+  const model = createModel(buffers, bonePixels, renderer.capabilities.getMaxAnisotropy(), invalidate)
   const viewport = createViewport(stage, state)
   const rig = createCamera(canvas, state, model, viewport, invalidate)
   const lights = createLights(scene, rig.camera, model.center)
