@@ -42,7 +42,7 @@ npm run dev
 | [src/lighting/](src/lighting/) | 布光预设、球面投影、键盘与触摸拖动 |
 | [src/scene/](src/scene/) | WebGL 生命周期、模型装配、镜头、拾取、标注、动画、材质、着色器和图像导出 |
 | [src/assets/models/](src/assets/models/) | 量化网格与肌束的 `.bin` 文件及其同名 JSON 索引、175 个分件和 16 个视图层的清单 |
-| [src/assets/textures/](src/assets/textures/)、[src/assets/icons/](src/assets/icons/) | 虹膜贴图和浏览器标签页图标 |
+| [src/assets/textures/](src/assets/textures/)、[src/assets/icons/](src/assets/icons/) | 虹膜贴图、预生成骨面纹理和站点图标 |
 | [src/model/](src/model/) | 资源加载、索引校验、网格解码、目录查询和显隐规则 |
 | [src/styles/main.scss](src/styles/main.scss) | Sass 入口。按区域和断点加载局部样式，顺序影响层叠 |
 | [vite.config.ts](vite.config.ts)、[build/](build/) | 资源路径和分包策略、分享入口生成、离线内嵌插件 |
@@ -57,7 +57,7 @@ npm run dev
 | 在线站点 | `dist/` 下的 `index.html`、`share/index.html` 和完整的 `assets/` | 从域名根路径提供静态服务，访问 `/` 或 `/share/` |
 | 离线分享 | `dist-offline/index.html` | 只需这一个文件，双击即可使用 |
 
-两个在线入口逐字节相同，均从 `/assets/` 加载资源。网格与肌束分别保存在 `models/`，虹膜在 `textures/`，图标在 `icons/`。模型索引、Vue、Three.js 和业务脚本按模块输出到 `js/`，样式放在 `css/`。静态服务可长期缓存带内容哈希的文件，HTML 入口应保留重新验证能力。请勿将整个开发目录作为公开站点。
+两个在线入口逐字节相同，均从 `/assets/` 加载资源。网格与肌束分别保存在 `models/`，骨面纹理和虹膜在 `textures/`，图标在 `icons/`。模型索引、Vue、Three.js 和业务脚本按模块输出到 `js/`，样式放在 `css/`。静态服务可长期缓存带内容哈希的文件，HTML 入口应保留重新验证能力。请勿将整个开发目录作为公开站点。
 
 从文件管理器双击本地在线入口时，浏览器会跳转到 `dist-offline/index.html` 并保留分件参数。新检出的仓库需要先运行 `npm run build:offline`，也可直接打开交付包中的独立文件。两种构建各自更新自己的输出目录，互不覆盖。
 
