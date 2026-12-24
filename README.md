@@ -12,8 +12,8 @@
 | --- | --- |
 | [`site/src/`](site/src/) | Vue 3、TypeScript、Sass 源码与模型 v2.4（175 件）数据 |
 | [`site/scripts/`](site/scripts/)、[`site/tests/`](site/tests/)、[`site/build/`](site/build/) | 构建校验、回归测试与打包配置 |
-| [`模型与素材/`](模型与素材/) | 界面设计稿与 logo |
-| [`文档/`](文档/) | 版本整理与校验记录 |
+| [`设计素材/`](设计素材/) | 界面设计稿与 logo（[`第一版/`](设计素材/第一版/)） |
+| [`文档/`](文档/) | 版本整理等历史记录 |
 | [`使用说明.md`](使用说明.md)、[`更新日志.md`](更新日志.md) | 操作说明与版本改动记录 |
 
 当前版本为骨点 v1.0.40 分享版（175 件）。离线包 `骨点-v1.0.40-分享版-发布包.zip` 从 [Releases](https://github.com/YU-Git1/gudian/releases) 下载（Release 资产 `gudian-v1.0.40-share-offline.zip`，SHA-256 `43caef91abaea007d3a7a6d1321354b8e4c649e3431b9dd0803497c9c999ad4f`），或取用本地 `交付/骨点-v1.0.40-分享版/`。
@@ -42,8 +42,8 @@ Windows 下双击 [site/启动骨点.cmd](site/启动骨点.cmd) 可预览现有
 - [使用说明](使用说明.md) —— 打开方式、界面操作、视图层与资料位置
 - [更新日志](更新日志.md) —— 各版本改动记录
 - [协作协议](协作协议.md) · [协作看板](协作看板.md) —— 多平台交接与任务记录
-- [界面设计稿](模型与素材/界面设计稿/)
+- [界面设计稿](设计素材/第一版/)
 
 ## 说明
 
-本仓库只收录站点源码、文档与界面设计稿。离线发布包（`交付/`）、旧站点 `成人颅骨3D解剖图谱.html`、Blender 建模工程（`建模工程/`）、构建成品与中间产物（`site/assets/`、`site/dist*/`、`_build/`）、旧版归档与旧网格数据保留在本地，不随仓库发布；离线包从 [Releases](https://github.com/YU-Git1/gudian/releases) 获取。
+本仓库只收录站点源码、文档与界面设计稿。离线发布包（`交付/`）、旧站点 `成人颅骨3D解剖图谱.html`、Blender 建模工程（`建模工程/`）、构建成品与中间产物（`site/assets/`、`site/dist*/`、`_build/`）与历史归档保留在本地，不随仓库发布；离线包从 [Releases](https://github.com/YU-Git1/gudian/releases) 获取。
