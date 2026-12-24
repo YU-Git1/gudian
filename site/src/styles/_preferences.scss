@@ -1,0 +1,38 @@
+/* 原生对话框负责焦点约束、键盘关闭和背景遮罩 */
+#preferences, #shareDialog {
+  width: min(472px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 32px);
+  margin: auto; padding: 0 20px 20px; border: 1px solid var(--line); border-radius: 20px;
+  background: #292929; color: var(--ink); font: inherit;
+  box-shadow: 0 24px 90px #0003; overflow-y: auto; overscroll-behavior: contain;
+}
+#preferences[open], #shareDialog[open] { animation: reveal .2s var(--ease); }
+#preferences::backdrop { background: #0008; }
+.pref-head { display: flex; height: 56px; align-items: center; justify-content: space-between; }
+.pref-head h2 { font-size: 16px; line-height: 24px; font-weight: 550; margin: 0; }
+#prefClose, #shareClose { width: 32px; height: 32px; background: transparent; color: white; margin-right: -8px; }
+#prefClose:hover, #shareClose:hover { background: #414141; }
+#prefClose:focus:not(:focus-visible), #shareClose:focus:not(:focus-visible) { outline: none; }
+#versionPane { display: flex; align-items: center; flex-direction: column; padding-top: 20px; min-height: 262px; }
+#versionPane .brand-mark { width: 48px; height: 48px; border-radius: 12px; }
+#versionPane strong { margin-top: 14px; font-size: 16px; font-weight: 600; line-height: 22px; }
+#versionPane > span { margin-top: 2px; line-height: 20px; color: #aaa; font-size: 14px; }
+.app-version { margin: 14px 0 0; font-size: 16px; font-weight: 400; line-height: 23px; }
+#updateStatus { display: block; min-height: 25px; color: #ccc; font-size: 12px; text-align: center; line-height: 25px; }
+#checkUpdate { min-width: 120px; font-size: 14px; background: #404040; border-radius: 24px; height: 32px; }
+#checkUpdate:hover { background: #505050; }
+#checkUpdate:disabled { cursor: progress; }
+#versionLog { font-size: 14px; line-height: 32px; margin-top: 8px; color: #d2d2d2; }
+.pref-section { margin: 2px 0 12px; border-radius: 14px; background: #323232; padding: 14px; }
+.layer-caption, .pref-row { display: flex; align-items: center; gap: 8px; }
+.layer-caption { justify-content: space-between; }
+.layer-caption span, .pref-section p, .pref-row small { color: #bdbdbd; font-size: 12px; font-weight: 400; }
+#layerSelect { display: block; padding: 7px 10px; width: 100%; font-family: inherit; cursor: pointer; margin: 10px 0 8px; color: #fff; }
+.pref-section p { margin: 10px 0 0; line-height: 1.6; }
+.pref-row { height: 44px; width: 100%; border-radius: 10px; padding: 0 10px; }
+.pref-row:hover { background: #383838; }
+.pref-row small, .pref-row i:last-child { margin-left: auto; color: #aaa; }
+.pref-row small + i:last-child { margin-left: 0; }
+@media (max-width: 400px) {
+  #preferences, #shareDialog { padding-inline: 14px; }
+  .pref-section { padding: 10px; }
+}

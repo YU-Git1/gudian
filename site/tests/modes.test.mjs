@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createState } from '../src/atlas/state.ts'
+import { createSelection } from '../src/atlas/selection.ts'
+import { createModes } from '../src/atlas/modes.ts'
+import { matchingLayer, parts, viewLayers } from '../src/model/parts.ts'
+
+function setup() {
+  const state = createState(false)
+  const actions = []
+  const panels = {
+    closeDrawer() {}, toggleLight() {}, selectionChanged() {}, desktopInspector() {}, cancelSettle() {},
+  }
+  const camera = {
+    snapshot: () => ({ position: actions.length }),
+    restore: saved => actions.push(['restore', saved.position]),
+    preset: view => actions.push(['preset', view]),
+    fit: () => actions.push(['fit']),
+    focus: id => actions.push(['focus', id]),
+    offset: () => actions.push(['offset']),
+  }
+  const afterLayout = callback => callback(camera)
+  const notify = () => {}
+  const selection = createSelection(state, panels, afterLayout, notify)
+  const modes = createModes(state, panels, selection, afterLayout, camera.snapshot, notify)
+  return { state, selection, modes, panels, actions }
+}
+
+test('牙列原位切换至拆开再退出，恢复最初显隐、选中、透明、旋转和镜头', () => {
+  const { state, selection, modes, actions } = setup()
+  selection.select('P22')
+  selection.togglePart('P01')
+  selection.toggleXray('others')
+  state.autoRotate = true
+  const before = [...state.hidden]
+  modes.teeth('arch')
+  assert.equal(state.hidden.size, 143)
+  assert.equal(state.selected, null)
+  assert.equal(state.autoRotate, false)
+  assert.equal(modes.dental.value, 'arch')
+  modes.teeth('spread')
+  assert.equal(modes.dental.value, 'spread')
+  modes.teeth('spread')
+  assert.deepEqual([...state.hidden], before)
+  assert.equal(state.selected, 'P22')
+  assert.equal(state.autoRotate, true)
+  assert.equal(state.xray, 'others')
+  assert.equal(state.spread, false)
+  assert.deepEqual(actions, [['fit'], ['preset', 'oblique'], ['preset', 'front'], ['restore', 1]])
+})
+
+test('肌肉和软组织独立恢复，互不覆盖上次摆位', () => {
+  const { state, modes } = setup()
+  modes.onlyGroup('muscle')
+  assert.equal(state.hidden.size, 105)
+  modes.onlyGroup('soft')
+  assert.equal(state.hidden.size, 124)
+  modes.onlyGroup('soft')
+  assert.equal(state.hidden.size, 105)
+  modes.onlyGroup('muscle')
+  assert.equal(state.hidden.size, 121)
+})
+
+test('全部肌肉显示后切换为隐藏全部，保留其它分件且不改变镜头', () => {
+  const { state, modes, actions } = setup()
+  state.hidden.delete('P01')
+  const before = new Set(state.hidden)
+  modes.allGroup('muscle')
+  assert.equal(state.hidden.size, before.size - 70)
+  assert.deepEqual(actions, [])
+  modes.allGroup('muscle')
+  // 再点隐藏全部：70 件肌肉全部隐藏，其余分件与进入“全部”前一致
+  assert.equal(state.hidden.size, before.size)
+  assert.deepEqual([...state.hidden].sort(), [...before].sort())
+  assert.deepEqual(actions, [])
+  // 仅看肌肉时点击它也会隐藏全部肌肉（此时仅看高亮随之取消）
+  modes.onlyGroup('muscle')
+  modes.allGroup('muscle')
+  const hiddenMuscles = parts.filter(p => p.group === 'muscle' && state.hidden.has(p.id))
+  assert.equal(hiddenMuscles.length, 70)
+})
+
+test('软组织显示全部后切换为隐藏全部，仅看软组织再次点击仍恢复进入前状态', () => {
+  const { state, modes, selection } = setup()
+  selection.select('P22')
+  const initial = [...state.hidden].sort()
+  modes.allGroup('soft')
+  assert.equal(state.hidden.size, initial.length - 51)
+  modes.allGroup('soft')
+  assert.deepEqual([...state.hidden].sort(), initial)
+  modes.onlyGroup('soft')
+  assert.equal(state.hidden.size, 124)
+  modes.onlyGroup('soft')
+  assert.deepEqual([...state.hidden].sort(), initial)
+})
+
+test('切换显示模式会取消旧详情栏的延迟取景，连续操作保留最后指定的视角', () => {
+  const { modes, panels, selection, actions } = setup()
+  let pending
+  panels.selectionChanged = open => {
+    if (!open) pending = () => actions.push(['fit'])
+  }
+  panels.cancelSettle = () => { pending = undefined }
+  selection.select('P01')
+  modes.showAll()
+  actions.push(['preset', 'front'])
+  pending?.()
+  assert.deepEqual(actions.at(-1), ['preset', 'front'])
+  selection.select('P01')
+  modes.teeth('spread')
+  pending?.()
+  assert.deepEqual(actions.at(-1), ['preset', 'front'])
+})
+
+test('视图层可连续切换，左右对照回到正面并关闭搜索', () => {
+  const { state, modes, actions } = setup()
+  state.searchOpen = true
+  state.query = '额骨'
+  for (const layer of viewLayers) {
+    modes.layer(layer.id)
+    assert.equal(matchingLayer(state.hidden, state.spread)?.id, layer.id)
+  }
+  assert.equal(state.searchOpen, false)
+  assert.equal(state.filter, 'soft')
+  assert.deepEqual(actions.at(-1), ['preset', 'front'])
+})
+
+test('独立显示时换件不带出其余分件，显示全部后可回到刷新默认值', () => {
+  const { state, modes, selection } = setup()
+  modes.choose('P22')
+  selection.isolate()
+  modes.choose('M01.L')
+  assert.equal(state.hidden.size, 174)
+  assert.equal(state.selected, 'M01.L')
+  assert.equal(state.hidden.has('M01.L'), false)
+  modes.showAll()
+  assert.equal(state.hidden.size, 0)
+  state.light.az = -56
+  state.renderMode = 'atlas'
+  const fresh = createState(false)
+  assert.equal(fresh.light.az, 26)
+  assert.equal(fresh.renderMode, 'bone')
+  assert.equal(fresh.hidden.size, 121)
+})

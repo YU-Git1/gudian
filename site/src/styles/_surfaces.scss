@@ -1,0 +1,47 @@
+@use 'breakpoints' as bp;
+
+:root { scrollbar-color: #575757 transparent; scrollbar-width: thin; }
+.modal-card { background: var(--panel); }
+.modal-head { position: sticky; top: -1px; z-index: 3; background: var(--panel); padding: 4px 0 8px; }
+.help-actions { display: grid; grid-template-columns: 1.2fr 1.2fr 1fr; gap: 6px; margin-block: 4px 14px; }
+.help-actions .data-btn { height: 38px; padding: 0 2px; gap: 4px; font-size: 13px; }
+.help-actions i { width: 16px; height: 16px; }
+.help-src { scroll-margin-top: 58px; }
+.stat:nth-child(n), .code-chip { background: #3b3b3b; color: #fff; }
+.ov-stats { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.code-chip { box-shadow: inset 3px 0 var(--c-soft); }
+.tag { background: #292929f2; color: white; border-color: #ffffff2b; font-weight: 500; }
+.tag.sel, .stage.bone .tag.sel { color: white; background: #274b9d; border-color: #95b7ff; }
+.tip { background: #fafafa; color: #171717; border-radius: 4px; font-size: 14px; font-weight: 500; }
+.tip span { color: #606060; }
+.stage .hint { display: none; }
+.stage .toast, .stage.bone .toast { color: white; background: #333e; border: 1px solid #ffffff1f; }
+#app .icon-btn:hover { background: #444; }
+#app .row:hover:not(.active) { background: #383838; }
+.sidebar .row .eye:hover { background: #444; }
+
+#app .light-panel { border-radius: 20px; box-shadow: var(--shadow-panel); }
+.lp-dial:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; box-shadow: none; }
+@media (min-width: bp.$desktop) {
+  #app .inspector, #app .light-panel {
+    right: calc(12px + var(--tool) + 8px); top: 60px; bottom: auto; max-height: calc(100dvh - 72px);
+    height: fit-content; padding: 0; border-radius: 20px; box-shadow: var(--shadow-panel);
+  }
+  #app .inspector { width: clamp(320px, 25vw, 368px); }
+  #app .light-panel { display: block; width: clamp(356px, 32.78vw, 472px); padding: 8px; }
+  #app .jaw-dock { max-width: var(--stage-room,430px); left: var(--stage-center,50%); }
+}
+@media (max-width: bp.$mobile) {
+  #app .inspector { z-index: 55; }
+  #app .light-panel { z-index: 56; }
+  #app .scrim { z-index: 65; }
+}
+@media (max-width: bp.$mobile) and (max-height: bp.$landscape-height) {
+  #app .light-panel { top: 58px; width: min(360px,48vw); bottom: auto; max-height: calc(100dvh - 66px); }
+  .light-panel .lp-head { padding-block: 0 4px; }
+  .light-panel .lp-main { margin-block: 8px; }
+  .light-panel .lp-dial { width: 108px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

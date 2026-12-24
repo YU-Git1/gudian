@@ -1,0 +1,63 @@
+@use 'breakpoints' as bp;
+
+/* 分牙视图与 FDI 牙位索引 */
+.dental-actions { margin: 0 14px 8px; flex: none; }
+.dental-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dental-grid .data-btn { height: 39px; font-size: 13px; border-radius: 11px; }
+.dental-grid .data-btn[aria-pressed="true"], .dental-grid .data-btn.emphasis {
+  color: #fff; background: var(--brand); border-color: var(--brand);
+}
+.dental-grid .data-btn.emphasis:hover { background: var(--brand-2); }
+.dental-grid .data-btn:disabled { opacity: .48; cursor: default; }
+.dental-grid.dental-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dental-grid.dental-modes .data-btn { padding: 0 3px; gap: 3px; font-size: 12.5px; }
+.dental-grid.dental-modes .data-btn svg { width: 14px; height: 14px; }
+.sec-title small { float: right; margin-left: 8px; max-width: 76%; font-size: 11.5px; font-weight: 500; line-height: 17px; color: var(--ink-3); text-align: right; }
+.tooth-row { display: grid; grid-template-columns: 30px repeat(8, minmax(0, 1fr)); gap: 2px; align-items: center; padding: 4px 0; }
+.tooth-row > span { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.tooth-row:nth-child(3) { border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 4px; }
+.tooth-row.legend { padding: 0 0 3px; }
+.tooth-row.legend > span { text-align: center; font-size: 10px; font-weight: 500; line-height: 1.2; color: var(--ink-3); letter-spacing: -.2px; }
+.tooth-key {
+  padding: 4px 0; display: grid; justify-items: center; align-content: center; gap: 1px; border-radius: 8px;
+  color: var(--ink-2); background: var(--panel-2); font-weight: 600; font-variant-numeric: tabular-nums; font-size: 11.5px;
+}
+.tooth-key svg { height: 30px; width: 21px; fill: #fffdf6; stroke: #65897f; stroke-width: 13; stroke-linejoin: round; }
+.tooth-key.muted { opacity: .48; }
+.tooth-key:hover { opacity: 1; background: #643348; }
+.tooth-key[aria-pressed="true"] { opacity: 1; color: white; background: var(--brand); }
+.tooth-key[aria-pressed="true"] svg { stroke: #fff; }
+.teeth-note { margin: 7px 0 0; font-size: 12px; line-height: 1.65; color: var(--ink-3); }
+.help-foot a { color: var(--brand-ink); }
+.tag.tooth { pointer-events: none; font-size: 11px; padding: 0 6px; height: 20px; }
+.tag.tooth.sel { height: 24px; padding: 0 10px; }
+.tag.tooth i { display: none; }
+.row[data-id^="T"] .code { color: var(--brand-ink); }
+.row[data-id^="E"] .code, .row[data-id^="G"] .code, .row[data-id^="N"] .code { font-size: 11px; letter-spacing: -.02em; color: #ffb29e; }
+.peek.dental .meta-text { display: none; }
+.peek.dental .peek-name { font-size: clamp(15px, 4.5vw, 18px); }
+.soft-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.soft-grid .data-btn { height: 34px; padding: 0 10px 0 8px; font-size: 12.5px; gap: 4px; border-radius: 11px; flex: 0 0 auto; max-width: 100%; }
+.soft-grid .data-btn svg { width: 15px; height: 15px; flex: none; }
+.soft-grid .data-btn small { font-size: 11px; font-weight: 600; opacity: .55; margin-left: 1px; }
+.soft-grid .data-btn[aria-pressed="true"] { color: var(--brand-ink); border-color: rgba(224, 72, 123, .4); background: #433239; }
+.soft-grid .data-btn.part { color: #ffb29e; border-color: rgba(160, 90, 80, .38); background: #493633; }
+.soft-acts:not(.paired) .data-btn:last-child { grid-column: 1 / -1; }
+.soft-acts.dental-grid .data-btn { height: 36px; }
+.dental-actions .soft-acts .data-btn { height: 36px; }
+@media (max-height: bp.$landscape-height) {
+  .dental-actions .data-btn { height: 30px; }
+  .dental-actions .dental-grid { gap: 8px; }
+  .dental-actions .soft-grid { gap: 3px; }
+  .dental-actions .soft-grid .data-btn { height: 30px; font-size: 12px; }
+}
+
+.reset-view { align-items: center; gap: 4px; padding: 6px; color: var(--brand-ink); font-size: 13px; font-weight: 600; }
+.reset-view svg { width: 16px; height: 16px; }
+.tag.tooth.index-tag { height: 19px; min-width: 22px; justify-content: center; padding: 0 3px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.tag.tooth.index-tag:not(.sel) { background: transparent; box-shadow: none; border: 0; color: #fdeef4; backdrop-filter: none; }
+@media (min-width: bp.$desktop) {
+  #app:has(.tab[data-filter="teeth"].active) .inspector-dental { display: none; }
+  #app:has(.tab[data-filter="soft"].active) .inspector-soft { display: none; }
+  #app:has(.tab[data-filter="muscle"].active) .inspector-muscle { display: none; }
+}

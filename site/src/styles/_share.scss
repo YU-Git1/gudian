@@ -1,0 +1,84 @@
+@use 'breakpoints' as bp;
+
+/* 截图按 3:4 输出，预览在手机横屏时给两项操作留出空间。 */
+#shareDialog {
+  /* 预览宽度：上限 420，随可用高度等比收窄；操作按钮独立成组排在预览下方。 */
+  --share-w: min(420px, calc(100vw - 54px), max(160px, calc((100dvh - 164px) * .75)));
+  width: calc(var(--share-w) + 30px); padding: 0 14px 14px;
+  background: rgba(42,42,42,.84);
+  -webkit-backdrop-filter: blur(52px); backdrop-filter: blur(52px);
+}
+#shareDialog:focus { outline: none; }
+#shareDialog .pref-head { padding: 0 4px; height: 50px; }
+#shareDialog #shareClose { margin-right: 0; }
+#shareDialog::backdrop { background: rgb(0 0 0 / 48%); }
+body:has(#shareDialog[open]) :is(#sidebarFold, .side-footer button) { background: transparent; }
+.share-frame {
+  position: relative;
+  width: var(--share-w);
+  aspect-ratio: 3 / 4; margin: 0 auto; display: grid; place-items: center;
+  background: var(--bg); color: #ccc; text-align: center;
+  border-radius: 12px; overflow: hidden;
+}
+#shareImage { display: block; width: 100%; height: auto; -webkit-touch-callout: default; user-select: auto; }
+#sharePlaceholder { max-width: 90%; font-size: 13px; }
+/* 格式胶囊：默认 69×32 全圆角；展开后按钮随菜单拉宽到 100，箭头推到右端。 */
+.share-format {
+  position: absolute; top: 8px; right: 8px; z-index: 2;
+  display: flex; flex-direction: column;
+}
+.share-format-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  width: 100%; height: 32px; padding: 0 8px 0 12px; border-radius: 16px;
+  background: rgba(255, 255, 255, .08); color: #d4d4d4;
+  font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
+  transition: background-color .15s;
+}
+.share-format-btn:hover { background: rgba(255, 255, 255, .14); }
+.share-format-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.share-format-btn svg { flex: none; width: 14px; height: 14px; color: rgba(255, 255, 255, .5); transition: transform .18s var(--ease); }
+.share-format-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+/* 选项组：padding 8、gap 4，选项 84 Fill × 32（菜单宽 100、高 84）。 */
+.share-format-menu {
+  display: grid; gap: 4px; width: 100px; margin-top: 10px; padding: 8px;
+  border-radius: 22px;
+  background: rgba(43, 43, 43, .92);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+}
+.share-format-menu [role="option"] {
+  height: 32px; padding: 0; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  color: #d4d4d4; font: inherit; font-size: 14px; line-height: 1;
+  background: transparent; cursor: pointer;
+  transition: background-color .12s, color .12s;
+}
+.share-format-menu [role="option"]:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.share-format-menu [role="option"][aria-selected="true"] {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .1) 35%, rgba(255, 255, 255, .1) 65%, rgba(255, 255, 255, .16));
+  color: #d4d4d4;
+}
+.share-format-menu [role="option"]:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+/* 操作行盖在预览底部，宽高与预览同宽（420×48），与图片左右下缘齐平。 */
+.share-actions {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px; height: 48px; padding: 4px;
+}
+.share-actions button {
+  height: 100%; min-width: 0; display: flex; align-items: center; justify-content: center;
+  gap: 8px; font-size: 14px; line-height: 1; color: #d4d4d4; border-radius: 10px;
+  background: transparent; transition: background-color .15s;
+}
+.share-actions svg { flex: none; width: 20px; height: 20px; }
+.wechat-mark { color: #0f9d0d; }
+.share-actions button:disabled { opacity: .54; cursor: default; }
+.share-actions button:not(:disabled):hover { background: rgba(255, 255, 255, .08); }
+.share-actions button:not(:disabled):active { background: rgba(255, 255, 255, .12); }
+#shareStatus { display: block; text-align: center; color: #ddd; font-size: 13px; line-height: 20px; }
+#shareStatus:empty { display: none; }
+#shareStatus:not(:empty) { padding: 8px 12px 10px; }
+@media (max-height: bp.$landscape-height) and (min-width: 440px) {
+  /* 横屏按可用高度取 3:4 预览宽度，按钮组仍覆盖在预览底部。 */
+  #shareDialog { --share-w: min(260px, calc((100dvh - 94px) * .75)); }
+  #shareDialog .pref-head { padding: 0; height: 46px; }
+}

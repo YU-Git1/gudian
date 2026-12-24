@@ -1,0 +1,52 @@
+/* ============================================================
+   详情 / 总览（手机：拆解台上方的轻量信息条，可展开为完整卡片）
+   ============================================================ */
+.inspector {
+  position: fixed; z-index: 75; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; overflow: hidden; background: var(--panel);
+  border: 1px solid var(--glass-line); border-radius: 20px;
+  box-shadow: 0 14px 34px rgba(8, 26, 22, .14), 0 2px 6px rgba(8, 26, 22, .05);
+  opacity: 0; visibility: hidden; transform: translateY(calc(100% + 24px));
+  transition: transform .32s var(--ease), opacity .2s ease, visibility 0s linear .32s;
+}
+.inspector.open {
+  opacity: 1; visibility: visible; transform: none;
+  transition: transform .32s var(--ease), opacity .2s ease, visibility 0s;
+}
+.inspector.expanded { max-height: 66dvh; }
+.sheet-grip { display: none; align-items: center; justify-content: center; height: 26px; flex: none; padding-top: 10px; }
+.inspector.expanded .sheet-grip { display: flex; }
+.sheet-grip span { width: 40px; height: 4px; border-radius: 99px; background: #777; }
+#inspBody {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 10px 12px 12px;
+  scrollbar-width: thin; scrollbar-color: #555 transparent;
+}
+.inspector.expanded #inspBody { padding: 2px 18px calc(20px + env(safe-area-inset-bottom)); }
+
+/* 信息条：选中骨块即可继续旋转 / 点选其他骨块，不遮挡画面 */
+.peek { display: flex; flex-direction: column; gap: 8px; }
+.peek-head { display: flex; align-items: center; gap: 6px; }
+.peek-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 2px;
+  text-align: left; border-radius: 10px;
+}
+.peek-name { font-size: 19px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
+.peek-main .meta-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.peek-more { margin-left: auto; display: inline-flex; width: 18px; height: 18px; flex: none; color: var(--ink-3); transform: rotate(-90deg); }
+.peek-more svg { width: 100%; height: 100%; }
+.peek-close {
+  width: 34px; height: 34px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--panel-2); color: var(--ink-3); transition: background .15s, color .15s;
+}
+.peek-close svg { width: 16px; height: 16px; }
+.peek-close:hover { background: #414141; color: var(--ink); }
+.peek-acts { display: flex; gap: 4px; }
+.peek-act {
+  flex: 1; min-width: 0; height: 38px; border-radius: 11px; border: 1px solid var(--line); background: var(--panel-2);
+  display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+  font-size: 13px; font-weight: 650; color: var(--ink); transition: background .15s, border-color .15s, color .15s;
+}
+.peek-act:hover { border-color: rgba(224, 72, 123, .4); background: #433239; }
+.peek-act.on { background: var(--brand-soft); border-color: #aa506f; color: var(--brand-ink); }
+.peek-act.coral { color: var(--coral); border-color: #925d4d; background: #44342f; }

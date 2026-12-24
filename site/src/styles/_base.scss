@@ -1,0 +1,55 @@
+/* ============================================================
+   手机竖屏为基准，桌面使用悬浮目录与详情
+   ============================================================ */
+:root {
+  color-scheme: dark;
+  --bg: #141414;
+  --panel: #2b2b2b;
+  --panel-2: #363636;
+  --line: #444;
+  --line-2: #3c3c3c;
+  --ink: #f6f6f6;
+  --ink-2: #e2e2e2;
+  --ink-3: #b8b8b8;
+  --brand: #f43d7a;
+  --brand-2: #cc3063;
+  --brand-ink: #ff8eb4;
+  --brand-soft: #452f37;
+  --coral: #ffad8f;
+  --glass: #292929f5;
+  --glass-line: #444;
+  --shadow-panel: 0 12px 36px #0002;
+  --shadow-float: 0 6px 20px #0003;
+  --font: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei UI", "Noto Sans SC", sans-serif;
+  --side: 344px;
+  --gap: 12px;
+  --tool: 40px;
+
+  --ease: cubic-bezier(.22, .8, .24, 1);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+  font-family: var(--font); font-size: 14px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { border: 0; padding: 0; background: none; cursor: pointer; }
+[hidden] { display: none !important; }
+svg { display: block; }
+i, em { font-style: normal; }
+[data-ico] { display: inline-flex; width: 18px; height: 18px; flex: none; }
+[data-ico] svg { width: 100%; height: 100%; }
+
+.only-desktop { display: none !important; }
+
+/* ---------- 图标按钮 ---------- */
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 50%; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--panel-2); color: var(--ink-2);
+  transition: background .15s, color .15s;
+}
+.icon-btn svg { width: 18px; height: 18px; }
+.icon-btn:hover { background: #414141; color: var(--ink); }

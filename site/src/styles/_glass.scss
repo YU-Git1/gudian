@@ -1,0 +1,90 @@
+/* ============================================================
+   毛玻璃界面：80% #141414 + 10% 白 + 4px 背景模糊
+   ============================================================ */
+:root {
+  --ui-base: rgba(20, 20, 20, .8);
+  --ui-hi: rgba(255, 255, 255, .1);
+  --ui-hi-2: rgba(255, 255, 255, .17);
+  --ui-glass: linear-gradient(var(--ui-hi), var(--ui-hi)), var(--ui-base);
+  --ui-glass-hover: linear-gradient(var(--ui-hi-2), var(--ui-hi-2)), var(--ui-base);
+  --ui-chip: rgba(255, 255, 255, .08);
+  --ui-chip-hover: rgba(255, 255, 255, .14);
+  --ui-chip-on: rgba(255, 255, 255, .19);
+  --ui-blur: blur(4px);
+  --panel: var(--ui-glass);
+  --panel-2: var(--ui-chip);
+  --glass: var(--ui-glass);
+  --glass-line: rgba(255, 255, 255, .13);
+  --line: rgba(255, 255, 255, .13);
+  --line-2: rgba(255, 255, 255, .09);
+  --brand-soft: rgba(224, 72, 123, .2);
+}
+/* 悬浮层与面板：毛玻璃底 */
+.sidebar, .inspector, .light-panel, .modal-card, .views, .peek-menu,
+.lead, .tool-btn, #viewToggle, .jaw-dock, .toast,
+#preferences, #shareDialog {
+  -webkit-backdrop-filter: var(--ui-blur); backdrop-filter: var(--ui-blur);
+}
+.sidebar, .inspector, .light-panel, .modal-card, #preferences, #shareDialog {
+  border-color: var(--glass-line);
+}
+/* 顶栏按钮：默认毛玻璃，悬停提亮 */
+.tool-btn:not([aria-pressed="true"]):hover, #viewToggle:hover { background: var(--ui-glass-hover); }
+/* 顶栏按钮：统一底色 #141414 60% 不透明度 + 10% 白，模糊保持 4px */
+.lead, .tool-btn, #viewToggle { background: linear-gradient(var(--ui-hi), var(--ui-hi)), rgba(20, 20, 20, .6); }
+.tool-btn:not([aria-pressed="true"]):hover, #viewToggle:hover { background: linear-gradient(var(--ui-hi-2), var(--ui-hi-2)), rgba(20, 20, 20, .6); }
+.view-picker .views button:hover { background: rgba(255, 255, 255, .12); }
+.view-picker .views button.active { background: rgba(255, 255, 255, .2); }
+/* 图标按钮与页脚 */
+#app .icon-btn { background: var(--ui-chip); }
+#app .icon-btn:hover { background: var(--ui-chip-hover); }
+#app .side-head :is(#sidebarFold,#sidebarClose):hover, .side-footer button:hover { background-color: rgba(255, 255, 255, .12); }
+.side-head .icon-btn, .part-search .icon-btn, .lp-head .icon-btn { background: none; }
+/* 标签页 / 分组 / 列表 */
+.tab:hover, .lp-mode button:hover { background: rgba(255, 255, 255, .1); }
+.tab.active, .lp-mode button.on { background: var(--ui-chip-on); }
+.row:hover, #app .row:hover:not(.active) { background: rgba(255, 255, 255, .07); }
+.row .eye:hover, #app .row .eye:hover, .sidebar .row .eye:hover { background: rgba(255, 255, 255, .14); }
+.section-head:hover { background: rgba(255, 255, 255, .13); }
+.section-eye:hover { background: rgba(255, 255, 255, .2); }
+/* 面板内按钮与浮卡 */
+.peek-close:hover { background: var(--ui-chip-hover); }
+.act-btn:hover, .xray-btn:hover, .pager button:hover, .data-btn:hover, .peek-act:hover, .peek-menu .peek-act:hover {
+  background: rgba(224, 72, 123, .16); border-color: rgba(224, 72, 123, .4);
+}
+.act-btn.coral:hover, .peek-act.coral:hover { background: rgba(255, 173, 143, .2); border-color: rgba(255, 173, 143, .5); }
+.act-btn.on:hover, .soft-grid .data-btn[aria-pressed="true"]:hover { background: rgba(224, 72, 123, .3); }
+.act-btn.coral, .peek-act.coral, .peek-menu .peek-act.coral, .hide-tag { background: rgba(255, 173, 143, .14); border-color: rgba(255, 173, 143, .42); }
+.soft-grid .data-btn[aria-pressed="true"] { background: rgba(224, 72, 123, .18); border-color: rgba(224, 72, 123, .4); }
+.soft-grid .data-btn.part { background: rgba(255, 173, 143, .14); border-color: rgba(255, 173, 143, .38); }
+.layer-actions button, .layer-shortcuts button, #layerSelect { background: var(--ui-chip); border-color: rgba(255, 255, 255, .16); }
+.layer-actions button:hover, .layer-shortcuts button:hover, #layerSelect:hover { background: var(--ui-chip-hover); }
+.lp-presets button { background: rgba(255, 255, 255, .06); }
+.lp-presets button:hover { background: var(--ui-chip-hover); }
+.lp-presets button.on { background: var(--brand-soft); border-color: var(--brand); }
+.tooth-key { background: var(--ui-chip); }
+.tooth-key:hover { background: rgba(224, 72, 123, .28); }
+.tooth-key[aria-pressed="true"] { background: var(--brand); }
+.stat:nth-child(n), .code-chip { background: rgba(255, 255, 255, .1); }
+.toast, .stage .toast, .stage.bone .toast { background: var(--ui-glass); border: 1px solid rgba(255, 255, 255, .16); color: #fff; }
+.jaw-dock { background: var(--ui-glass); border-color: rgba(255, 255, 255, .14); }
+/* 球体标签 */
+.tag, .stage .tag { background: var(--ui-glass); border-color: rgba(255, 255, 255, .16); -webkit-backdrop-filter: var(--ui-blur); backdrop-filter: var(--ui-blur); }
+/* 弹窗与设置 */
+#preferences, #shareDialog { background: var(--ui-glass); -webkit-backdrop-filter: var(--ui-blur); backdrop-filter: var(--ui-blur); }
+.pref-section { background: rgba(255, 255, 255, .07); }
+.pref-row:hover { background: rgba(255, 255, 255, .09); }
+#checkUpdate { background: rgba(255, 255, 255, .12); }
+#checkUpdate:hover { background: rgba(255, 255, 255, .2); }
+#prefClose:hover, #shareClose:hover { background: rgba(255, 255, 255, .14); }
+
+/* ===== 修订：常规态图标无底色（仅悬停显示）；大面板背景模糊 16px，底色同毛玻璃配方 ===== */
+#app .icon-btn { background: transparent; }
+#app .icon-btn:hover { background: rgba(255, 255, 255, .12); }
+.sidebar, .inspector, .light-panel, .modal-card, .views, .peek-menu,
+.jaw-dock, #preferences, #shareDialog {
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+
+/* 标签页容器：padding 与 gap 均为 4px */
+.tabs { padding: 4px; gap: 4px; }

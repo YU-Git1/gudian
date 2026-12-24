@@ -1,0 +1,54 @@
+import { Color } from 'three'
+
+export type RenderMode = 'bone' | 'atlas'
+export interface Direction {
+  az: number
+  el: number
+}
+
+export interface Light extends Direction {
+  bright: number
+  temp: number
+  ambient: number
+}
+
+export const defaultLight: Readonly<Light> = { az: 26, el: 35, bright: 164, temp: 0, ambient: 31 }
+
+export const presets = [
+  { id: 'soft', label: '柔光', hint: '恢复默认布光', az: 26, el: 35 },
+  { id: 'side', label: '斜侧光', hint: '强调骨点与体积', az: 62, el: 40 },
+  { id: 'top', label: '顶光', hint: '观察颅顶起伏', az: 6, el: 82 },
+  { id: 'below', label: '底光', hint: '由下向上照明', az: 0, el: -76 },
+  { id: 'rim', label: '逆光', hint: '强调轮廓剪影', az: 155, el: 26 },
+] as const
+
+export function presetLight(mode: RenderMode, preset: typeof presets[number] = presets[0]): Light {
+  const { id, az, el } = preset
+  return {
+    ...defaultLight, az, el,
+    bright: id === 'rim' ? 200 : defaultLight.bright,
+    ambient: id === 'soft' && mode === 'atlas' ? 52 : defaultLight.ambient,
+  }
+}
+
+export function lightMatches(light: Light, preset: Light) {
+  return Math.round(light.az) === preset.az && Math.round(light.el) === preset.el &&
+    light.bright === preset.bright && light.temp === preset.temp && light.ambient === preset.ambient
+}
+
+const neutral = new Color(16773599)
+const warm = new Color(16754007)
+const cool = new Color(12572415)
+
+export function lightColor(temperature: number) {
+  const t = Math.min(1, Math.max(-1, temperature / 100))
+  return neutral.clone().lerp(t >= 0 ? warm : cool, t >= 0 ? t * 0.92 : -t * 0.9)
+}
+
+// 表盘和相机共用同一坐标系。向右为 +X，向上为 +Y，朝向观察者为 +Z。
+export const rad = Math.PI / 180
+
+export function lightVector({ az, el }: Direction) {
+  const yaw = az * rad, pitch = el * rad
+  return { x: Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(yaw) * Math.cos(pitch) }
+}

@@ -1,0 +1,14 @@
+// 全局下拉菜单选中项背景：径向镜像渐变（#FFFFFF 0% → 20%），中心透明、边缘提亮。
+$selected-bg: radial-gradient(ellipse at center, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .2) 100%);
+
+:root {
+  --dropdown-selected-bg: #{$selected-bg};
+}
+
+.view-picker .views button.active,
+#views button.active,
+.share-format-menu [role="option"][aria-selected="true"],
+.share-format-menu [role="option"][aria-selected="true"]:hover {
+  background: $selected-bg;
+  box-shadow: none;
+}

@@ -1,0 +1,100 @@
+import { nextTick, onUnmounted } from 'vue'
+import type { CameraRig } from '../scene/camera'
+import type { AtlasState } from './state'
+
+export type AfterLayout = (task: (rig: CameraRig) => void) => void
+
+export function createPanels(state: AtlasState, afterLayout: AfterLayout) {
+  let settleTimer: ReturnType<typeof setTimeout>
+  const focus = (selector: string) => nextTick(() => {
+    document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })
+  })
+  const adjust = () => afterLayout(rig => rig.reframe(280, state.mobile))
+
+  function openSidebar() {
+    state.sidebarOpen = state.mobile
+    state.sideCollapsed = false
+    // 手机抽屉覆盖在画布上，打开时只平移投影，保留原有取景比例。
+    if (state.mobile) afterLayout(rig => rig.offset())
+    else adjust()
+    focus(state.searchOpen ? '#searchInput' : '.tab.active')
+  }
+
+  function closeSidebar() {
+    if (state.mobile) state.sidebarOpen = false
+    else state.sideCollapsed = true
+    adjust()
+    focus('#menuBtn')
+  }
+
+  function closeDrawer() {
+    if (state.mobile && state.sidebarOpen) closeSidebar()
+  }
+
+  function toggleLight(open = !state.lightOpen, reframe = true) {
+    if (open === state.lightOpen) return
+    if (!open && document.activeElement?.closest('#lightPanel')) focus('#btnLight')
+    if (open && state.mobile) state.sheetOpen = state.sheetExpanded = false
+    state.lightOpen = open
+    if (open) state.hintGone = true
+    if (reframe) adjust()
+  }
+
+  function closeInspector() {
+    if (state.mobile) {
+      if (!state.sheetOpen) return
+      state.sheetOpen = state.sheetExpanded = false
+      afterLayout(rig => rig.fit(360))
+    } else {
+      if (document.activeElement?.closest('#inspector')) focus('#viewToggle')
+      state.inspectorCollapsed = true
+      adjust()
+    }
+  }
+
+  function expandSheet(expand: boolean) {
+    if (!state.mobile || !state.sheetOpen || expand === state.sheetExpanded) return
+    state.sheetExpanded = expand
+    afterLayout(rig => {
+      if (state.focusId && state.focusId === state.selected) rig.focus(state.focusId, expand ? 360 : 320)
+      else rig.fit(expand ? 340 : 300)
+    })
+  }
+
+  function cancelSettle() {
+    clearTimeout(settleTimer)
+  }
+
+  function desktopInspector(open: boolean) {
+    if (state.mobile || open === !state.inspectorCollapsed) return
+    state.inspectorCollapsed = !open
+    afterLayout(rig => rig.offset())
+    cancelSettle()
+    // 详情面板结束滑入后按其实际宽度校准取景。
+    settleTimer = setTimeout(() => {
+      if (state.mobile) return
+      afterLayout(rig => {
+        if (open && state.selected && state.focusId === state.selected) rig.focus(state.selected, 360)
+        if (!open) rig.fit(360)
+      })
+    }, 380)
+  }
+
+  function selectionChanged(selected: boolean, openSheet = true) {
+    if (!state.mobile) return desktopInspector(selected)
+    if (!selected) return closeInspector()
+    if (openSheet && !state.sheetOpen) {
+      state.sheetOpen = true
+      state.sheetExpanded = false
+      afterLayout(rig => rig.fit(340))
+    }
+  }
+
+  onUnmounted(cancelSettle)
+  return {
+    openSidebar, closeSidebar, closeDrawer, closeInspector, desktopInspector, expandSheet,
+    toggleLight, selectionChanged, cancelSettle,
+  }
+}
+
+export type Panels = ReturnType<typeof createPanels>

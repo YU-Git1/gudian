@@ -1,0 +1,21 @@
+node_modules/
+dist/
+dist-offline/
+coverage/
+*.local
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.workbuddy/
+.codex/
+.*-input-*/
+*.genie
+*.miora
+*.tmp
+*.bak
+
+# 发布成品在本地生成（npm run build / release），由 CI 构建或走 Releases，不入库
+/assets/
+/index.html
+/share/

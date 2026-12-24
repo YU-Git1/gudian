@@ -1,0 +1,64 @@
+import { Color, type MeshStandardMaterial } from 'three'
+import type { RenderMode } from '../../lighting/light'
+import type { Entry } from '../model'
+
+export interface DisplayState {
+  renderMode: RenderMode
+  selected: string | null
+  hover: string | null
+  xray: 'self' | 'others' | null
+  hidden: ReadonlySet<string>
+}
+
+const blue = new Color(0x2e6bff)
+const selectedColor = new Color(0xa6c2ff)
+const hoveredColor = new Color(0xcfe0ff)
+const selectedTooth = new Color(0x169b90)
+const hoveredTooth = new Color(0x94daca)
+const white = new Color(0xffffff)
+
+function setTransparency(material: MeshStandardMaterial, ghost: boolean, cornea = false) {
+  if (material.userData.ghost === ghost) return
+  material.userData.ghost = ghost
+  material.transparent = ghost || cornea
+  material.opacity = cornea ? (ghost ? 0.06 : 0.14) : (ghost ? 0.26 : 1)
+  material.depthWrite = !material.transparent
+  material.needsUpdate = true
+}
+
+function tint(entry: Entry, ghost: boolean, selected: boolean, hovered: boolean) {
+  const { part, mat, baseColor, boneMat } = entry
+  setTransparency(mat, ghost)
+  setTransparency(boneMat, ghost)
+  for (const material of entry.subMats) setTransparency(material, ghost, true)
+
+  if (part.fdi) {
+    mat.color.copy(selected ? selectedTooth : hovered ? hoveredTooth : baseColor)
+    mat.emissive.copy(mat.color)
+    mat.roughness = 0.38
+  }
+  mat.emissiveIntensity = ghost ? (selected ? 0.55 : 0.06) : selected ? 0.3 : hovered ? 0.15 : 0
+  if (entry.isSoft) {
+    boneMat.color.copy(white)
+    boneMat.emissive.setHex(0xffe2c4)
+    boneMat.emissiveIntensity = ghost ? (selected ? 0.022 : 0.008) : selected ? 0.04 : hovered ? 0.02 : 0
+  } else {
+    boneMat.color.copy(selected ? selectedColor : hovered && !ghost ? hoveredColor : white)
+    boneMat.emissive.copy(blue)
+    boneMat.emissiveIntensity = selected ? 0.15 : ghost ? 0.04 : hovered ? 0.08 : 0
+    boneMat.roughness = selected ? 0.5 : hovered && !ghost ? 0.54 : part.fdi ? (ghost ? 0.34 : 0.24) : 0.56
+  }
+}
+
+export function syncAppearance(entries: Entry[], state: DisplayState) {
+  const { hidden, selected, xray, hover, renderMode } = state
+  const singleTooth = hidden.size === entries.length - 1 &&
+    entries.some(e => !!e.part.fdi && e.part.id === selected && !hidden.has(e.part.id))
+  for (const entry of entries) {
+    const id = entry.part.id
+    entry.mesh.visible = !hidden.has(id)
+    entry.mesh.material = renderMode === 'bone' ? entry.boneMat : entry.mat
+    const ghost = xray === 'self' ? id === selected : xray === 'others' && id !== selected
+    tint(entry, ghost, !singleTooth && selected === id, !singleTooth && hover === id)
+  }
+}

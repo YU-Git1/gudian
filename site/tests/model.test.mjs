@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict'
+import { statSync } from 'node:fs'
+import test from 'node:test'
+import { categoryOf, defaultHidden, matchingLayer, partById, parts, viewLayers } from '../src/model/parts.ts'
+import geometry from '../src/assets/models/geometry.json' with { type: 'json' }
+import bundles from '../src/assets/models/bundles.json' with { type: 'json' }
+
+test('每次打开仅显示 8 件脑颅、14 件面颅和 32 颗恒牙', () => {
+  assert.equal(parts.length, 175)
+  assert.equal(partById.size, 175)
+  const hidden = defaultHidden()
+  const shown = parts.filter(p => !hidden.has(p.id))
+  assert.deepEqual(['cranium', 'facial', 'teeth', 'muscle', 'soft'].map(group =>
+    shown.filter(p => p.group === group).length), [8, 14, 32, 0, 0])
+  assert.deepEqual(['bone', 'teeth', 'muscle', 'soft'].map(tab =>
+    parts.filter(p => categoryOf(p) === tab).length), [22, 32, 70, 51])
+  hidden.clear()
+  assert.equal(defaultHidden().size, 121)
+})
+
+test('视图层编号、可见数量和分件引用与模型 v2.4 一致', () => {
+  assert.deepEqual(viewLayers.map(layer => layer.parts.length),
+    [175, 89, 7, 16, 63, 12, 24, 8, 127, 36, 152, 83, 161, 165, 23, 164])
+  for (const [index, layer] of viewLayers.entries()) {
+    assert.equal(layer.id, String(index + 1).padStart(2, '0'))
+    const shown = new Set(layer.parts)
+    assert.equal(shown.size, layer.parts.length)
+    for (const id of shown) assert.ok(partById.has(id), id)
+    const hidden = new Set(parts.map(p => p.id).filter(id => !shown.has(id)))
+    assert.equal(matchingLayer(hidden, false), layer)
+    assert.equal(matchingLayer(hidden, true), undefined)
+  }
+})
+
+test('量化网格与肌束的偏移、顶点数量、角膜挂接关系正确', () => {
+  const bytes = file => statSync(new URL('../src/assets/models/' + file, import.meta.url)).size
+  const meshes = new Map(geometry.map(mesh => [mesh.id, mesh]))
+  assert.equal(meshes.size, 177)
+  assert.deepEqual(geometry.filter(m => m.parent).map(m => m.parent), ['E01', 'E02'])
+  let offset = 0
+  for (const mesh of geometry) {
+    assert.ok(partById.has(mesh.parent ?? mesh.id))
+    assert.equal(mesh.posOffset, offset)
+    assert.equal(mesh.idxOffset, offset + mesh.vcount * 6)
+    offset = mesh.idxOffset + mesh.icount * 2
+  }
+  assert.equal(offset, bytes('geometry.bin'))
+  offset = 0
+  assert.equal(bundles.length, 70)
+  for (const bundle of bundles) {
+    assert.equal(partById.get(bundle.id)?.group, 'muscle')
+    assert.equal(bundle.vcount, meshes.get(bundle.id).vcount)
+    assert.equal(bundle.off, offset)
+    offset += bundle.vcount * 8
+  }
+  assert.equal(offset, bytes('bundles.bin'))
+})

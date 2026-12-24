@@ -1,0 +1,81 @@
+@use 'breakpoints' as bp;
+
+/* ============================================================
+   光源面板（手机：底部浮卡，不压暗模型；桌面：右栏）
+   ============================================================ */
+.light-panel {
+  position: fixed; z-index: 76; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+  padding: 14px 14px 14px; border-radius: 22px; background: var(--panel);
+  border: 1px solid var(--glass-line);
+  box-shadow: 0 14px 34px rgba(8, 26, 22, .16), 0 2px 6px rgba(8, 26, 22, .05);
+  opacity: 0; visibility: hidden; transform: translateY(calc(100% + 24px));
+  transition: transform .32s var(--ease), opacity .2s ease, visibility 0s linear .32s;
+}
+.light-panel.open {
+  opacity: 1; visibility: visible; transform: none;
+  transition: transform .32s var(--ease), opacity .2s ease, visibility 0s;
+}
+.light-panel { padding: 8px; max-height: calc(100dvh - 76px); overflow-y: auto; }
+.lp-head { display: flex; align-items: center; gap: 2px; padding: 2px 0 10px 12px; }
+.lp-title { margin: 0 auto 0 0; font-size: 16px; font-weight: 600; }
+.lp-head .icon-btn { width: 32px; height: 32px; }
+.lp-mode { grid-template-columns: 1fr 1fr; }
+.lp-main { display: flex; align-items: center; gap: 20px; margin: 20px 12px 20px 4px; }
+.lp-dial-wrap { flex: none; }
+.lp-dial {
+  position: relative; touch-action: none; cursor: grab; width: 144px; aspect-ratio: 1;
+  border-radius: 50%; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  background: radial-gradient(circle, #e0487b24 0%, #e0487b0c 50%, transparent 72%);
+  filter: drop-shadow(0 6px 14px #0006);
+}
+.lp-dial:active { cursor: grabbing; }
+.lp-dial::before { display: none; }
+.dial-globe { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lp-grid { fill: none; stroke: #ffe3ec; stroke-width: .65; opacity: .36; }
+.lp-ray { stroke: var(--lc); stroke-width: 1.2; stroke-linecap: round; opacity: .9; }
+.lp-dial:has(.is-back) .lp-ray { stroke-dasharray: 2 3; opacity: .65; }
+.lp-dot {
+  position: absolute; top: 50%; left: 50%; z-index: 2; width: 13px; height: 13px;
+  border-radius: 50%; transform: translate(-50%,-50%) scale(var(--ds,1)); background: var(--lc,#fff); border: 1px solid #fff;
+  box-shadow: 0 0 0 3px #ffffff26, 0 0 9px 1px #fffa, 0 0 18px var(--halo,#fffc);
+  pointer-events: none; transition: opacity .18s, box-shadow .18s, transform .12s;
+}
+.lp-dot.is-back {
+  --ds: 1; background: #381726; border: 2px solid var(--lc);
+  box-shadow: 0 0 0 2px #ffffff1a, 0 0 7px var(--halo);
+}
+.lp-dial:active .lp-dot { --ds: 1.16; }
+.lp-dial:active .lp-dot.is-back { --ds: 1.05; }
+.lp-sliders { flex: 1; min-width: 0; display: grid; gap: 10px; }
+.lp-row { position: relative; display: grid; align-items: center; grid-template-columns: 30px minmax(0,1fr); gap: 7px; }
+.lp-row input {
+  --track: linear-gradient(90deg, #474747, #fff);
+  appearance: none; height: 30px; min-width: 0; width: 100%; margin: 0; cursor: pointer; background: transparent;
+}
+.lp-row input.temp { --track: linear-gradient(90deg, #309dff, #fff 50%, #ff9535); }
+.lp-row input::-webkit-slider-runnable-track { height: 6px; border-radius: 10px; background: var(--track); }
+.lp-row input::-moz-range-track { height: 6px; border-radius: 10px; background: var(--track); }
+.lp-row input::-webkit-slider-thumb {
+  appearance: none; margin-top: -5px; height: 16px; width: 16px; border-radius: 50%;
+  background: white; border: 1px solid var(--brand); box-shadow: 0 1px 3px #0007;
+}
+.lp-row input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: white; border: 1px solid var(--brand); }
+.lp-bub { position: absolute; top: -14px; pointer-events: none; transform: translateX(-50%); opacity: 0; color: #171717; background: white; font-size: 12px; padding: 1px 6px; border-radius: 5px; }
+.lp-bub.show { opacity: 1; }
+.lp-presets { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; }
+.lp-presets button { font-weight: 550; font-size: 14px; border: 1px solid var(--line); border-radius: 12px; height: 33px; }
+.lp-presets button:hover { background: #393939; }
+.lp-presets button.on { background: var(--brand-soft); border-color: var(--brand); color: #fff; }
+@media (max-width: 600px), (max-width: bp.$mobile) and (max-height: bp.$landscape-height) {
+  .lp-main { margin: 13px 6px 13px 4px; gap: 14px; }
+  .lp-dial { width: clamp(112px,34vw,144px); }
+  .lp-row { font-size: 13px; gap: 5px; }
+  .lp-sliders { gap: 4px; }
+  .lp-presets button { font-size: 12px; height: 36px; }
+}
+
+.scrim {
+  position: fixed; inset: 0; z-index: 65; background: rgba(10, 26, 22, .4);
+  opacity: 0; pointer-events: none; transition: opacity .25s;
+}
+.scrim.show { opacity: 1; pointer-events: auto; }

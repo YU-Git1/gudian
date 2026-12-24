@@ -1,0 +1,83 @@
+import { Box3, Color, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
+import type { ModelBuffers } from '../model/buffers'
+import { decodeGeometry, meshes } from '../model/geometry'
+import { partById } from '../model/parts'
+import { createBoneTexture } from './materials/boneTexture'
+import { enamelMaterial, boneMaterial } from './materials/hardTissue'
+import { createEyes } from './materials/iris'
+import { colorEye, corneaMaterial, softMaterial } from './materials/softTissue'
+
+function createEntry(
+  id: string,
+  geo: ReturnType<typeof decodeGeometry>,
+  index: number,
+  texture: ReturnType<typeof createBoneTexture>,
+  eyes: ReturnType<typeof createEyes>,
+) {
+  const part = partById.get(id)
+  if (!part) throw new Error('缺少网格对应的分件 ' + id)
+  const baseColor = new Color(part.color)
+  const mat = new MeshStandardMaterial({
+    color: baseColor, roughness: 0.5, metalness: 0.02, envMapIntensity: 0.55, emissive: baseColor, emissiveIntensity: 0,
+  })
+  if (part.kind === 'eye') colorEye(mat, part, eyes)
+  const isSoft = part.group === 'soft' || part.group === 'muscle'
+  const boneMat = part.fdi ? enamelMaterial(index, part.fdi, geo.boundingBox!)
+    : isSoft ? softMaterial(part, eyes) : boneMaterial(index, texture)
+  const mesh = new Mesh(geo, mat)
+  mesh.name = id
+  const { center, radius } = geo.boundingSphere!
+  return {
+    part, mesh, mat, baseColor, geo, center: center.clone(), radius, isSoft, boneMat,
+    subMats: [] as MeshStandardMaterial[],
+    get hidden() { return !mesh.visible },
+  }
+}
+
+export type Entry = ReturnType<typeof createEntry>
+
+export function createModel({ vertices, fibers }: ModelBuffers, maxAnisotropy: number, invalidate: () => void) {
+  const root = new Group()
+  const bounds = new Box3()
+  const eyes = createEyes(invalidate)
+  const texture = createBoneTexture(maxAnisotropy)
+  const byId = new Map<string, Entry>()
+
+  for (const item of meshes) {
+    const geo = decodeGeometry(item, vertices, fibers)
+    if (item.parent) {
+      // 两块角膜跟随眼球，不能在目录或拾取列表里额外计数。
+      const eye = byId.get(item.parent)
+      if (!eye) throw new Error('缺少角膜所属眼球 ' + item.parent)
+      const cornea = new Mesh(geo, corneaMaterial())
+      cornea.name = item.id
+      cornea.renderOrder = 3
+      eye.mesh.add(cornea)
+      eye.subMats.push(cornea.material)
+    } else {
+      const entry = createEntry(item.id, geo, byId.size, texture, eyes)
+      byId.set(item.id, entry)
+      root.add(entry.mesh)
+      bounds.union(geo.boundingBox!)
+    }
+  }
+
+  const entries = [...byId.values()]
+  function dispose() {
+    root.traverse(object => {
+      if (object instanceof Mesh) object.geometry.dispose()
+    })
+    for (const entry of entries) {
+      entry.mat.dispose()
+      entry.boneMat.dispose()
+      for (const material of entry.subMats) material.dispose()
+    }
+    texture.dispose()
+    eyes.L.dispose()
+    eyes.R.dispose()
+    root.clear()
+  }
+  return { root, entries, byId, center: bounds.getCenter(new Vector3()), dispose }
+}
+
+export type Model = ReturnType<typeof createModel>

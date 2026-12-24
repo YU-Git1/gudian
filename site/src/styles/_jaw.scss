@@ -1,0 +1,75 @@
+@use 'breakpoints' as bp;
+
+/* ============================================================
+   下颌开合控制条（选中下颌骨时在视口底部浮现）
+   ============================================================ */
+.jaw-dock {
+  position: absolute; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 16;
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px;
+  width: min(430px, calc(100% - 28px)); padding: 8px 16px 8px 8px;
+  border-radius: 999px;
+  background: rgba(20, 24, 23, .84);
+  -webkit-backdrop-filter: blur(20px) saturate(1.25); backdrop-filter: blur(20px) saturate(1.25);
+  border: 1px solid rgba(255, 255, 255, .12);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .07);
+  color: #fff; animation: jawIn .32s var(--ease);
+}
+@keyframes jawIn { from { opacity: 0; transform: translate(-50%, 12px) scale(.97); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+.jaw-play {
+  width: 38px; height: 38px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; background: rgba(255, 255, 255, .09); border: 1px solid rgba(255, 255, 255, .14);
+  transition: background .16s, border-color .16s, transform .16s, box-shadow .16s;
+}
+.jaw-play:hover { background: rgba(255, 255, 255, .16); }
+.jaw-play:active { transform: scale(.94); }
+.jaw-play [data-ico] { width: 18px; height: 18px; }
+.jaw-play [data-ico="pause"] { display: none; }
+.jaw-play[aria-pressed="true"] { background: #fc6899; border-color: #5f8eff; box-shadow: 0 4px 14px rgba(195, 38, 92, .45); }
+.jaw-play[aria-pressed="true"] [data-ico="play"] { display: none; }
+.jaw-play[aria-pressed="true"] [data-ico="pause"] { display: inline-flex; }
+.jaw-slider { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; cursor: pointer; }
+.jaw-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 2px; line-height: 1.2; }
+.jaw-title { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; color: rgba(255, 255, 255, .94); white-space: nowrap; }
+.jaw-state { font-size: 11px; font-weight: 600; letter-spacing: .03em; color: #ff9abe; white-space: nowrap; }
+.jaw-deg { flex: none; min-width: 44px; text-align: right; font-size: 16px; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: #fff; }
+#jawRange { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer; touch-action: none; }
+#jawRange:focus { outline: none; }
+#jawRange::-webkit-slider-runnable-track {
+  height: 5px; border-radius: 99px;
+  background: linear-gradient(90deg, #e13d73 0%, #ff8cab var(--jp, 0%), rgba(255, 255, 255, .17) var(--jp, 0%), rgba(255, 255, 255, .17) 100%);
+}
+#jawRange::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin-top: -6.5px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffffff 0%, #eef2ff 58%, #c9d7ff 100%);
+  border: 1px solid rgba(255, 255, 255, .9);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .5), 0 0 0 4px rgba(240, 82, 132, .2);
+  transition: box-shadow .15s, transform .15s;
+}
+#jawRange:hover::-webkit-slider-thumb { box-shadow: 0 2px 8px rgba(0, 0, 0, .5), 0 0 0 6px rgba(240, 82, 132, .26); }
+#jawRange:active::-webkit-slider-thumb { transform: scale(1.08); }
+#jawRange:focus-visible::-webkit-slider-thumb { box-shadow: 0 2px 8px rgba(0, 0, 0, .5), 0 0 0 5px rgba(251, 135, 170, .55); }
+#jawRange::-moz-range-track { height: 5px; border-radius: 99px; background: rgba(255, 255, 255, .17); }
+#jawRange::-moz-range-progress { height: 5px; border-radius: 99px; background: linear-gradient(90deg, #e13d73, #ff8cab); }
+#jawRange::-moz-range-thumb {
+  width: 17px; height: 17px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffffff 0%, #eef2ff 58%, #c9d7ff 100%);
+  border: 1px solid rgba(255, 255, 255, .9);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .5), 0 0 0 4px rgba(240, 82, 132, .2);
+}
+
+@media (max-width: bp.$mobile) {
+  .jaw-dock {
+    bottom: calc(128px + env(safe-area-inset-bottom));
+    width: calc(100% - 28px); max-width: 420px; gap: 9px; padding: 7px 13px 7px 7px;
+  }
+  .jaw-play { width: 36px; height: 36px; }
+  .jaw-deg { min-width: 40px; font-size: 15px; }
+  /* 展开的详情卡 / 光源面板占据底部时先收起控制条 */
+  #app:has(.inspector.expanded) .jaw-dock, #app.light-open .jaw-dock { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+@media (max-width: bp.$mobile) and (max-height: bp.$landscape-height) {
+  .jaw-dock { bottom: calc(88px + env(safe-area-inset-bottom)); width: min(360px, calc(100% - 24px)); padding: 5px 12px 5px 6px; }
+  .jaw-play { width: 32px; height: 32px; }
+  .jaw-meta { display: none; }
+}
