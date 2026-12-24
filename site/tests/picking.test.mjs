@@ -80,24 +80,42 @@ test('停止自动旋转或拖动后立即复位，镜头不再受之前的旋�
   const { canvas, entry, pointer } = fixture()
   const state = { mobile: false, autoRotate: false }
   const viewport = { region: () => ({ w: 600, h: 600, x0: 20, y0: 40, x1: 580, y1: 560 }) }
-  const rig = createCamera(canvas, state, { entries: [entry] }, viewport)
+  let invalidations = 0
+  const rig = createCamera(canvas, state, { entries: [entry] }, viewport, () => { invalidations++ })
   rig.preset('third', 0)
+  assert.ok(invalidations > 0, '无时长取景立即唤醒渲染')
   const start = rig.snapshot()
   state.autoRotate = true
-  for (let i = 0; i < 10; i++) rig.update(performance.now())
+  for (let i = 0; i < 10; i++) assert.equal(rig.update(performance.now()).active, true)
   assert.ok(rig.camera.position.distanceTo(start.position) > 1)
   state.autoRotate = false
-  rig.update(performance.now())
+  assert.equal(rig.update(performance.now()).active, false)
   const stopped = rig.snapshot()
-  for (let i = 0; i < 10; i++) rig.update(performance.now())
+  for (let i = 0; i < 10; i++) assert.equal(rig.update(performance.now()).active, false)
   assert.ok(rig.camera.position.distanceTo(stopped.position) < 1e-6)
   pointer('pointerdown', 0)
   pointer('pointermove', 50, 340, 370)
   pointer('pointerup', 62, 340, 370)
+  let frame = rig.update(performance.now())
+  assert.equal(frame.active, true)
+  let steps = 0
+  while (frame.active && steps < 2000) frame = rig.update(performance.now() + ++steps)
+  assert.ok(steps > 1 && steps < 2000, '松手后的阻尼惯性逐步停止')
+  const settled = rig.snapshot()
+  assert.equal(rig.update(performance.now() + 3000).active, false)
+  assert.ok(rig.camera.position.distanceTo(settled.position) < 1e-3, '停止阈值以下的残余位移不可见')
+  const beforeMove = invalidations
   rig.preset('third', 150)
-  assert.equal(rig.update(performance.now() + 300), true)
-  for (let i = 0; i < 20; i++) rig.update(performance.now() + 400 + i)
+  assert.ok(invalidations > beforeMove, '带时长过渡唤醒渲染')
+  const arrived = rig.update(performance.now() + 300)
+  assert.equal(arrived.arrived, true)
+  assert.equal(arrived.active, true, '抵达帧后允许再确认一次惯性已停止')
+  for (let i = 0; i < 20; i++) frame = rig.update(performance.now() + 400 + i)
+  assert.equal(frame.active, false)
   assert.ok(rig.camera.position.distanceTo(start.position) < 1e-6)
   assert.ok(rig.controls.target.distanceTo(start.target) < 1e-6)
+  const beforeOffset = invalidations
+  rig.offset()
+  assert.ok(invalidations > beforeOffset, '面板偏移变化唤醒渲染')
   rig.dispose()
 })

@@ -12,6 +12,13 @@ export interface CameraSnapshot {
   distance: number
 }
 
+export interface CameraFrame {
+  /** 视角过渡动画在当前帧抵达目标。 */
+  arrived: boolean
+  /** 下一帧仍需推进相机：过渡动画、OrbitControls 阻尼惯性或自动旋转。 */
+  active: boolean
+}
+
 interface Transition {
   start: number
   duration: number
@@ -24,7 +31,9 @@ interface Transition {
 const { clamp } = MathUtils
 const ease = (t: number) => t < 0.5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2
 
-export function createCamera(canvas: HTMLCanvasElement, state: AtlasState, model: Model, viewport: Viewport) {
+export function createCamera(
+  canvas: HTMLCanvasElement, state: AtlasState, model: Model, viewport: Viewport, invalidate: () => void = () => {},
+) {
   const camera = new PerspectiveCamera(30, 1, 5, 4000)
   camera.position.set(0, 0, 700)
   const controls = new OrbitControls(camera, canvas)
@@ -44,7 +53,21 @@ export function createCamera(canvas: HTMLCanvasElement, state: AtlasState, model
   let transition: Transition | null = null
   let dragging = false
   let coasting = false
-  const offset = () => offsetCamera(camera, viewport)
+  const lastPosition = camera.position.clone()
+  const lastTarget = controls.target.clone()
+  const lastQuaternion = camera.quaternion.clone()
+  // OrbitControls 的 changed 会在单帧位移低于 EPS 时暂时为 false，阻尼残余仍可能继续累积。
+  // 用更小的姿态变化阈值续帧，让松手后的惯性真正衰减到不可见后再停止。
+  function poseMoved() {
+    return camera.position.distanceToSquared(lastPosition) > 1e-8 ||
+      controls.target.distanceToSquared(lastTarget) > 1e-8 ||
+      1 - Math.abs(lastQuaternion.dot(camera.quaternion)) > 1e-10
+  }
+  function offset() {
+    const region = offsetCamera(camera, viewport)
+    invalidate()
+    return region
+  }
   const bounds = () => sceneBounds(model.entries)
   const snapshot = (): CameraSnapshot => ({
     position: camera.position.clone(), target: controls.target.clone(), distance,
@@ -99,12 +122,14 @@ export function createCamera(canvas: HTMLCanvasElement, state: AtlasState, model
       controls.target.copy(target)
       controls.update()
       heading()
+      invalidate()
       return
     }
     transition = { start: performance.now(), duration, from: snapshot(), position, target, fitting }
+    invalidate()
   }
 
-  function update(now: number) {
+  function update(now: number): CameraFrame {
     if (dragging) interrupt()
     if (controls.autoRotate && !state.autoRotate) stopMomentum()
     const moving = transition !== null
@@ -119,8 +144,15 @@ export function createCamera(canvas: HTMLCanvasElement, state: AtlasState, model
       }
     }
     controls.autoRotate = state.autoRotate
-    controls.update()
-    return moving && transition === null
+    const changed = controls.update()
+    const moved = poseMoved()
+    lastPosition.copy(camera.position)
+    lastTarget.copy(controls.target)
+    lastQuaternion.copy(camera.quaternion)
+    return {
+      arrived: moving && transition === null,
+      active: transition !== null || controls.autoRotate || changed || moved,
+    }
   }
 
   function fit(duration = 480, resetZoom = false) {

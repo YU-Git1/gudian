@@ -30,14 +30,29 @@ export function createViewer(
   generator.dispose()
   scene.environment = environment.texture
 
-  let dirty = true
-  function invalidate() { dirty = true }
+  // 空闲时不申请 rAF；交互、镜头过渡、下颌动画、自动旋转或延迟标签校准会重新唤醒渲染循环。
+  let frame = 0, dirty = true, disposed = false
+  function schedule() {
+    if (!disposed && !frame) frame = requestAnimationFrame(render)
+  }
+  function invalidate() {
+    dirty = true
+    schedule()
+  }
   const model = createModel(buffers, renderer.capabilities.getMaxAnisotropy(), invalidate)
   const viewport = createViewport(stage, state)
-  const rig = createCamera(canvas, state, model, viewport)
+  const rig = createCamera(canvas, state, model, viewport, invalidate)
   const lights = createLights(scene, rig.camera, model.center)
   scene.add(model.root)
   const jaw = createJaw(model.entries, state)
+  // 外部调用下颌操作时唤醒渲染；逐帧推进仍由内部 jaw.update 完成。
+  const jawControls = {
+    setAngle(angle: number) { jaw.setAngle(angle); invalidate() },
+    toggle(now?: number) { jaw.toggle(now); invalidate() },
+    visibilityChanged(visible: boolean, now?: number) { jaw.visibilityChanged(visible, now); invalidate() },
+    update(now: number) { jaw.update(now); invalidate() },
+    sync() { jaw.sync(); invalidate() },
+  }
   const labels = createLabels(stage.querySelector('#labels')!, state, model.entries, rig, viewport)
   const unbind = bindPicking(canvas, rig.camera, model.entries, {
     ...actions,
@@ -48,7 +63,7 @@ export function createViewer(
     },
   })
 
-  let width = 0, height = 0, frame = 0, resizeFrame = 0
+  let width = 0, height = 0, resizeFrame = 0
   let spread = false
   const portrait = () => width < height * 0.88
   function sync() {
@@ -96,27 +111,42 @@ export function createViewer(
   window.addEventListener('resize', queueResize)
   canvas.addEventListener('webglcontextrestored', invalidate)
 
-  // OrbitControls 需要逐帧推进阻尼；只有取景或模型发生变化时才重绘高面数网格。
+  // OrbitControls 的阻尼由相机帧状态逐帧推进，停止后不再申请下一帧；只有取景或模型变化时才重绘高面数网格。
   const projection = new Matrix4()
-  let previousAngle = NaN, refreshAnchorAt = Infinity
+  let previousAngle = NaN, refreshAnchorAt = Infinity, anchorTimer: ReturnType<typeof setTimeout> | undefined
   rig.controls.addEventListener('change', invalidate)
+  function armAnchorRefresh(delay: number) {
+    clearTimeout(anchorTimer)
+    anchorTimer = setTimeout(() => {
+      anchorTimer = undefined
+      schedule()
+    }, Math.max(0, delay))
+  }
   function render(now: number) {
-    const arrived = rig.update(now)
+    frame = 0
+    if (disposed) return
+    const cameraFrame = rig.update(now)
     jaw.update(now)
-    if (dirty || arrived || previousAngle !== state.jawAngle || !projection.equals(rig.camera.projectionMatrix)) {
+    const angleChanged = previousAngle !== state.jawAngle
+    if (dirty || cameraFrame.arrived || angleChanged || !projection.equals(rig.camera.projectionMatrix)) {
       lights.orient(state.light)
       renderer.render(scene, rig.camera)
-      labels(arrived && !!state.focusId)
+      labels(cameraFrame.arrived && !!state.focusId)
       previousAngle = state.jawAngle
       projection.copy(rig.camera.projectionMatrix)
       dirty = false
-      // 静止后再校准一次有节流的表面锚点和面板位置。
+      // 静止后再校准一次有节流的表面锚点和面板位置；用定时器在空闲时也能按时唤醒一帧。
       refreshAnchorAt = now + 340
+      armAnchorRefresh(340)
     } else if (now >= refreshAnchorAt) {
       labels()
       refreshAnchorAt = Infinity
+      clearTimeout(anchorTimer)
+      anchorTimer = undefined
+    } else if (refreshAnchorAt !== Infinity && !anchorTimer) {
+      armAnchorRefresh(refreshAnchorAt - now)
     }
-    frame = requestAnimationFrame(render)
+    if (dirty || cameraFrame.active || angleChanged || state.jawPlaying) schedule()
   }
 
   function capture(format: ImageFormat) {
@@ -124,7 +154,11 @@ export function createViewer(
   }
 
   function dispose() {
+    disposed = true
     cancelAnimationFrame(frame)
+    frame = 0
+    clearTimeout(anchorTimer)
+    anchorTimer = undefined
     cancelAnimationFrame(resizeFrame)
     window.removeEventListener('resize', queueResize)
     canvas.removeEventListener('webglcontextrestored', invalidate)
@@ -141,8 +175,7 @@ export function createViewer(
   sync()
   resize()
   lights.apply(state.light)
-  frame = requestAnimationFrame(render)
-  return { scene, model, rig, lights, viewport, jaw, sync, invalidate, capture, dispose }
+  return { scene, model, rig, lights, viewport, jaw: jawControls, sync, invalidate, capture, dispose }
 }
 
 export type Viewer = ReturnType<typeof createViewer>

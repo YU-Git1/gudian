@@ -93,7 +93,7 @@ export function provideAtlas() {
   }
 
   watch(() => [state.hidden, state.selected, state.hover, state.xray, state.spread, state.renderMode], () => viewer?.sync())
-  watch(() => [state.labelsAll, state.focusId, state.sidebarOpen, state.sheetExpanded, state.lightOpen], () => viewer?.invalidate())
+  watch(() => [state.labelsAll, state.focusId, state.autoRotate, state.sidebarOpen, state.sheetExpanded, state.lightOpen], () => viewer?.invalidate())
   watch(() => [state.hidden, state.spread, state.labelsAll, state.autoRotate, state.renderMode], save)
   watch(() => jawVisible(state), visible => {
     viewer?.jaw.visibilityChanged(visible)

@@ -8,10 +8,32 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
 const checks = []
 const errors = []
 const offline = new URLSearchParams(location.search).has('offline')
+let frames = null
 
 function check(condition, message) {
   if (!condition) throw new Error(message)
   checks.push(message)
+}
+
+function trackFrames() {
+  const original = win.requestAnimationFrame.bind(win)
+  const stats = { requested: 0, executed: 0 }
+  win.requestAnimationFrame = callback => {
+    stats.requested++
+    return original(time => { stats.executed++; return callback(time) })
+  }
+  return stats
+}
+
+async function waitIdle(timeout = 6000, gap = 600) {
+  const start = performance.now()
+  let last = frames.requested
+  while (performance.now() - start < timeout) {
+    await delay(gap)
+    if (frames.requested === last) return true
+    last = frames.requested
+  }
+  return false
 }
 
 async function until(predicate, name) {
@@ -46,6 +68,7 @@ async function load(path, expectFailure = false) {
   const size = win.innerWidth + '×' + win.innerHeight
   check(atlas()?.entries.length === 175 && !find('#app').inert, size + ' 下 175 个分件与 WebGL 初始化')
   check(visible().length === 54 && atlas().state.renderMode === 'bone', size + ' 下仅显示原色头骨与恒牙')
+  frames = trackFrames()
   const requests = () => win.performance.getEntriesByType('resource').filter(entry => /^https?:/.test(entry.name))
   const logoHref = find('#skullLogo image')?.getAttribute('href') ?? ''
   const favicon = find('link[rel="icon"]')?.getAttribute('href') ?? ''
@@ -83,6 +106,28 @@ async function run() {
   check(['#openVersion', '.app-version', '.help-foot', '.cl-ver'].every(id => find(id).textContent.includes(version)),
     '页面元信息、目录、设置、帮助和更新日志版本一致')
   check(find('#sidebar').offsetWidth === 344 && !find('.section-fold[aria-expanded="true"]'), '桌面目录布局与初始折叠状态')
+  // 空闲渲染调度：静止后停止申请帧回调，视角过渡、自动旋转等交互会唤醒并在结束后再次停止。
+  check(await waitIdle(), '静止页面停止申请帧回调')
+  const beforePreset = frames.requested
+  await click('#btnResetView')
+  await until(() => frames.requested > beforePreset, '预设视角恢复帧调度')
+  check(true, '预设视角恢复帧调度')
+  await delay(1500)
+  check(await waitIdle(), '预设视角与延迟锚点校准结束后停止帧调度')
+  const beforeRotate = frames.requested
+  await click('#btnRotate')
+  await until(() => atlas().state.autoRotate && frames.requested > beforeRotate, '自动旋转恢复帧调度')
+  check(true, '自动旋转恢复帧调度')
+  await click('#btnRotate')
+  await delay(1200)
+  check(await waitIdle(), '自动旋转停止后帧调度结束')
+  const beforeRestore = frames.requested
+  find('#gl').dispatchEvent(new win.Event('webglcontextrestored'))
+  check(frames.requested > beforeRestore, 'WebGL 上下文恢复后重新调度重绘')
+  check(await waitIdle(), '上下文恢复重绘结束后停止帧调度')
+  await click('#btnResetView')
+  await until(() => atlas().state.view === 'third', '恢复初始视角')
+  await delay(1100)
   await click('#btnLight')
   await click('[data-mode="atlas"]')
   await click('[data-preset="rim"]')
@@ -123,6 +168,21 @@ async function run() {
     const panel = find('#inspector')
     return win.getComputedStyle(panel).transform === 'none' && !panel.getAnimations().length
   }, '底栏滑入')
+  // 下颌播放与平滑闭合期间持续调度，暂停、闭口及镜头校准结束后停止。
+  const beforeJaw = frames.requested
+  await click('#jawPlay')
+  await until(() => atlas().state.jawPlaying && atlas().state.jawAngle > 0.5, '下颌播放')
+  check(frames.requested > beforeJaw, '下颌播放恢复帧调度')
+  await click('#jawPlay')
+  await delay(1200)
+  check(await waitIdle(), '下颌播放暂停后停止帧调度')
+  atlas().state.selected = null
+  await until(() => atlas().state.jawAngle === 0, '下颌平滑闭合')
+  check(true, '下颌平滑闭合继续更新至闭口')
+  await delay(1200)
+  check(await waitIdle(), '下颌闭合与镜头校准结束后停止帧调度')
+  atlas().state.selected = 'P22'
+  await delay(80)
   await click('[data-act="more"]')
   const button = find('#peekMenu [data-act="xray-self"]')
   await until(() => {
