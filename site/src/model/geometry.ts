@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry } from 'three'
+import { Box3, BufferAttribute, BufferGeometry, Sphere, Vector3 } from 'three'
 import bundles from '../assets/models/bundles.json' with { type: 'json' }
 import geometry from '../assets/models/geometry.json' with { type: 'json' }
 
@@ -9,11 +9,20 @@ const muscleBundles = new Map(bundles.map(bundle => [bundle.id, bundle]))
 /** 顶点位置为三个 16 位通道，肌束多一个肌腱权重通道。 */
 function decode(data: Uint16Array, bounds: Quantization, stride: 3 | 4) {
   const { min, max, vcount } = bounds
+  const minX = min[0], minY = min[1], minZ = min[2]
+  const rangeX = max[0] - minX, rangeY = max[1] - minY, rangeZ = max[2] - minZ
   const result = new Float32Array(vcount * 3)
-  for (let vertex = 0; vertex < vcount; vertex++) {
-    for (let axis = 0; axis < 3; axis++) {
-      const t = data[vertex * stride + axis] / 65535
-      result[vertex * 3 + axis] = min[axis] + t * (max[axis] - min[axis])
+  if (stride === 3) {
+    for (let i = 0; i < result.length; i += 3) {
+      result[i] = minX + data[i] / 65535 * rangeX
+      result[i + 1] = minY + data[i + 1] / 65535 * rangeY
+      result[i + 2] = minZ + data[i + 2] / 65535 * rangeZ
+    }
+  } else {
+    for (let i = 0, j = 0; i < result.length; i += 3, j += 4) {
+      result[i] = minX + data[j] / 65535 * rangeX
+      result[i + 1] = minY + data[j + 1] / 65535 * rangeY
+      result[i + 2] = minZ + data[j + 2] / 65535 * rangeZ
     }
   }
   return new BufferAttribute(result, 3)
@@ -46,6 +55,31 @@ function computeNormals(positions: Float32Array, indices: Uint16Array) {
   return normals
 }
 
+/** 与 Box3.setFromBufferAttribute 及 BufferGeometry.computeBoundingSphere 保持相同顺序与精度。 */
+function computeBounds(positions: Float32Array) {
+  let minX = Infinity, minY = Infinity, minZ = Infinity
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity
+  for (let i = 0; i < positions.length; i += 3) {
+    const x = positions[i], y = positions[i + 1], z = positions[i + 2]
+    if (x < minX) minX = x
+    if (x > maxX) maxX = x
+    if (y < minY) minY = y
+    if (y > maxY) maxY = y
+    if (z < minZ) minZ = z
+    if (z > maxZ) maxZ = z
+  }
+  const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5
+  let maxRadiusSq = 0
+  for (let i = 0; i < positions.length; i += 3) {
+    const dx = positions[i] - cx, dy = positions[i + 1] - cy, dz = positions[i + 2] - cz
+    maxRadiusSq = Math.max(maxRadiusSq, dx * dx + dy * dy + dz * dz)
+  }
+  return {
+    box: new Box3(new Vector3(minX, minY, minZ), new Vector3(maxX, maxY, maxZ)),
+    sphere: new Sphere(new Vector3(cx, cy, cz), Math.sqrt(maxRadiusSq)),
+  }
+}
+
 export function decodeGeometry(mesh: typeof meshes[number], vertices: ArrayBuffer, fibers: ArrayBuffer) {
   const positions = new Uint16Array(vertices, mesh.posOffset, mesh.vcount * 3)
   const indices = new Uint16Array(vertices, mesh.idxOffset, mesh.icount)
@@ -55,8 +89,9 @@ export function decodeGeometry(mesh: typeof meshes[number], vertices: ArrayBuffe
   result.setAttribute('position', position)
   result.setIndex(new BufferAttribute(index, 1))
   result.setAttribute('normal', new BufferAttribute(computeNormals(position.array as Float32Array, index), 3))
-  result.computeBoundingSphere()
-  result.computeBoundingBox()
+  const bounds = computeBounds(position.array as Float32Array)
+  result.boundingBox = bounds.box
+  result.boundingSphere = bounds.sphere
 
   const bundle = muscleBundles.get(mesh.id)
   if (bundle) {

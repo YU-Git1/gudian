@@ -18,8 +18,14 @@ test('解码所有分件、角膜和肌束，顶点及三角面索引在有效�
     reference.setAttribute('position', new BufferAttribute(geometry.getAttribute('position').array, 3))
     reference.setIndex(new BufferAttribute(geometry.index.array, 1))
     reference.computeVertexNormals()
+    reference.computeBoundingBox()
+    reference.computeBoundingSphere()
     assert.ok(Buffer.from(geometry.getAttribute('normal').array.buffer)
       .equals(Buffer.from(reference.getAttribute('normal').array.buffer)), mesh.id + ' 法线与 Three 默认算法一致')
+    assert.ok(geometry.boundingBox.min.equals(reference.boundingBox.min) &&
+      geometry.boundingBox.max.equals(reference.boundingBox.max), mesh.id + ' 包围盒与 Three 默认算法一致')
+    assert.ok(geometry.boundingSphere.center.equals(reference.boundingSphere.center) &&
+      Object.is(geometry.boundingSphere.radius, reference.boundingSphere.radius), mesh.id + ' 包围球与 Three 默认算法一致')
     reference.dispose()
     assert.ok(geometry.boundingSphere.radius > 0)
     assert.equal(geometry.index.count, mesh.icount)
