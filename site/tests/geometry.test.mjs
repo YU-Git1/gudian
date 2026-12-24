@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
+import { BufferAttribute, BufferGeometry } from 'three'
 import { decodeGeometry, meshes } from '../src/model/geometry.ts'
 import { createBoneTexture } from '../src/scene/materials/boneTexture.ts'
 
@@ -13,6 +14,13 @@ test('解码所有分件、角膜和肌束，顶点及三角面索引在有效�
     const geometry = decodeGeometry(mesh, vertices, fibers)
     assert.equal(geometry.getAttribute('position').count, mesh.vcount)
     assert.equal(geometry.getAttribute('normal').count, mesh.vcount)
+    const reference = new BufferGeometry()
+    reference.setAttribute('position', new BufferAttribute(geometry.getAttribute('position').array, 3))
+    reference.setIndex(new BufferAttribute(geometry.index.array, 1))
+    reference.computeVertexNormals()
+    assert.ok(Buffer.from(geometry.getAttribute('normal').array.buffer)
+      .equals(Buffer.from(reference.getAttribute('normal').array.buffer)), mesh.id + ' 法线与 Three 默认算法一致')
+    reference.dispose()
     assert.ok(geometry.boundingSphere.radius > 0)
     assert.equal(geometry.index.count, mesh.icount)
     assert.equal(mesh.icount % 3, 0)
