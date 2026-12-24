@@ -46,4 +46,4 @@ Windows 下双击 [site/启动骨点.cmd](site/启动骨点.cmd) 可预览现有
 
 ## 说明
 
-本仓库只收录站点源码、文档与界面设计稿。离线发布包（`交付/`）、旧站点 `成人颅骨3D解剖图谱.html`、Blender 建模工程（`建模工程/`）、构建成品与中间产物（`site/assets/`、`site/dist*/`、`_build/`）与历史归档保留在本地，不随仓库发布；离线包从 [Releases](https://github.com/YU-Git1/gudian/releases) 获取。
+本仓库只收录站点源码、文档与界面设计稿。离线发布包（`交付/`）、Blender 建模工程（`建模工程/`）、构建成品与中间产物（`site/assets/`、`site/dist*/`、`_build/`）保留在本地，不随仓库发布；离线包从 [Releases](https://github.com/YU-Git1/gudian/releases) 获取。

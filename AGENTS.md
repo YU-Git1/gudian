@@ -9,7 +9,6 @@
 - 分享版的开发源在 `site/src/`（Vue、TypeScript、Sass，模型 v2.4，175 件）。站点协作约定见 [site/AGENTS.md](site/AGENTS.md)，开发与构建见 [site/README.md](site/README.md)。
   - `site/share/index.html` 与 `site/index.html` 由同一次构建在本地生成（`npm run release`），保持逐字节一致，**不入库**。直接修改发布页面会在下次构建发布时丢失。
 - **仓库收录范围**：单仓库统一在根目录管理，git 只收录 `site/src/` 等源码、脚本、文档与界面设计稿。构建成品（`site/assets/`、`site/index.html`、`site/share/index.html`、`site/dist*/`）、`交付/` 发布包与旧归档不进 git，保留在本地磁盘。
-- **旧站点（只读，不要用分享版覆盖）**：`成人颅骨3D解剖图谱.html`（图谱 v1.34，152 件，旧站点），保留在本地，已被 `.gitignore` 忽略。
 - **文档**：`README.md`、`使用说明.md`、`更新日志.md`，改动涉及版本号 / 操作 / 界面时同步更新。
 - **交付包**：`交付/骨点-v<版本>-分享版/骨点-v<版本>-分享版-发布包.zip`（包内只有 `index.html`），本地保留；当前版本上传到 GitHub Releases，不提交进 git。
   当前统一版本以 `更新日志.md` 顶部为准，最新一次版本整理见 `文档/版本整理_2026-12-22.md`。
