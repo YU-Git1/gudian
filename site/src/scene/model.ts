@@ -23,7 +23,7 @@ function createEntry(
   if (part.kind === 'eye') colorEye(mat, part, eyes)
   const isSoft = part.group === 'soft' || part.group === 'muscle'
   const boneMat = part.fdi ? enamelMaterial(index, part.fdi, geo.boundingBox!)
-    : isSoft ? softMaterial(part, eyes) : boneMaterial(index, texture)
+    : isSoft ? softMaterial(part, eyes, geo) : boneMaterial(index, texture)
   const mesh = new Mesh(geo, mat)
   mesh.name = id
   const { center, radius } = geo.boundingSphere!

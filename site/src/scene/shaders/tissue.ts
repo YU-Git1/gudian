@@ -2,7 +2,7 @@ export const common = /* glsl */ `
 varying vec3 vSoftPos;
 varying vec3 vSoftNrm;
 float gSoftRough = 0.4;
-float gMusH = 0.0;
+float gTissueHeight = 0.0;
 float sHash(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
   p *= 17.0;
@@ -82,21 +82,34 @@ export const cartilage = /* glsl */ `
 
 export const muscle = /* glsl */ `
 {
-  float n1 = sFbm(vBundle * uMusScale.x + 3.7);
-  float n2 = sFbm(vBundle * uMusScale.y + 11.3);
-  float f = mix(n1, n2, 0.44);
-  vec3 c0 = vec3(0.091, 0.012, 0.009);
-  vec3 c1 = uMusBase;
-  vec3 c2 = vec3(0.458, 0.123, 0.085);
-  vec3 c3 = vec3(0.770, 0.400, 0.263);
-  vec3 col = mix(c0, c1, smoothstep(0.29, 0.489, f));
-  col = mix(col, c2, smoothstep(0.489, 0.599, f));
-  col = mix(col, c3, smoothstep(0.599, 0.697, f));
-  float t = clamp((n1 * 1.48 + 0.35) * vTendon, 0.0, 1.0);
-  col = mix(col, vec3(0.795, 0.637, 0.465), t);
-  diffuseColor.rgb = col;
-  gSoftRough = 0.465;
-  gMusH = f;
+  // 横向坐标随肌束转向，轮匝肌闭环处无需拼接纹理。远景逐渐淡出细纹。
+  float grain = sFbm(vBundle * uMusScale.x + 3.7);
+  float detail = sNoise(vBundle * uMusScale.y + 11.3);
+  float phase = vBundle.x * uMusScale.x * 1.46 + 1.35 * grain;
+  float visibility = 1.0 - smoothstep(0.24, 0.65, fwidth(phase));
+  float ridge = visibility * cos(6.2831853 * phase);
+  float fiber = (detail - 0.5) * visibility;
+  vec3 belly = uMusBase * (0.58 + 0.79 * grain + 0.32 * fiber + 0.052 * ridge);
+  vec3 tendon = vec3(0.64, 0.48, 0.33) * (0.91 + 0.18 * grain + 0.14 * fiber);
+  diffuseColor.rgb = mix(belly, tendon, clamp(vTendon * (0.73 + 0.38 * grain), 0.0, 1.0));
+  gSoftRough = 0.52 - 0.07 * vTendon - 0.04 * ridge;
+  gTissueHeight = 0.125 * grain + 0.028 * fiber + 0.013 * ridge;
+}
+`
+
+// 外鼻分件保留皮肤与皮下组织的整体形态。鼻翼外侧用暖米色提示混合组织。
+export const nose = /* glsl */ `
+{
+  float grain = sFbm(vSoftPos * 0.53 + 1.7);
+  float ala = smoothstep(7.0, 16.0, abs(vSoftPos.x))
+    * smoothstep(32.0, 46.0, -vSoftPos.y);
+  vec3 color = mix(vec3(0.56, 0.37, 0.265), vec3(0.61, 0.423, 0.209), ala);
+  // 鼻孔缘以内的凹面略压暗，避免仰视时与受光外表面连成一片。
+  vec3 recess = (vec3(abs(vSoftPos.x), vSoftPos.yz) - vec3(7.2, -51.5, 105.0))
+    / vec3(6.0, 6.5, 12.0);
+  float shade = smoothstep(0.28, 1.12, length(recess));
+  diffuseColor.rgb = color * (0.93 + 0.14 * grain) * mix(0.22, 1.0, shade);
+  gSoftRough = 0.62 - 0.06 * grain;
 }
 `
 
@@ -124,16 +137,16 @@ export const eyelid = /* glsl */ `
 }
 `
 
-export const muscleBump = /* glsl */ `
+export const tissueBump = /* glsl */ `
 {
-  float hb = gMusH;
+  float hb = gTissueHeight;
   vec3 sx = dFdx(-vViewPosition);
   vec3 sy = dFdy(-vViewPosition);
   vec3 r1 = cross(sy, normal);
   vec3 r2 = cross(normal, sx);
   float det = dot(sx, r1);
   vec3 gr = sign(det) * (dFdx(hb) * r1 + dFdy(hb) * r2);
-  normal = normalize(abs(det) * normal - 0.30 * gr);
+  normal = normalize(max(abs(det), 1e-9) * normal - gr);
 }
 `
 
@@ -161,7 +174,29 @@ export const tarsus = /* glsl */ `
 }
 `
 
+export function isFat(kind: string) {
+  return kind === 'superficialFat' || kind === 'deepFat'
+}
+
 export function tissue(kind: string) {
+  if (isFat(kind)) return `{
+    // 在模型空间取相邻八个偏移球心，细小分叶仅作用于表面着色。
+    vec3 p = vSoftPos * 0.57;
+    float grain = sNoise(p * 0.7 + 2.6);
+    p += vec3(grain, sNoise(p * 0.64), sNoise(p * 0.75 + 7.2)) * 0.86;
+    float dist2 = 1.0;
+    for (int i = 0; i < 8; i++) {
+      vec3 cell = floor(p) + vec3(i & 1, (i >> 1) & 1, i >> 2);
+      vec3 offset = vec3(sHash(cell), sHash(cell + 3.7), sHash(cell + 8.1));
+      vec3 delta = p - cell - (offset - 0.5) * 0.64;
+      dist2 = min(dist2, dot(delta, delta));
+    }
+    float lobe = 1.0 - smoothstep(0.02, 0.45, dist2);
+    vec3 straw = mix(uTissue, vec3(0.52, 0.41, 0.205), 0.68);
+    diffuseColor.rgb = straw * (0.8 + 0.13 * lobe + 0.19 * grain);
+    gSoftRough = 0.60 - 0.07 * lobe;
+    gTissueHeight = 0.051 * lobe + 0.05 * grain;
+  }`
   const fibrous = kind === 'aponeurosis' || kind === 'fascia';
   const scale =
     kind === 'aponeurosis'
