@@ -35,11 +35,13 @@ body:has(#shareDialog[open]) :is(#sidebarFold, .side-footer button) { background
   transition: background-color .15s;
 }
 .share-format-btn:hover { background: rgba(255, 255, 255, .14); }
-// 暖灰底上加深格式按钮，保证白字和展开箭头的对比度。
+// 仅给专业模式的预览控件加深底色，原图和下载的背景不受影响。
 :root:has(#stage.pro) .share-frame {
   color: #181818;
-  .share-format-btn { color: #fff; background: var(--ui-glass); }
-  .share-format-btn:hover { background: var(--ui-glass-hover); }
+  .share-format-btn, .share-actions button { color: #fff; background: var(--ui-glass); }
+  .share-format-btn:hover, .share-actions button:not(:disabled):hover { background: var(--ui-glass-hover); }
+  .share-actions button:not(:disabled):active { background: #242424; }
+  .wechat-mark { color: #43db78; }
   .share-format-btn svg { color: inherit; }
 }
 .share-format-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }

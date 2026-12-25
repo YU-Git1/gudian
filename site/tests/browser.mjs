@@ -165,6 +165,10 @@ async function checkProCapture() {
   await click('#btnShot')
   await until(() => !find('#shareImage').hidden, '专业 PNG 就绪')
   const png = find('#shareImage').src
+  check(['#shareFormat', '#shareSave', '#shareWechat'].every(selector => {
+    const css = win.getComputedStyle(find(selector))
+    return css.color === 'rgb(255, 255, 255)' && css.backgroundColor !== 'rgba(0, 0, 0, 0)'
+  }), '专业截图预览的格式、分享和保存按钮在暖灰底上有独立衬底')
   check(background('.share-frame') === warmGray && corner()[3] === 0, '专业截图预览使用暖灰底，PNG 像素仍透明')
   await click('#shareFormat')
   await click('#shareFormatMenu [data-value="jpg"]')
