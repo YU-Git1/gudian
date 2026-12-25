@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { BufferAttribute, BufferGeometry } from 'three'
+import { BufferAttribute, BufferGeometry, Vector3 } from 'three'
 import { decodeGeometry, meshes } from '../src/model/geometry.ts'
 import { createBoneTexture, loadBoneTexturePixels } from '../src/scene/materials/boneTexture.ts'
 
@@ -44,6 +44,27 @@ test('解码所有分件、角膜和肌束，顶点及三角面索引在有效�
     geometry.dispose()
   }
   assert.equal(muscles, 70)
+})
+
+test('颧大肌、颧小肌和笑肌的中段保持宽窄差异与左右对称', () => {
+  const load = name => new Uint8Array(readFileSync(new URL('../src/assets/models/' + name, import.meta.url))).buffer
+  const vertices = load('geometry.bin'), fibers = load('bundles.bin')
+  // 取肌束纵坐标中间 3.6% 的窄带，以最长弦近似宽度。范围仅用于回归当前网格。
+  for (const [key, min, max] of [['F13', 5.6, 6.4], ['F14', 8.1, 9.0], ['F16', 5.1, 5.9]]) {
+    const widths = ['L', 'R'].map(side => {
+      const id = key + '.' + side
+      const mesh = meshes.find(item => item.id === id)
+      const { position, aBundle } = decodeGeometry(mesh, vertices, fibers).attributes
+      const z = Array.from({ length: mesh.vcount }, (_, i) => aBundle.getZ(i))
+      const lo = Math.min(...z), span = Math.max(...z) - lo
+      const band = z.flatMap((v, i) => Math.abs((v - lo) / span - 0.5) < 0.018
+        ? [new Vector3().fromBufferAttribute(position, i)] : [])
+      const width = Math.max(...band.flatMap(a => band.map(b => a.distanceTo(b))))
+      assert.ok(width > min && width < max, id + ' 中段跨度 ' + width)
+      return width
+    })
+    assert.ok(Math.abs(widths[0] - widths[1]) < 0.2, key)
+  }
 })
 
 test('预生成骨面纹理与原版算法输出逐字节一致，并创建相同的 DataTexture', async t => {
