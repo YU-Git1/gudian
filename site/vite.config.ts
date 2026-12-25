@@ -1,8 +1,8 @@
 import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
-import { offlinePage } from './build/offline.ts'
-import { webPage } from './build/web.ts'
+import { offlinePage } from './plugins/offline.ts'
+import { webPage } from './plugins/web.ts'
 import pkg from './package.json' with { type: 'json' }
 
 const here = (name: string) => fileURLToPath(new URL(name, import.meta.url))

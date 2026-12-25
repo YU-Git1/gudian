@@ -45,7 +45,7 @@ npm run dev
 | [src/assets/textures/](src/assets/textures/)、[src/assets/icons/](src/assets/icons/) | 虹膜贴图、预生成骨面纹理和站点图标 |
 | [src/model/](src/model/) | 资源加载、索引校验、网格解码、目录查询和显隐规则 |
 | [src/styles/main.scss](src/styles/main.scss) | Sass 入口。按区域和断点加载局部样式，顺序影响层叠 |
-| [vite.config.ts](vite.config.ts)、[build/](build/) | 资源路径和分包策略、分享入口生成、离线内嵌插件 |
+| [vite.config.ts](vite.config.ts)、[plugins/](plugins/) | 资源路径和分包策略、分享入口生成、离线内嵌插件 |
 | [tests/](tests/)、[scripts/](scripts/) | 回归测试、浏览器验证、构建校验和本地发布同步 |
 
 组件通过 `useAtlas()` 取得本次会话。界面修改集中在组件，跨组件的交互写入对应的 `atlas` 模块，渲染器在 `scene/viewer.ts` 同步状态。网格和纹理由 Three.js 管理。更换模型时同时检查二进制文件和对应 JSON 的偏移、数量及分件 ID。两块角膜跟随眼球，不单独计入目录。
