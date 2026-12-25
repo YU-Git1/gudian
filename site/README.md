@@ -39,9 +39,9 @@ npm run dev
 | [src/atlas/](src/atlas/) | 管理单次会话的响应式状态、选择、展示模式、面板和快捷键 |
 | [src/catalog/](src/catalog/)、[src/inspector/](src/inspector/) | 目录搜索与分组、图谱总览、分件详情和移动端操作栏 |
 | [src/components/](src/components/)、[src/dialogs/](src/dialogs/) | 舞台、视角、下颌控制、图标、设置、帮助和截图分享 |
-| [src/lighting/](src/lighting/) | 布光预设、球面投影、键盘与触摸拖动 |
+| [src/lighting/](src/lighting/) | 全局风格的唯一交互入口，管理原色、彩色、专业三种模式和布光预设、球面投影、键盘与触摸拖动 |
 | [src/scene/](src/scene/) | WebGL 生命周期、模型装配、镜头、拾取、标注、动画、材质、着色器和图像导出 |
-| [src/assets/models/](src/assets/models/) | 量化网格与肌束的 `.bin` 文件及其同名 JSON 索引、175 个分件和 17 个视图层的清单 |
+| [src/assets/models/](src/assets/models/) | 量化网格与肌束的 `.bin` 文件及其同名 JSON 索引、175 个分件和 18 个视图层的清单 |
 | [src/assets/textures/](src/assets/textures/)、[src/assets/icons/](src/assets/icons/) | 虹膜贴图、预生成骨面纹理和站点图标 |
 | [src/model/](src/model/) | 资源加载、索引校验、网格解码、目录查询和显隐规则 |
 | [src/styles/main.scss](src/styles/main.scss) | Sass 入口。按区域和断点加载局部样式，顺序影响层叠 |
@@ -49,6 +49,12 @@ npm run dev
 | [tests/](tests/)、[scripts/](scripts/) | 回归测试、浏览器验证、构建校验和本地发布同步 |
 
 组件通过 `useAtlas()` 取得本次会话。界面修改集中在组件，跨组件的交互写入对应的 `atlas` 模块，渲染器在 `scene/viewer.ts` 同步状态。网格和纹理由 Three.js 管理。更换模型时同时检查二进制文件和对应 JSON 的偏移、数量及分件 ID。两块角膜跟随眼球，不单独计入目录。
+
+### 渲染模式与分件显隐
+
+`lighting/light.ts` 定义模式和各自的柔光预设。`LightPanel.vue` 提供唯一的风格切换入口，`atlas/useAtlas.ts` 更新灯光与 `renderMode`。视图层、牙列摆位和分件显隐都沿用当前风格。刷新时仍使用原色模式和 54 件头骨与恒牙。
+
+专业模式和原色模式共用网格、肌束、骨面纹理和虹膜。`scene/materials/appearance.ts` 切换材质并同步透明和投影。`scene/shaders/proTissue.ts` 使用模型自带的肌束坐标与腱权重。调光时复用与视角、几何对应的屏幕深度，张口、切层或恢复 WebGL 后重新采集。舞台、预览和 JPG 使用同一个背景色，PNG 保留透明通道。
 
 ## 两种交付方式
 
@@ -69,7 +75,7 @@ npm run dev
 4. 双击 `dist-offline/index.html` 验证离线使用。刷新后仅有 8 块脑颅、14 块面颅和 32 颗恒牙，默认原色、1/3 侧视角。涉及触屏或分享的修改还应检查手机横竖屏、图片背景和系统分享菜单。
 5. 把 `dist-offline/index.html` 放入交付压缩包根目录，包内只留这一个文件。在完整项目中按上级约定同步更新日志、使用说明和交付包，保留旧版本。
 
-本站使用独立的本地 Git 仓库，在 `site/` 中运行 Git 命令可查看站点分步历史。远程部署需要单独授权。若托管平台限定只能上传两个 HTML，可把同一份离线文件放到两个路径，此时模型随页面一起加载。
+站点源码与文档由根目录的 Git 仓库统一管理。远程部署需要单独授权。若托管平台限定只能上传两个 HTML，可把同一份离线文件放到两个路径，此时模型随页面一起加载。
 
 ## 模型与许可
 
