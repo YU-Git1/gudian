@@ -25,6 +25,8 @@ function createEntry(
   const boneMat = part.fdi ? enamelMaterial(index, part.fdi, geo.boundingBox!)
     : isSoft ? softMaterial(part, eyes, geo) : boneMaterial(index, texture)
   const mesh = new Mesh(geo, mat)
+  // 第 1 层仅供接触阴影采样，透明角膜不参与。
+  mesh.layers.enable(1)
   mesh.name = id
   const { center, radius } = geo.boundingSphere!
   return {

@@ -59,6 +59,10 @@ export function syncAppearance(entries: Entry[], state: DisplayState) {
     entry.mesh.visible = !hidden.has(id)
     entry.mesh.material = renderMode === 'bone' ? entry.boneMat : entry.mat
     const ghost = xray === 'self' ? id === selected : xray === 'others' && id !== selected
+    // VSM 也会把接收阴影的物体写入深度图。透视和分色观察时两者一起关闭。
+    const shadow = renderMode === 'bone' && !ghost && !hidden.has(id)
+    entry.mesh.castShadow = shadow
+    entry.mesh.receiveShadow = shadow
     tint(entry, ghost, !singleTooth && selected === id, !singleTooth && hover === id)
   }
 }

@@ -7,11 +7,11 @@ const colors: Record<string, string> = {
   eye: glsl.eye, gum: glsl.gum, muscle: glsl.muscle, eyelid: glsl.eyelid,
   skin: glsl.skin, lip: glsl.lip, tarsus: glsl.tarsus,
 }
-const coat: Record<string, number> = { eye: 0.03, gum: 0.092, lip: 0.17, tarsus: 0.085, eyelid: 0.115, muscle: 0.015 }
+const coat: Record<string, number> = { eye: 0.05, gum: 0.05, lip: 0.045, tarsus: 0.06, eyelid: 0.035, muscle: 0.04 }
 
 function muscleUniforms(group = 'face') {
-  const base = group === 'chew' ? [0.195, 0.073, 0.049]
-    : group === 'extra' ? [0.24, 0.094, 0.058] : [0.26, 0.101, 0.064]
+  const base = group === 'chew' ? [0.224, 0.092, 0.059]
+    : group === 'extra' ? [0.254, 0.111, 0.071] : [0.304, 0.132, 0.081]
   const scale = group === 'chew' ? [0.498, 2.365] : group === 'extra' ? [0.75, 3.562] : [0.6, 2.85]
   return {
     uMusBase: { value: new Vector3().fromArray(base) },
@@ -55,7 +55,7 @@ function applyShader(material: MeshStandardMaterial, part: Part, eyes: Eyes) {
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + glsl.tissueBump)
     }
   }
-  material.customProgramCacheKey = () => 'soft-' + (nose ? 'nose' : kind) + '-v3'
+  material.customProgramCacheKey = () => 'soft-' + (nose ? 'nose' : kind) + '-v4'
 }
 
 export function softMaterial(part: Part, eyes: Eyes, geo: BufferGeometry) {
@@ -67,7 +67,7 @@ export function softMaterial(part: Part, eyes: Eyes, geo: BufferGeometry) {
     envMapIntensity: kind === 'eye' ? 0.3 : kind === 'muscle' ? 0.42 : 0.5,
     emissiveIntensity: 0,
     clearcoat: glsl.isFat(kind) || part.sgroup === 'nosesoft' ? 0.012 : mat?.coat ?? coat[kind] ?? 0.08,
-    clearcoatRoughness: mat?.coatRough ?? (kind === 'eye' ? 0.22 : 0.215),
+    clearcoatRoughness: mat?.coatRough ?? (kind === 'eye' ? 0.18 : 0.36),
   })
   if (kind === 'eye') material.ior = 1.4
   applyShader(material, part, eyes)
@@ -83,8 +83,14 @@ export function colorEye(material: MeshStandardMaterial, part: Part, eyes: Eyes)
 }
 
 export function corneaMaterial() {
-  return new MeshPhysicalMaterial({
-    roughness: 0.05, transparent: true, opacity: 0.14, clearcoat: 1, clearcoatRoughness: 0.04,
+  const material = new MeshPhysicalMaterial({
+    color: 0x352b22, roughness: 0.18, transparent: true, opacity: 0.14, clearcoat: 1, clearcoatRoughness: 0.17,
     ior: 1.376, envMapIntensity: 0.9, depthWrite: false, specularIntensity: 1,
   })
+  // 角膜透过虹膜底色，镜面反射随主光移动，避免透明混合把眼神光一并抹掉。
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', glsl.cornea)
+  }
+  material.customProgramCacheKey = () => 'cornea-v2'
+  return material
 }

@@ -1,4 +1,4 @@
-import { Vector2, Vector3, type Scene, type WebGLRenderer } from 'three'
+import { Vector2, Vector3, type PerspectiveCamera, type WebGLRenderer } from 'three'
 import type { CameraRig } from './camera'
 import type { Entry } from './model'
 import type { Viewport } from './viewport'
@@ -6,7 +6,7 @@ import type { Viewport } from './viewport'
 export type ImageFormat = 'png' | 'jpg'
 
 export function capturePortrait(
-  renderer: WebGLRenderer, scene: Scene, rig: CameraRig, viewport: Viewport,
+  renderer: WebGLRenderer, render: (camera: PerspectiveCamera) => void, rig: CameraRig, viewport: Viewport,
   entries: Entry[], focused: boolean, format: ImageFormat,
 ) {
   const width = 1200, height = 1600
@@ -55,11 +55,11 @@ export function capturePortrait(
   }
   try {
     renderer.setDrawingBufferSize(width, height, 1)
-    renderer.render(scene, camera)
+    render(camera)
     ctx.drawImage(renderer.domElement, 0, 0, width, height)
   } finally {
     renderer.setDrawingBufferSize(size.width, size.height, ratio)
-    renderer.render(scene, rig.camera)
+    render(rig.camera)
   }
   return new Promise<Blob | null>(resolve =>
     canvas.toBlob(resolve, jpeg ? 'image/jpeg' : 'image/png', jpeg ? 0.92 : undefined))

@@ -132,6 +132,7 @@ async function run() {
   await click('[data-mode="atlas"]')
   await click('[data-preset="rim"]')
   check(atlas().state.renderMode === 'atlas' && atlas().state.light.az === 155, '切换彩色模式和逆光')
+  check(visible().every(e => !e.mesh.castShadow && !e.mesh.receiveShadow), '彩色模式不使用原色投影')
   await click('[data-mode="bone"]')
   await click('#lightClose')
   check(find('#gl').getBoundingClientRect().x === 0 && !find('#app').scrollLeft, '画布保持视口原点')
@@ -148,6 +149,18 @@ async function run() {
   await until(() => atlas().state.view === 'front', '显示全部后立即切到正面')
   await delay(500)
   check(visible().length === 175 && atlas().state.view === 'front', '快捷键连续取景')
+  check(visible().every(e => e.mesh.castShadow && e.mesh.receiveShadow) &&
+    atlas().keyLight.shadow.map && !atlas().scene.overrideMaterial && atlas().camera.layers.mask === 1 &&
+    find('#gl').getContext('webgl2').getError() === 0, '原色全模型生成投影，深度采样后恢复相机和材质')
+  const buffer = find('#gl')
+  const originalSize = [buffer.width, buffer.height]
+  await click('#btnShot')
+  await until(() => find('#shareDialog')?.open && !find('#shareImage')?.hidden, '全模型截图就绪')
+  check(find('#shareImage').naturalWidth === 1200 && find('#shareImage').naturalHeight === 1600 &&
+    buffer.width === originalSize[0] && buffer.height === originalSize[1] &&
+    buffer.getContext('webgl2').getError() === 0, '全模型截图后恢复原画布与深度采样尺寸')
+  await click('#shareClose')
+  await until(() => !find('#shareDialog')?.open, '关闭全模型截图')
   await click('[data-filter="teeth"]')
   await click('#dentalActions [data-dental="spread"]')
   const rows = () => new Set(visible().map(e => (e.mesh.position.y + e.center.y).toFixed(2))).size
@@ -205,6 +218,8 @@ async function run() {
   await click('[data-act="more"]')
   await click('#peekMenu [data-act="xray-others"]')
   check(atlas().state.xray === 'others', '切换其他分件透明')
+  check(visible().every(e => e.mesh.castShadow === (e.part.id === 'P22') &&
+    e.mesh.receiveShadow === e.mesh.castShadow), '透明分件不遮挡下颌骨光照')
   await click('#btnShot')
   await until(() => find('#shareDialog')?.open && !find('#shareImage')?.hidden, '截图分享预览')
   check(find('#shareImage').getAttribute('src')?.startsWith('blob:') &&

@@ -1,9 +1,10 @@
-import { Matrix4, NeutralToneMapping, PMREMGenerator, Scene, SRGBColorSpace, WebGLRenderer } from 'three'
+import { Matrix4, NeutralToneMapping, PMREMGenerator, Scene, SRGBColorSpace, VSMShadowMap, WebGLRenderer } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { isMobile, type AtlasState } from '../atlas/state'
 import type { ModelBuffers } from '../model/buffers'
 import { createCamera } from './camera'
 import { capturePortrait, type ImageFormat } from './capture'
+import { createContact } from './contact'
 import { arrangeTeeth, createJaw } from './jaw'
 import { createLabels } from './labels'
 import { createLights } from './lights'
@@ -22,6 +23,7 @@ export function createViewer(
   renderer.toneMapping = NeutralToneMapping
   renderer.toneMappingExposure = 1
   renderer.outputColorSpace = SRGBColorSpace
+  renderer.shadowMap.type = VSMShadowMap
   const scene = new Scene()
   const generator = new PMREMGenerator(renderer)
   const room = new RoomEnvironment()
@@ -40,6 +42,7 @@ export function createViewer(
     schedule()
   }
   const model = createModel(buffers, bonePixels, renderer.capabilities.getMaxAnisotropy(), invalidate)
+  const contact = createContact(renderer, scene, model.entries)
   const viewport = createViewport(stage, state)
   const rig = createCamera(canvas, state, model, viewport, invalidate)
   const lights = createLights(scene, rig.camera, model.center)
@@ -72,6 +75,7 @@ export function createViewer(
       arrangeTeeth(model.entries, spread, portrait())
     }
     syncAppearance(model.entries, state)
+    renderer.shadowMap.enabled = state.renderMode === 'bone' && !spread
     jaw.sync()
     invalidate()
   }
@@ -130,7 +134,7 @@ export function createViewer(
     const angleChanged = previousAngle !== state.jawAngle
     if (dirty || cameraFrame.arrived || angleChanged || !projection.equals(rig.camera.projectionMatrix)) {
       lights.orient(state.light)
-      renderer.render(scene, rig.camera)
+      contact.render(rig.camera)
       labels(cameraFrame.arrived && !!state.focusId)
       previousAngle = state.jawAngle
       projection.copy(rig.camera.projectionMatrix)
@@ -150,7 +154,7 @@ export function createViewer(
   }
 
   function capture(format: ImageFormat) {
-    return capturePortrait(renderer, scene, rig, viewport, model.entries, !!state.focusId, format)
+    return capturePortrait(renderer, contact.render, rig, viewport, model.entries, !!state.focusId, format)
   }
 
   function dispose() {
@@ -167,6 +171,8 @@ export function createViewer(
     unbind()
     rig.dispose()
     model.dispose()
+    contact.dispose()
+    lights.keyLight.shadow.dispose()
     environment.dispose()
     scene.clear()
     renderer.dispose()
