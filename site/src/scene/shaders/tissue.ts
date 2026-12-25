@@ -125,15 +125,15 @@ export const muscle = /* glsl */ `
 export const nose = /* glsl */ `
 {
   float grain = sFbm(vSoftPos * 0.53 + 1.7);
-  float ala = smoothstep(7.0, 16.0, abs(vSoftPos.x))
-    * smoothstep(32.0, 46.0, -vSoftPos.y);
-  vec3 color = mix(vec3(0.425, 0.237, 0.148), vec3(0.48, 0.298, 0.165), ala);
-  // 鼻孔缘以内的凹面略压暗，避免仰视时与受光外表面连成一片。
-  vec3 recess = (vec3(abs(vSoftPos.x), vSoftPos.yz) - vec3(7.2, -51.5, 105.0))
-    / vec3(6.0, 6.5, 12.0);
-  float shade = smoothstep(0.28, 1.12, length(recess));
-  diffuseColor.rgb = color * (0.93 + 0.14 * grain) * mix(0.22, 1.0, shade);
-  gSoftRough = 0.62 - 0.06 * grain;
+  vec3 p = vec3(abs(vSoftPos.x), -vSoftPos.y, vSoftPos.z);
+  float ala = smoothstep(7.0, 16.0, p.x) * smoothstep(32.0, 46.0, p.y);
+  vec3 color = mix(vec3(0.425, 0.237, 0.148), vec3(0.54, 0.327, 0.121), ala);
+  // 鼻前庭内壁向上后方收拢，沿鼻孔长轴加深内壁的遮蔽色。
+  float center = 7.8 - 0.16 * (p.z - 108.0);
+  vec3 recess = vec3(p.x - center, p.y - 46.0, p.z - 108.0) / vec3(6.6, 11.0, 12.0);
+  float shade = smoothstep(0.57, 1.09, length(recess));
+  diffuseColor.rgb = color * (0.93 + 0.14 * grain) * mix(vec3(0.034, 0.018, 0.016), vec3(1.0), shade);
+  gSoftRough = mix(0.92, 0.62 - 0.06 * grain, shade);
 }
 `
 

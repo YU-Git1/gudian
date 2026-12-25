@@ -967,10 +967,12 @@
     "la": "Cartilago alaris major dextra",
     "group": "soft",
     "kind": "cartilage",
+    "sgroup": "nose",
     "side": "R",
     "color": "#c7d5ce",
     "surface": "鼻尖、鼻翼内侧",
-    "desc": "鼻尖与鼻翼的主要支架，形如马蹄，内侧脚与外侧脚在鼻尖处相接。它不位于鼻梁正中，而是撑起鼻尖两侧的隆起与鼻翼的弧度；画鼻子时鼻尖的高光区与鼻翼沟的转折，都由它的外侧脚决定。"
+    "alias": "右小翼软骨 右鼻翼小软骨 右下外侧软骨",
+    "desc": "内侧脚沿鼻小柱向前，在鼻尖处弯成穹隆，外侧脚再沿鼻翼向后外方展开。斜侧面看，外侧脚后上方还有一小片小翼软骨，图中与同侧大鼻翼软骨一起显示。"
   },
   {
     "id": "N02",
@@ -979,10 +981,12 @@
     "la": "Cartilago alaris major sinistra",
     "group": "soft",
     "kind": "cartilage",
+    "sgroup": "nose",
     "side": "L",
     "color": "#c7d5ce",
     "surface": "鼻尖、鼻翼内侧",
-    "desc": "与右侧对称，左右两片在鼻尖处相靠，构成鼻尖的宽度与鼻翼的圆度。仰视时可以看到两侧外侧脚向后外方展开包住鼻孔前缘，鼻翼的厚薄与鼻孔的斜度都取决于它；鼻尖偏斜时先比两侧外侧脚的夹角是否对称。"
+    "alias": "左小翼软骨 左鼻翼小软骨 左下外侧软骨",
+    "desc": "左右两片的穹隆在鼻尖处相靠，形成两侧圆润的高点。仰视时可沿鼻孔前缘分辨靠近鼻小柱的内侧脚和向后外方展开的外侧脚。外侧脚后上方的小翼软骨与本件一起显示。"
   },
   {
     "id": "N03",
@@ -991,6 +995,7 @@
     "la": "Cartilago nasi lateralis sinistra",
     "group": "soft",
     "kind": "cartilage",
+    "sgroup": "nose",
     "side": "L",
     "color": "#c7d5ce",
     "surface": "鼻梁中段、鼻背侧壁",
@@ -1003,10 +1008,11 @@
     "la": "Cartilago septi nasi",
     "group": "soft",
     "kind": "cartilage",
+    "sgroup": "nose",
     "side": "M",
     "color": "#c7d5ce",
     "surface": "鼻中隔前部、鼻小柱",
-    "desc": "位于鼻腔正中线上的四边形软骨板，上接筛骨垂直板、后接犁骨，前缘撑出鼻梁下段与鼻尖的高度。它决定鼻中隔是否居中：正面看鼻梁有无偏斜、鼻小柱是否垂直，都要回到这块软骨与前鼻棘的位置关系上来判断。"
+    "desc": "位于鼻腔正中线上的四边形软骨板，上接筛骨垂直板、后接犁骨。沿鼻背中线向下看，前缘在两侧大鼻翼软骨的穹隆后方收住。仰视时，可对照它与两侧内侧脚及前鼻棘的位置。"
   },
   {
     "id": "N05",
@@ -1015,6 +1021,7 @@
     "la": "Cartilago nasi lateralis dextra",
     "group": "soft",
     "kind": "cartilage",
+    "sgroup": "nose",
     "side": "R",
     "color": "#c7d5ce",
     "surface": "鼻梁中段、鼻背侧壁",

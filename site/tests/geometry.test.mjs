@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
-import { BufferAttribute, BufferGeometry, Vector3 } from 'three'
+import { BufferAttribute, BufferGeometry, Mesh, Raycaster, Vector3 } from 'three'
 import { decodeGeometry, meshes } from '../src/model/geometry.ts'
 import { createBoneTexture, loadBoneTexturePixels } from '../src/scene/materials/boneTexture.ts'
 
@@ -44,6 +44,30 @@ test('解码所有分件、角膜和肌束，顶点及三角面索引在有效�
     geometry.dispose()
   }
   assert.equal(muscles, 70)
+})
+
+test('鼻尖由两侧大鼻翼软骨支撑，仰视两侧鼻孔均可看到内壁', () => {
+  const load = name => new Uint8Array(readFileSync(new URL('../src/assets/models/' + name, import.meta.url))).buffer
+  const vertices = load('geometry.bin'), fibers = load('bundles.bin')
+  const nose = new Map()
+  for (const mesh of meshes.filter(item => /^(N0[1-5]|S01|S02\.[LR])$/.test(item.id))) {
+    nose.set(mesh.id, new Mesh(decodeGeometry(mesh, vertices, fibers)))
+  }
+  const front = id => nose.get(id).geometry.boundingBox.max.z
+  // 从鼻底下方向上投射，比较同一截面上鼻小柱、鼻孔中心和鼻翼下缘的深度（毫米）。
+  const upward = new Vector3(0, 1, 0)
+  const sample = x => new Raycaster(new Vector3(x, -61, 110), upward).intersectObjects([...nose.values()])[0]
+  const column = sample(0)
+  assert.equal(column.object, nose.get('S01'))
+  for (const [side, sign, tip, lateral] of [['L', 1, 'N02', 'N03'], ['R', -1, 'N01', 'N05']]) {
+    assert.ok(front(tip) > Math.max(front('N04'), front(lateral)) && front(tip) < front('S01'))
+    const rim = sample(sign * 14)
+    const inside = sample(sign * 8)
+    assert.equal(rim.object, nose.get('S02.' + side))
+    assert.equal(inside.object, rim.object)
+    assert.ok(inside.distance > Math.max(column.distance, rim.distance) + 5)
+  }
+  for (const mesh of nose.values()) mesh.geometry.dispose()
 })
 
 test('颧大肌、颧小肌和笑肌的中段保持宽窄差异与左右对称', () => {

@@ -16,6 +16,8 @@ const hoveredColor = new Color(0xcfe0ff)
 const selectedTooth = new Color(0x169b90)
 const hoveredTooth = new Color(0x94daca)
 const white = new Color(0xffffff)
+// 在暖色骨面与鼻翼之间，用偏冷的灰蓝色辨认鼻软骨。
+const nasalCartilage = new Color().setRGB(0.79, 1.06, 1.51)
 
 function setTransparency(material: MeshStandardMaterial, ghost: boolean, cornea = false) {
   if (material.userData.ghost === ghost) return
@@ -39,7 +41,7 @@ function tint(entry: Entry, ghost: boolean, selected: boolean, hovered: boolean)
   }
   mat.emissiveIntensity = ghost ? (selected ? 0.55 : 0.06) : selected ? 0.3 : hovered ? 0.15 : 0
   if (entry.isSoft) {
-    boneMat.color.copy(white)
+    boneMat.color.copy(part.sgroup === 'nose' ? nasalCartilage : white)
     boneMat.emissive.setHex(0xffe2c4)
     boneMat.emissiveIntensity = ghost ? (selected ? 0.022 : 0.008) : selected ? 0.04 : hovered ? 0.02 : 0
   } else {
