@@ -2,7 +2,7 @@ import { DataTexture, LinearFilter, LinearMipmapLinearFilter } from 'three'
 import left from '../../assets/textures/iris-left.jpg'
 import right from '../../assets/textures/iris-right.jpg'
 
-/** 原色与彩色共用同一套纹理和 uniforms。图像解码前保留着色器的程序化虹膜。 */
+/** 三种渲染模式共用同一套纹理和 uniforms。图像解码前保留着色器的程序化虹膜。 */
 function createIris(source: string, invalidate: () => void) {
   const image = new Image()
   const uIrisTex = { value: null as DataTexture | null }

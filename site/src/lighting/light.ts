@@ -1,6 +1,8 @@
 import { Color } from 'three'
 
-export type RenderMode = 'bone' | 'atlas'
+export const renderModes = { bone: '原色模式', atlas: '彩色模式', pro: '专业模式' } as const
+export type RenderMode = keyof typeof renderModes
+
 export interface Direction {
   az: number
   el: number
@@ -24,6 +26,7 @@ export const presets = [
 
 export function presetLight(mode: RenderMode, preset: typeof presets[number] = presets[0]): Light {
   const { id, az, el } = preset
+  if (mode === 'pro' && id === 'soft') return { ...defaultLight, az: -13, el: 43 }
   return {
     ...defaultLight, az, el,
     bright: id === 'rim' ? 200 : defaultLight.bright,

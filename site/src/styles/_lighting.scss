@@ -19,7 +19,8 @@
 .lp-head { display: flex; align-items: center; gap: 2px; padding: 2px 0 10px 12px; }
 .lp-title { margin: 0 auto 0 0; font-size: 16px; font-weight: 600; }
 .lp-head .icon-btn { width: 32px; height: 32px; }
-.lp-mode { grid-template-columns: 1fr 1fr; }
+.lp-mode { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lp-mode button { white-space: nowrap; }
 .lp-main { display: flex; align-items: center; gap: 20px; margin: 20px 12px 20px 4px; }
 .lp-dial-wrap { flex: none; }
 .lp-dial {

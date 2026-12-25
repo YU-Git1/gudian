@@ -53,14 +53,25 @@ export const diffuse = /* glsl */ `
   gBoneSlope = slope - bn * dot(bn, slope);
   float macro = bFbm(bp * 0.017 + 1.7);
   float mott = bFbm(bp * 0.055 + 5.3);
+  #ifdef ATLAS_PRO
+  // 同一张骨面贴图提供暗孔、粗糙度与坡度。主光移动时，浅色骨质上的细粒随之起伏。
+  float pores = smoothstep(0.35, 0.88, tone.y);
+  vec3 col = mix(vec3(0.44, 0.39, 0.26), vec3(0.627, 0.57, 0.418), smoothstep(0.22, 0.78, macro));
+  col *= (1.0 + 1.08 * (tone.x - 0.78) + 0.255 * (mott - 0.5)) * (1.0 - 0.15 * pores);
+  // 颅穹隆较浅，面颅与下颌骨色更深。以模型自身坐标采样，旋转后不改变分区。
+  col *= mix(vec3(0.77, 0.738, 0.68), vec3(1.025), smoothstep(-43.0, 48.0, vBonePos.y));
+  gBoneRough = 0.9 + 0.28 * tone.y + 0.14 * (0.5 - macro);
+  gBoneSlope *= 7.8;
+  #else
   vec3 ivory = vec3(0.64, 0.565, 0.44);
   vec3 pale = vec3(0.8, 0.735, 0.62);
   vec3 aged = vec3(0.35, 0.235, 0.125);
   vec3 col = mix(ivory, pale, smoothstep(0.3, 0.72, macro));
   col = mix(col, aged, clamp(tone.y * 0.42 + smoothstep(0.52, 0.86, mott) * 0.26, 0.0, 0.68));
   col *= 0.7 + 0.42 * tone.x;
-  diffuseColor.rgb = col * diffuse;
   gBoneRough = clamp(0.96 + 0.3 * (0.8 - tone.x) + 0.25 * (1.0 - macro), 0.72, 1.4);
+  #endif
+  diffuseColor.rgb = col * diffuse;
 }
 `
 

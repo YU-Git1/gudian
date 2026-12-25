@@ -44,6 +44,11 @@ export const diffuse = /* glsl */ `
   enamel *= 0.955 + 0.07 * (streak - 0.5) + 0.06 * (grain - 0.5);
   vec3 rootCol = mix(vec3(0.47, 0.37, 0.25), vec3(0.66, 0.56, 0.41), grain);
   rootCol *= 0.9 + 0.2 * mott;
+  #ifdef ATLAS_PRO
+    // 根面略深，朝切缘过渡到透亮的珍珠色。
+    rootCol *= vec3(0.91, 0.88, 0.83);
+    enamel *= mix(vec3(0.89, 0.90, 0.94), vec3(0.97, 1.0, 1.05), cT);
+  #endif
   vec3 col = mix(rootCol, enamel, enamelMask);
   diffuseColor.rgb = col * diffuse;
   gEnamelMask = enamelMask;

@@ -79,7 +79,7 @@ function bind(entry: Entry, weight: Weight) {
   }
 }
 
-/** 直接更新网格以同步两种材质、射线拾取、表面标注和截图。第一次张口时只绑定可见的相关分件。 */
+/** 直接更新网格以同步各模式材质、射线拾取、表面标注和截图。第一次张口时只绑定可见的相关分件。 */
 export function createJawTissues(entries: Entry[]) {
   const tissues = entries.flatMap(entry => {
     const weight = weights[entry.part.id.split('.')[0]]

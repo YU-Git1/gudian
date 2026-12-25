@@ -1,5 +1,5 @@
 import { DirectionalLight, Euler, HemisphereLight, Quaternion, Vector3, type PerspectiveCamera, type Scene } from 'three'
-import { lightColor, lightVector, type Light } from '../lighting/light'
+import { lightColor, lightVector, type Light, type RenderMode } from '../lighting/light.ts'
 
 export function createLights(scene: Scene, camera: PerspectiveCamera, center: Vector3) {
   const hemiLight = new HemisphereLight(0xfff7ed, 0xead0ba, 0.44)
@@ -17,6 +17,20 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
   shadow.intensity = 0.72
   const fillLight = new DirectionalLight(0xd9eaff, 0.58)
   const rimLight = new DirectionalLight(0xffffff, 0.95)
+  // 左后方的轮廓光也要被骨面挡住，避免穿过颅骨照亮眶内和鼻腔。
+  const rimShadow = rimLight.shadow
+  rimShadow.camera.copy(shadow.camera)
+  rimShadow.mapSize.set(512, 512)
+  rimShadow.radius = 6
+  rimShadow.normalBias = 0.52
+  rimShadow.bias = -0.0007
+  rimShadow.intensity = 0.98
+  // 将投影放在接触深度绘制之前。r170 每个绘制帧只上传一次网格，若把投影留到
+  // 颜色阶段，下一次深度采样可能仍用到张口前的顶点。颜色阶段复用已更新的投影。
+  for (const light of [keyLight, rimLight]) {
+    light.layers.enable(1)
+    light.shadow.autoUpdate = false
+  }
   scene.add(hemiLight)
   for (const light of [keyLight, fillLight, rimLight]) {
     scene.add(light, light.target)
@@ -26,12 +40,20 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
 
   const fill = new Vector3(-340, 90, 250), rim = new Vector3(-150, 260, -400)
   const key = new Vector3(), rotation = new Euler(), lastRotation = new Quaternion()
-  let lastAz = NaN, lastEl = NaN
+  let lastAz = NaN, lastEl = NaN, professional = false
+
+  // 只改变色温、亮度或悬停高亮时，专业模式可沿用两盏定向光的投影。
+  function invalidateShadows() {
+    shadow.needsUpdate = rimShadow.needsUpdate = true
+  }
 
   // 灯光随相机旋转，保证屏幕上的光源方位与表盘对应。
   function orient(light: Light) {
     const { quaternion } = camera
-    if (lastAz === light.az && lastEl === light.el && lastRotation.equals(quaternion)) return
+    const rotated = !lastRotation.equals(quaternion)
+    if (lastAz === light.az && lastEl === light.el && !rotated) return
+    shadow.needsUpdate = true
+    if (rotated) rimShadow.needsUpdate = true
     lastRotation.copy(quaternion)
     lastAz = light.az
     lastEl = light.el
@@ -45,15 +67,34 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
     scene.environmentRotation.set(rotation.x, rotation.y, 0, 'XYZ')
   }
 
-  function apply(light: Light) {
+  function apply(light: Light, mode: RenderMode) {
+    const pro = mode === 'pro'
+    if (professional !== pro) {
+      professional = pro
+      // 专业模式从左后方勾亮轮廓。即使主光角度没变，也要更新相机坐标中的辅光。
+      rimLight.castShadow = pro
+      invalidateShadows()
+      if (pro) {
+        rim.set(-470, 90, -394)
+        fill.set(-286, -126, 316)
+      } else {
+        rim.set(-150, 260, -400)
+        fill.set(-340, 90, 250)
+      }
+      fillLight.color.setHex(pro ? 0xffe6dd : 0xd9eaff)
+      rimLight.color.setHex(pro ? 0xd6e2ff : 0xffffff)
+      shadow.intensity = pro ? 0.98 : 0.72
+      shadow.radius = pro ? 9 : 6
+      lastAz = NaN
+    }
     const ambient = light.ambient / 100
     keyLight.color.copy(lightColor(light.temp))
     keyLight.intensity = 1.82 * (light.bright / 100)
-    hemiLight.intensity = 0.64 * ambient
-    fillLight.intensity = 0.76 * ambient
-    rimLight.intensity = 0.73 * (0.28 + 0.72 * ambient)
-    scene.environmentIntensity = 0.55 * ambient
+    hemiLight.intensity = (pro ? 0.37 : 0.64) * ambient
+    fillLight.intensity = (pro ? 1.14 : 0.76) * ambient
+    rimLight.intensity = (pro ? 2.04 : 0.73) * (0.28 + 0.72 * ambient)
+    scene.environmentIntensity = (pro ? 0.21 : 0.55) * ambient
     orient(light)
   }
-  return { keyLight, hemiLight, fillLight, rimLight, orient, apply }
+  return { keyLight, hemiLight, fillLight, rimLight, orient, apply, invalidateShadows }
 }

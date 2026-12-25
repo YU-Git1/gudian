@@ -25,17 +25,24 @@ export function createViewer(
   renderer.outputColorSpace = SRGBColorSpace
   renderer.shadowMap.type = VSMShadowMap
   const scene = new Scene()
-  const generator = new PMREMGenerator(renderer)
-  const room = new RoomEnvironment()
-  const environment = generator.fromScene(room, 0.04)
-  room.dispose()
-  generator.dispose()
-  scene.environment = environment.texture
+  function createEnvironment() {
+    const generator = new PMREMGenerator(renderer)
+    const room = new RoomEnvironment()
+    try {
+      const result = generator.fromScene(room, 0.04)
+      scene.environment = result.texture
+      return result
+    } finally {
+      room.dispose()
+      generator.dispose()
+    }
+  }
+  let environment = createEnvironment()
 
   // 空闲时不申请 rAF；交互、镜头过渡、下颌动画、自动旋转或延迟标签校准会重新唤醒渲染循环。
   let frame = 0, dirty = true, disposed = false
   function schedule() {
-    if (!disposed && !frame) frame = requestAnimationFrame(render)
+    if (!disposed && scene.environment && !frame) frame = requestAnimationFrame(render)
   }
   function invalidate() {
     dirty = true
@@ -69,13 +76,20 @@ export function createViewer(
   let width = 0, height = 0, resizeFrame = 0
   let spread = false
   const portrait = () => width < height * 0.88
+  function invalidateGeometry() {
+    lights.invalidateShadows()
+    contact.invalidate()
+  }
+
   function sync() {
-    if (spread !== state.spread) {
+    const rearranged = spread !== state.spread
+    if (rearranged) {
       spread = state.spread
       arrangeTeeth(model.entries, spread, portrait())
     }
-    syncAppearance(model.entries, state)
-    renderer.shadowMap.enabled = state.renderMode === 'bone' && !spread
+    const occludersChanged = syncAppearance(model.entries, state)
+    if (occludersChanged || rearranged) invalidateGeometry()
+    renderer.shadowMap.enabled = state.renderMode !== 'atlas' && !spread
     jaw.sync()
     invalidate()
   }
@@ -88,7 +102,10 @@ export function createViewer(
     const rearrange = state.spread && (initial || portrait() !== (w < h * 0.88))
     width = w
     height = h
-    if (rearrange) arrangeTeeth(model.entries, true, portrait())
+    if (rearrange) {
+      arrangeTeeth(model.entries, true, portrait())
+      invalidateGeometry()
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(w, h, false)
     invalidate()
@@ -113,7 +130,27 @@ export function createViewer(
   })
   observer.observe(stage)
   window.addEventListener('resize', queueResize)
-  canvas.addEventListener('webglcontextrestored', invalidate)
+  // 投影、屏幕深度和环境光是 GPU 绘制的纹理，无法像模型数据那样从内存重新上传。
+  // 丢失图形上下文时先清理旧目标，避免恢复后把上一套缓冲区交给新上下文。
+  function releaseTargets() {
+    if (!scene.environment) return
+    scene.environment = null
+    environment.dispose()
+    contact.dispose()
+    for (const { shadow } of [lights.keyLight, lights.rimLight]) {
+      shadow.dispose()
+      shadow.map = shadow.mapPass = null
+    }
+  }
+  function contextRestored() {
+    releaseTargets()
+    renderer.resetState()
+    environment = createEnvironment()
+    invalidateGeometry()
+    invalidate()
+  }
+  canvas.addEventListener('webglcontextlost', releaseTargets)
+  canvas.addEventListener('webglcontextrestored', contextRestored)
 
   // OrbitControls 的阻尼由相机帧状态逐帧推进，停止后不再申请下一帧；只有取景或模型变化时才重绘高面数网格。
   const projection = new Matrix4()
@@ -128,10 +165,11 @@ export function createViewer(
   }
   function render(now: number) {
     frame = 0
-    if (disposed) return
+    if (disposed || !scene.environment) return
     const cameraFrame = rig.update(now)
     jaw.update(now)
     const angleChanged = previousAngle !== state.jawAngle
+    if (angleChanged) invalidateGeometry()
     if (dirty || cameraFrame.arrived || angleChanged || !projection.equals(rig.camera.projectionMatrix)) {
       lights.orient(state.light)
       contact.render(rig.camera)
@@ -154,6 +192,8 @@ export function createViewer(
   }
 
   function capture(format: ImageFormat) {
+    if (!scene.environment) return Promise.resolve(null)
+    if (previousAngle !== state.jawAngle) invalidateGeometry()
     return capturePortrait(renderer, contact.render, rig, viewport, model.entries, !!state.focusId, format)
   }
 
@@ -165,22 +205,21 @@ export function createViewer(
     anchorTimer = undefined
     cancelAnimationFrame(resizeFrame)
     window.removeEventListener('resize', queueResize)
-    canvas.removeEventListener('webglcontextrestored', invalidate)
+    canvas.removeEventListener('webglcontextlost', releaseTargets)
+    canvas.removeEventListener('webglcontextrestored', contextRestored)
     rig.controls.removeEventListener('change', invalidate)
     observer.disconnect()
     unbind()
     rig.dispose()
     model.dispose()
-    contact.dispose()
-    lights.keyLight.shadow.dispose()
-    environment.dispose()
+    releaseTargets()
     scene.clear()
     renderer.dispose()
   }
 
   sync()
   resize()
-  lights.apply(state.light)
+  lights.apply(state.light, state.renderMode)
   return { scene, model, rig, lights, viewport, jaw: jawControls, sync, invalidate, capture, dispose }
 }
 

@@ -22,15 +22,19 @@ function createEntry(
   })
   if (part.kind === 'eye') colorEye(mat, part, eyes)
   const isSoft = part.group === 'soft' || part.group === 'muscle'
-  const boneMat = part.fdi ? enamelMaterial(index, part.fdi, geo.boundingBox!)
-    : isSoft ? softMaterial(part, eyes, geo) : boneMaterial(index, texture)
+  // 两套物理材质共用网格、骨纹和虹膜，只有实际显示的着色器才会在 GPU 编译。
+  const physical = (pro: boolean) => part.fdi ? enamelMaterial(index, part.fdi, geo.boundingBox!, pro)
+    : isSoft ? softMaterial(part, eyes, geo, pro) : boneMaterial(index, texture, pro)
+  const boneMat = physical(false)
+  const proMat = physical(true)
+  proMat.defines.ATLAS_PRO = 1
   const mesh = new Mesh(geo, mat)
   // 第 1 层仅供接触阴影采样，透明角膜不参与。
   mesh.layers.enable(1)
   mesh.name = id
   const { center, radius } = geo.boundingSphere!
   return {
-    part, mesh, mat, baseColor, geo, center: center.clone(), radius, isSoft, boneMat,
+    part, mesh, mat, baseColor, geo, center: center.clone(), radius, isSoft, boneMat, proMat,
     subMats: [] as MeshStandardMaterial[],
     get hidden() { return !mesh.visible },
   }
@@ -74,6 +78,7 @@ export function createModel(
     for (const entry of entries) {
       entry.mat.dispose()
       entry.boneMat.dispose()
+      entry.proMat.dispose()
       for (const material of entry.subMats) material.dispose()
     }
     texture.dispose()

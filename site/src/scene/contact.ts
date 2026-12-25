@@ -13,8 +13,18 @@ float tissueOcclusion() {
   vec3 n = normalize(vNormal);
   float occlusion = 0.0;
   vec2 dir = vec2(1.0, 0.0);
-  for (int i = 0; i < 16; i++) {
-    float radius = 0.7 + float(i) * 0.44;
+  #ifdef ATLAS_PRO
+    const int samples = 28;
+  #else
+    const int samples = 16;
+  #endif
+  for (int i = 0; i < samples; i++) {
+    #ifdef ATLAS_PRO
+      float r = float(i) / float(samples);
+      float radius = 0.85 + 21.0 * r * r;
+    #else
+      float radius = 0.7 + float(i) * 0.44;
+    #endif
     vec2 at = uv + dir * radius * mm;
     dir = mat2(-0.737369, 0.67549, -0.67549, -0.737369) * dir;
     if (any(lessThan(at, vec2(0.0))) || any(greaterThan(at, vec2(1.0)))) continue;
@@ -23,22 +33,32 @@ float tissueOcclusion() {
     vec3 delta = p.xyz / p.w + vViewPosition;
     float d = length(delta);
     float facing = max(0.0, (dot(delta, n) - 0.16) / max(d, 0.01));
-    occlusion += facing * (1.0 - smoothstep(3.0, 17.0, d));
+    #ifdef ATLAS_PRO
+      occlusion += facing * (1.0 - smoothstep(7.0, 34.0, d));
+    #else
+      occlusion += facing * (1.0 - smoothstep(3.0, 17.0, d));
+    #endif
   }
-  return min(0.72, occlusion * (1.95 / 16.0));
+  #ifdef ATLAS_PRO
+    return min(0.82, occlusion * (2.86 / float(samples)));
+  #else
+    return min(0.72, occlusion * (1.95 / 16.0));
+  #endif
 }
 `
 
 export function createContact(renderer: WebGLRenderer, scene: Scene, entries: Entry[]) {
   const size = new Vector2()
   const inverse = new Matrix4()
+  const cameraWorld = new Matrix4()
+  let dirty = true
   const depth = new DepthTexture(1, 1)
   const target = new WebGLRenderTarget(1, 1, { depthTexture: depth })
   const material = new MeshDepthMaterial({ colorWrite: false })
-  for (const { boneMat } of entries) {
-    const prepare = boneMat.onBeforeCompile
-    boneMat.onBeforeCompile = (shader, gl) => {
-      prepare.call(boneMat, shader, gl)
+  for (const surface of entries.flatMap(e => [e.boneMat, e.proMat])) {
+    const prepare = surface.onBeforeCompile
+    surface.onBeforeCompile = (shader, gl) => {
+      prepare.call(surface, shader, gl)
       shader.uniforms.uContactDepth = { value: depth }
       shader.uniforms.uContactSize = { value: size }
       shader.uniforms.uContactInverse = { value: inverse }
@@ -54,34 +74,45 @@ export function createContact(renderer: WebGLRenderer, scene: Scene, entries: En
           float contactShade = tissueOcclusion();
           reflectedLight.indirectDiffuse *= 1.0 - contactShade;
           reflectedLight.indirectSpecular *= 1.0 - contactShade;
-          reflectedLight.directDiffuse *= 1.0 - 0.68 * contactShade;`)
+          #ifdef ATLAS_PRO
+            reflectedLight.directDiffuse *= 1.0 - 0.84 * contactShade;
+            reflectedLight.directSpecular *= 1.0 - 0.7 * contactShade;
+          #else
+            reflectedLight.directDiffuse *= 1.0 - 0.68 * contactShade;
+          #endif`)
+    }
+  }
+
+  // 屏幕深度只取决于取景和几何。调光或悬停时复用上一帧，截图则按独立相机重新判断。
+  function updateDepth(camera: PerspectiveCamera) {
+    renderer.getDrawingBufferSize(size)
+    const ratio = Math.min(1, 1024 / Math.max(size.x, size.y))
+    const width = Math.ceil(size.x * ratio), height = Math.ceil(size.y * ratio)
+    camera.updateMatrixWorld()
+    if (!dirty && width === target.width && height === target.height &&
+      cameraWorld.equals(camera.matrixWorld) && inverse.equals(camera.projectionMatrixInverse)) return
+    target.setSize(width, height)
+    const mask = camera.layers.mask
+    try {
+      camera.layers.set(1)
+      scene.overrideMaterial = material
+      renderer.setRenderTarget(target)
+      renderer.render(scene, camera)
+      inverse.copy(camera.projectionMatrixInverse)
+      cameraWorld.copy(camera.matrixWorld)
+      dirty = false
+    } finally {
+      renderer.setRenderTarget(null)
+      scene.overrideMaterial = null
+      camera.layers.mask = mask
     }
   }
 
   function render(camera: PerspectiveCamera) {
-    // 只在原色软组织观察时采集深度。透明观察不应残留被隐藏组织的遮蔽。
-    if (entries.some(e => e.isSoft && e.mesh.receiveShadow) && !entries.some(e => !e.hidden && e.mesh.material.transparent)) {
-      renderer.getDrawingBufferSize(size)
-      inverse.copy(camera.projectionMatrixInverse)
-      const ratio = Math.min(1, 1024 / Math.max(size.x, size.y))
-      target.setSize(Math.ceil(size.x * ratio), Math.ceil(size.y * ratio))
-      const mask = camera.layers.mask
-      const shadows = renderer.shadowMap.enabled
-      try {
-        camera.layers.set(1)
-        renderer.shadowMap.enabled = false
-        scene.overrideMaterial = material
-        renderer.setRenderTarget(target)
-        renderer.render(scene, camera)
-      } finally {
-        renderer.setRenderTarget(null)
-        scene.overrideMaterial = null
-        renderer.shadowMap.enabled = shadows
-        camera.layers.mask = mask
-      }
-    } else {
-      size.set(0, 0)
-    }
+    // 专业模式也采集纯骨面，强调骨缝、牙间隙和眼窝。透明观察时停用遮蔽。
+    const contactVisible = entries.some(e => e.mesh.receiveShadow && (e.isSoft || e.mesh.material === e.proMat))
+    if (contactVisible && !entries.some(e => !e.hidden && e.mesh.material.transparent)) updateDepth(camera)
+    else size.set(0, 0)
     renderer.render(scene, camera)
   }
 
@@ -89,5 +120,5 @@ export function createContact(renderer: WebGLRenderer, scene: Scene, entries: En
     target.dispose()
     material.dispose()
   }
-  return { render, dispose }
+  return { render, dispose, invalidate() { dirty = true } }
 }

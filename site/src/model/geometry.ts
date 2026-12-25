@@ -6,6 +6,13 @@ export const meshes = geometry
 type Quantization = { vcount: number; min: number[]; max: number[] }
 const muscleBundles = new Map(bundles.map(bundle => [bundle.id, bundle]))
 
+/** 肌束纵向坐标按每块肌肉单独量化，轮匝肌在闭环上还会出现负值。 */
+export function bundleSpan(id: string) {
+  const bundle = muscleBundles.get(id)
+  if (!bundle) throw new Error('缺少肌束数据 ' + id)
+  return { start: bundle.min[2], length: bundle.max[2] - bundle.min[2] }
+}
+
 /** 顶点位置为三个 16 位通道，肌束多一个肌腱权重通道。 */
 function decode(data: Uint16Array, bounds: Quantization, stride: 3 | 4) {
   const { min, max, vcount } = bounds

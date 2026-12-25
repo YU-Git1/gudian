@@ -35,6 +35,13 @@ body:has(#shareDialog[open]) :is(#sidebarFold, .side-footer button) { background
   transition: background-color .15s;
 }
 .share-format-btn:hover { background: rgba(255, 255, 255, .14); }
+// 暖灰底上加深格式按钮，保证白字和展开箭头的对比度。
+:root:has(#stage.pro) .share-frame {
+  color: #181818;
+  .share-format-btn { color: #fff; background: var(--ui-glass); }
+  .share-format-btn:hover { background: var(--ui-glass-hover); }
+  .share-format-btn svg { color: inherit; }
+}
 .share-format-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .share-format-btn svg { flex: none; width: 14px; height: 14px; color: rgba(255, 255, 255, .5); transition: transform .18s var(--ease); }
 .share-format-btn[aria-expanded="true"] svg { transform: rotate(180deg); }

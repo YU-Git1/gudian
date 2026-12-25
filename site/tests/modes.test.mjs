@@ -147,3 +147,21 @@ test('独立显示时换件不带出其余分件，显示全部后可回到刷�
   assert.equal(fresh.renderMode, 'bone')
   assert.equal(fresh.hidden.size, 121)
 })
+
+test('第 18 层和分件操作保留专业模式与手调光照，点选肌肉可以聚焦', () => {
+  const { state, modes, selection, actions } = setup()
+  state.renderMode = 'pro'
+  state.light.az = -55
+  const before = { ...state.light }
+  modes.layer('18')
+  selection.pick('M01.R')
+  assert.deepEqual(actions.at(-1), ['focus', 'M01.R'])
+  selection.toggleXray('others')
+  selection.isolate()
+  modes.teeth('spread')
+  modes.teeth('spread')
+  modes.showAll()
+  assert.equal(state.renderMode, 'pro')
+  assert.deepEqual({ ...state.light }, before)
+  assert.equal(createState(false).renderMode, 'bone')
+})

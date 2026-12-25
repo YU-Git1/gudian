@@ -16,7 +16,7 @@ const hoveredColor = new Color(0xcfe0ff)
 const selectedTooth = new Color(0x169b90)
 const hoveredTooth = new Color(0x94daca)
 const white = new Color(0xffffff)
-// 在暖色骨面与鼻翼之间，用偏冷的灰蓝色辨认鼻软骨。
+// 原色模式在暖色骨面与鼻翼之间，用偏冷的灰蓝色辨认鼻软骨。
 const nasalCartilage = new Color().setRGB(0.79, 1.06, 1.51)
 
 function setTransparency(material: MeshStandardMaterial, ghost: boolean, cornea = false) {
@@ -29,26 +29,29 @@ function setTransparency(material: MeshStandardMaterial, ghost: boolean, cornea 
 }
 
 function tint(entry: Entry, ghost: boolean, selected: boolean, hovered: boolean) {
-  const { part, mat, baseColor, boneMat } = entry
+  const { part, baseColor, mesh } = entry
+  const mat = mesh.material
   setTransparency(mat, ghost)
-  setTransparency(boneMat, ghost)
   for (const material of entry.subMats) setTransparency(material, ghost, true)
 
-  if (part.fdi) {
-    mat.color.copy(selected ? selectedTooth : hovered ? hoveredTooth : baseColor)
-    mat.emissive.copy(mat.color)
-    mat.roughness = 0.38
-  }
-  mat.emissiveIntensity = ghost ? (selected ? 0.55 : 0.06) : selected ? 0.3 : hovered ? 0.15 : 0
-  if (entry.isSoft) {
-    boneMat.color.copy(part.sgroup === 'nose' ? nasalCartilage : white)
-    boneMat.emissive.setHex(0xffe2c4)
-    boneMat.emissiveIntensity = ghost ? (selected ? 0.022 : 0.008) : selected ? 0.04 : hovered ? 0.02 : 0
+  if (mat === entry.mat) {
+    if (part.fdi) {
+      mat.color.copy(selected ? selectedTooth : hovered ? hoveredTooth : baseColor)
+      mat.emissive.copy(mat.color)
+      mat.roughness = 0.38
+    }
+    mat.emissiveIntensity = ghost ? (selected ? 0.55 : 0.06) : selected ? 0.3 : hovered ? 0.15 : 0
+  } else if (entry.isSoft) {
+    mat.color.copy(mat === entry.boneMat && part.sgroup === 'nose' ? nasalCartilage : white)
+    mat.emissive.setHex(0xffe2c4)
+    mat.emissiveIntensity = ghost ? (selected ? 0.022 : 0.008) : selected ? 0.04 : hovered ? 0.02 : 0
   } else {
-    boneMat.color.copy(selected ? selectedColor : hovered && !ghost ? hoveredColor : white)
-    boneMat.emissive.copy(blue)
-    boneMat.emissiveIntensity = selected ? 0.15 : ghost ? 0.04 : hovered ? 0.08 : 0
-    boneMat.roughness = selected ? 0.5 : hovered && !ghost ? 0.54 : part.fdi ? (ghost ? 0.34 : 0.24) : 0.56
+    mat.color.copy(selected ? selectedColor : hovered && !ghost ? hoveredColor : white)
+    mat.emissive.copy(blue)
+    mat.emissiveIntensity = selected ? 0.15 : ghost ? 0.04 : hovered ? 0.08 : 0
+    if (mat === entry.boneMat) {
+      mat.roughness = selected ? 0.5 : hovered && !ghost ? 0.54 : part.fdi ? (ghost ? 0.34 : 0.24) : 0.56
+    }
   }
 }
 
@@ -56,15 +59,19 @@ export function syncAppearance(entries: Entry[], state: DisplayState) {
   const { hidden, selected, xray, hover, renderMode } = state
   const singleTooth = hidden.size === entries.length - 1 &&
     entries.some(e => !!e.part.fdi && e.part.id === selected && !hidden.has(e.part.id))
+  let occludersChanged = false
   for (const entry of entries) {
     const id = entry.part.id
-    entry.mesh.visible = !hidden.has(id)
-    entry.mesh.material = renderMode === 'bone' ? entry.boneMat : entry.mat
+    const visible = !hidden.has(id)
+    entry.mesh.material = renderMode === 'atlas' ? entry.mat : renderMode === 'pro' ? entry.proMat : entry.boneMat
     const ghost = xray === 'self' ? id === selected : xray === 'others' && id !== selected
     // VSM 也会把接收阴影的物体写入深度图。透视和分色观察时两者一起关闭。
-    const shadow = renderMode === 'bone' && !ghost && !hidden.has(id)
+    const shadow = renderMode !== 'atlas' && !ghost && visible
+    if (entry.mesh.visible !== visible || entry.mesh.castShadow !== shadow) occludersChanged = true
+    entry.mesh.visible = visible
     entry.mesh.castShadow = shadow
     entry.mesh.receiveShadow = shadow
     tint(entry, ghost, !singleTooth && selected === id, !singleTooth && hover === id)
   }
+  return occludersChanged
 }

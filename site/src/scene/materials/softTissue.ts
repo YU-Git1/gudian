@@ -1,6 +1,8 @@
 import { MeshPhysicalMaterial, Vector3, type BufferGeometry, type MeshStandardMaterial } from 'three'
+import { bundleSpan } from '../../model/geometry'
 import type { Part } from '../../model/parts'
 import * as glsl from '../shaders/tissue'
+import * as proTissue from '../shaders/proTissue'
 import type { Eyes } from './iris'
 
 const colors: Record<string, string> = {
@@ -19,49 +21,104 @@ function muscleUniforms(group = 'face') {
   }
 }
 
-function applyShader(material: MeshStandardMaterial, part: Part, eyes: Eyes) {
+// v2.4 各肌群的原始肌腱权重峰值不同。阈值高于该组峰值的一端保留肌腹颜色。
+const insertions: Record<string, [number, number]> = {
+  M01: [0.14, 0.33], M03: [0.129, 0.91],
+  F14: [0.166, 0.54], F18: [0.166, 0.54], F19: [0.166, 0.54],
+  chew: [0.53, 0.56], aur: [0.31, 0.71], extra: [0.755, 0.64], face: [0.31, 0.53],
+}
+
+function proMuscleUniforms(part: Part) {
+  const id = part.id.split('.')[0]
+  const { start, length } = bundleSpan(part.id)
+  const [origin, insertion] = insertions[id] ?? insertions[part.mg ?? ''] ?? insertions.face
+  return {
+    uMusBase: { value: part.mg === 'extra' ? new Vector3(0.46, 0.12, 0.056) : new Vector3(0.548, 0.173, 0.096) },
+    uMusScale: { value: new Vector3(part.mg === 'chew' ? 0.565 : 0.71, start, 1 / length) },
+    uInsertion: { value: new Vector3(origin, insertion, id === 'M01' ? 1 : 0) },
+  }
+}
+
+function usesRestPosition(kind: string, pro: boolean) {
+  return glsl.isFat(kind) || (pro && (kind === 'lip' || kind === 'parotid' || kind === 'fascia'))
+}
+
+function surfaceColor(part: Part, kind: string, pro: boolean) {
+  if (pro && part.sgroup === 'ear') return proTissue.ear
+  if (pro && part.sgroup === 'nose') return proTissue.cartilage
+  if (pro && kind === 'muscle') return proTissue.muscle
+  if (part.sgroup === 'nosesoft') return glsl.nose
+  return part.mat ? glsl.tissue(kind, pro) : colors[kind] ?? glsl.cartilage
+}
+
+function applyShader(material: MeshStandardMaterial, part: Part, eyes: Eyes, pro = false) {
   const kind = part.kind ?? 'cartilage'
   const muscle = kind === 'muscle'
-  const fat = glsl.isFat(kind)
   const eye = kind === 'eye'
   const nose = part.sgroup === 'nosesoft'
-  const color = nose ? glsl.nose : part.mat ? glsl.tissue(kind) : colors[kind] ?? glsl.cartilage
+  const ear = pro && part.sgroup === 'ear'
+  const color = surfaceColor(part, kind, pro)
   const uniforms = {
     ...(eye && { uEyeC: { value: new Vector3().fromArray(part.eyeC!) }, ...eyes[part.side === 'L' ? 'L' : 'R'].uniforms }),
-    ...(muscle && muscleUniforms(part.mg)),
+    ...(muscle && (pro ? proMuscleUniforms(part) : muscleUniforms(part.mg))),
     ...(part.mat && { uTissue: { value: new Vector3().fromArray(part.mat.base) } }),
   }
   const declarations = [
     eye ? 'uniform vec3 uEyeC;uniform float uIrisOn;uniform sampler2D uIrisTex;' : '',
     muscle ? 'varying vec3 vBundle;varying float vTendon;uniform vec3 uMusBase;uniform vec3 uMusScale;' : '',
+    pro && muscle ? 'uniform vec3 uInsertion;' : '',
+    pro && eye ? 'uniform mat3 normalMatrix;' : '',
     part.mat ? 'uniform vec3 uTissue;' : '',
   ].join('')
+  const rest = usesRestPosition(kind, pro)
   const attributes = muscle
     ? '\nattribute vec3 aBundle;\nattribute float aTendon;\nvarying vec3 vBundle;\nvarying float vTendon;'
-    : fat ? '\nattribute vec3 aRestPos;' : ''
+    : rest ? '\nattribute vec3 aRestPos;' : ''
 
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vSoftPos;\nvarying vec3 vSoftNrm;' + attributes)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSoftPos = ${fat ? 'aRestPos' : 'position'};\nvSoftNrm = normal;` +
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSoftPos = ${rest ? 'aRestPos' : 'position'};\nvSoftNrm = normal;` +
         (muscle ? '\nvBundle = aBundle;\nvTendon = aTendon;' : ''))
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + declarations + glsl.common)
       .replace('#include <map_fragment>', color)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gSoftRough, 0.06, 1.0);')
-    if (muscle || fat) {
+    if (pro && muscle) {
+      // 肌束横向的梯度给出各向异性反光方向。用叉积补齐纵向，轮匝肌首尾没有接缝。
+      shader.vertexShader = shader.vertexShader.replace('#include <uv_vertex>', 'vUv = vec2(aBundle.x, 0.0);')
+      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', `
+        #include <normal_fragment_begin>
+        // 附着点处横向梯度可能为零。选择不平行于法线的参考轴，不在条件分支内求导。
+        if (dot(tbn[0], tbn[0]) < 1e-6) {
+          vec3 axis = abs(normal.z) < 0.95 ? vec3(0, 0, 1) : vec3(0, 1, 0);
+          tbn[0] = normalize(cross(axis, normal));
+        }
+        tbn[1] = normalize(cross(normal, tbn[0]));`)
+      shader.fragmentShader = shader.fragmentShader.replace('#include <clearcoat_normal_fragment_begin>', `
+        #include <clearcoat_normal_fragment_begin>
+        #ifdef USE_CLEARCOAT
+          clearcoatNormal = normalize(mix(nonPerturbedNormal, normal, 0.83));
+        #endif`)
+    }
+    if (pro && eye) {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', proTissue.eyeReflection)
+    }
+    if (muscle || rest || ear) {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + glsl.tissueBump)
     }
   }
-  material.customProgramCacheKey = () => 'soft-' + (nose ? 'nose' : kind) + '-v4'
+  material.customProgramCacheKey = () => 'soft-' + (ear ? 'ear' : nose ? 'nose' : kind) + '-v4'
 }
 
-export function softMaterial(part: Part, eyes: Eyes, geo: BufferGeometry) {
+export function softMaterial(part: Part, eyes: Eyes, geo: BufferGeometry, pro: boolean) {
   const { kind = 'cartilage', mat } = part
   // 固定采样坐标，张口牵动面颊时分叶纹理随网格一起移动。
-  if (glsl.isFat(kind)) geo.setAttribute('aRestPos', geo.getAttribute('position').clone())
+  if (usesRestPosition(kind, pro) && !geo.hasAttribute('aRestPos')) {
+    geo.setAttribute('aRestPos', geo.getAttribute('position').clone())
+  }
   const material = new MeshPhysicalMaterial({
     roughness: mat?.rough ?? 0.5,
     envMapIntensity: kind === 'eye' ? 0.3 : kind === 'muscle' ? 0.42 : 0.5,
@@ -70,7 +127,16 @@ export function softMaterial(part: Part, eyes: Eyes, geo: BufferGeometry) {
     clearcoatRoughness: mat?.coatRough ?? (kind === 'eye' ? 0.18 : 0.36),
   })
   if (kind === 'eye') material.ior = 1.4
-  applyShader(material, part, eyes)
+  if (pro) {
+    if (kind === 'muscle') {
+      material.anisotropy = 0.38
+      material.ior = 1.415
+    }
+    material.envMapIntensity = kind === 'eye' ? 0.62 : 0.56
+    material.clearcoat = kind === 'eye' ? 0.32 : kind === 'muscle' ? 0.18 : 0.055
+    material.clearcoatRoughness = kind === 'eye' ? 0.15 : kind === 'muscle' ? 0.235 : 0.36
+  }
+  applyShader(material, part, eyes, pro)
   return material
 }
 

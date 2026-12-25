@@ -11,11 +11,11 @@
 .ov-stats { grid-template-columns: repeat(4,minmax(0,1fr)); }
 .code-chip { box-shadow: inset 3px 0 var(--c-soft); }
 .tag { background: #292929f2; color: white; border-color: #ffffff2b; font-weight: 500; }
-.tag.sel, .stage.bone .tag.sel { color: white; background: #274b9d; border-color: #95b7ff; }
+.tag.sel, .stage:is(.bone, .pro) .tag.sel { color: white; background: #274b9d; border-color: #95b7ff; }
 .tip { background: #fafafa; color: #171717; border-radius: 4px; font-size: 14px; font-weight: 500; }
 .tip span { color: #606060; }
 .stage .hint { display: none; }
-.stage .toast, .stage.bone .toast { color: white; background: #333e; border: 1px solid #ffffff1f; }
+.stage .toast { color: white; background: #333e; border: 1px solid #ffffff1f; }
 #app .icon-btn:hover { background: #444; }
 #app .row:hover:not(.active) { background: #383838; }
 .sidebar .row .eye:hover { background: #444; }

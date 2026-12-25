@@ -1,5 +1,5 @@
 import { computed, inject, nextTick, onMounted, onUnmounted, provide, reactive, ref, watch, type InjectionKey } from 'vue'
-import { presetLight, type Light, type RenderMode } from '../lighting/light'
+import { presetLight, renderModes, type Light, type RenderMode } from '../lighting/light'
 import { loadModelBuffers, type ModelBuffers } from '../model/buffers'
 import { partById, viewLayers } from '../model/parts'
 import { jawVisible } from '../scene/jaw'
@@ -73,14 +73,14 @@ export function provideAtlas() {
   }
   function setLight(values: Partial<Light>) {
     Object.assign(state.light, values)
-    viewer?.lights.apply(state.light)
+    viewer?.lights.apply(state.light, state.renderMode)
     viewer?.invalidate()
   }
   function setRenderMode(mode: RenderMode) {
     if (state.renderMode === mode) return
     state.renderMode = mode
     setLight(presetLight(mode))
-    toast(mode === 'bone' ? '已切换到原色质感' : '已切换到彩色模式')
+    toast(`已切换到${renderModes[mode]}`)
   }
 
   // 保留当前会话的兼容快照。启动时总是重新创建默认状态，不从存储恢复。

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import Icon from '../components/Icon.vue'
 import LightDial from './LightDial.vue'
 import LightSlider from './LightSlider.vue'
-import { lightMatches, presetLight, presets, type Light, type RenderMode } from './light'
+import { lightMatches, presetLight, presets, renderModes, type Light, type RenderMode } from './light'
 
 const props = defineProps<{ open: boolean; light: Light; mode: RenderMode }>()
 const emit = defineEmits<{
@@ -17,7 +17,6 @@ const sliders = [
   { id: 'lightTemp', key: 'temp', label: '色温', min: -100, max: 100, step: 20 },
   { id: 'lightAmbient', key: 'ambient', label: '环境', min: 10, max: 80, step: 7 },
 ] as const
-const modes = { bone: '原色模式', atlas: '彩色模式' } as const
 const defaults = computed(() => presetLight(props.mode))
 const options = computed(() => presets.map(preset => {
   const value = presetLight(props.mode, preset)
@@ -39,7 +38,7 @@ function apply(values: Partial<Light>) {
       </button>
     </header>
     <div class="lp-mode" role="group" aria-label="渲染模式">
-      <button v-for="(label, id) in modes" :key="id" type="button" :data-mode="id"
+      <button v-for="(label, id) in renderModes" :key="id" type="button" :data-mode="id"
         :class="{ on: mode === id }" :aria-pressed="mode === id" @click="emit('mode', id)">{{ label }}</button>
     </div>
     <div class="lp-main">

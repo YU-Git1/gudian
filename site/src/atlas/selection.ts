@@ -30,7 +30,7 @@ export function createSelection(
 
   function pick(id: string, forceFocus = false) {
     select(id)
-    if (forceFocus || (state.renderMode === 'bone' && !state.spread)) focus(id)
+    if (forceFocus || (state.renderMode !== 'atlas' && !state.spread)) focus(id)
   }
 
   function toggleFocus() {

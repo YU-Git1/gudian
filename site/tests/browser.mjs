@@ -99,6 +99,157 @@ async function click(selector) {
   await Promise.resolve()
 }
 
+const painted = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)))
+const background = selector => win.getComputedStyle(find(selector)).backgroundColor
+const warmGray = 'rgb(146, 137, 128)'
+
+function checkModeBar() {
+  const buttons = [...win.document.querySelectorAll('[data-mode]')]
+  check(buttons.map(b => b.textContent).join() === '原色模式,彩色模式,专业模式' &&
+    buttons.every(b => b.closest('#lightPanel') && b.offsetTop === buttons[0].offsetTop &&
+      b.scrollWidth <= b.clientWidth && b.scrollHeight <= b.clientHeight) &&
+    buttons.filter(b => b.getAttribute('aria-pressed') === 'true').length === 1,
+  win.innerWidth + 'px 下三种渲染模式只在光影面板同排显示，单选且没有裁字')
+}
+
+async function checkProLight() {
+  const { state, camera, controls, keyLight, rimLight } = atlas()
+  checkModeBar()
+  await until(() => !find('#lightPanel').getAnimations().length, '光影面板展开')
+  await painted()
+  const position = camera.position.clone(), target = controls.target.clone()
+  const shown = visible().map(e => e.part.id).join()
+  await click('[data-mode="pro"]')
+  const soft = { ...state.light }
+  await painted()
+  check(state.renderMode === 'pro' && find('[data-mode="pro"]').getAttribute('aria-pressed') === 'true' &&
+    visible().map(e => e.part.id).join() === shown && camera.position.equals(position) && controls.target.equals(target),
+  '彩色切换专业保留相机与分件显隐')
+  check(background('#stage') === warmGray && rimLight.castShadow && rimLight.shadow.map &&
+    visible().every(e => e.mesh.material === e.proMat && e.mesh.castShadow && e.mesh.receiveShadow),
+  '专业骨骼、牙釉质和暖灰背景生效，主光和轮廓光均有投影')
+  await click('[data-preset="side"]')
+  const key = keyLight.intensity, tint = keyLight.color.clone(), environment = atlas().scene.environmentIntensity
+  for (const [selector, value] of [['#lightIntensity', '92'], ['#lightTemp', '-60'], ['#lightAmbient', '59']]) {
+    const slider = find(selector)
+    slider.value = value
+    slider.dispatchEvent(new win.Event('input', { bubbles: true }))
+  }
+  check(state.light.az === 62 && keyLight.intensity < key && !keyLight.color.equals(tint) &&
+    atlas().scene.environmentIntensity > environment, '专业模式响应光位、亮度、色温与环境调整')
+  await click('#softLight')
+  check(Object.keys(soft).every(k => state.light[k] === soft[k]) && find('#softLight').ariaPressed === 'true',
+    '柔光恢复专业模式默认布光')
+  await click('[data-mode="bone"]')
+  await painted()
+  check(background('#stage') === 'rgb(20, 20, 20)' && state.light.az === 26 && !rimLight.castShadow &&
+    visible().every(e => e.mesh.material === e.boneMat), '切回原色恢复材质、灯光和深色背景')
+}
+
+async function checkProCapture() {
+  await click('#btnLight')
+  await click('[data-mode="pro"]')
+  await click('#lightClose')
+  await painted()
+  check(visible().length === 175 && visible().every(e => e.mesh.material === e.proMat && e.proMat.defines.ATLAS_PRO) &&
+    visible().filter(e => e.part.kind === 'muscle' && e.proMat.anisotropy > 0).length === 70 &&
+    !atlas().scene.overrideMaterial && atlas().camera.layers.mask === 1 && find('#gl').getContext('webgl2').getError() === 0,
+  '全部 175 件共用专业风格，70 件肌肉启用定向反光，深度采样后恢复相机和材质')
+  const canvas = win.document.createElement('canvas')
+  const ctx = canvas.getContext('2d')
+  function corner() {
+    ctx.clearRect(0, 0, 1, 1)
+    ctx.drawImage(find('#shareImage'), 0, 0, 1, 1, 0, 0, 1, 1)
+    return ctx.getImageData(0, 0, 1, 1).data
+  }
+  await click('#btnShot')
+  await until(() => !find('#shareImage').hidden, '专业 PNG 就绪')
+  const png = find('#shareImage').src
+  check(background('.share-frame') === warmGray && corner()[3] === 0, '专业截图预览使用暖灰底，PNG 像素仍透明')
+  await click('#shareFormat')
+  await click('#shareFormatMenu [data-value="jpg"]')
+  await until(() => !find('#shareImage').hidden && find('#shareImage').src !== png, '专业 JPG 就绪')
+  const pixel = corner()
+  check([146, 137, 128].every((v, i) => Math.abs(v - pixel[i]) <= 2) && pixel[3] === 255 &&
+    find('#shareImage').naturalWidth === 1200 && find('#gl').getContext('webgl2').getError() === 0,
+  '专业 JPG 使用舞台暖灰色，导出后画布正常')
+  await click('#shareClose')
+  await until(() => !find('#shareDialog').open, '关闭专业截图')
+}
+
+// 在浏览器合成前读取这一帧的画布。WebGL 默认不保留提交后的颜色缓冲。
+async function modelPixels() {
+  const gl = find('#gl').getContext('webgl2')
+  const width = gl.drawingBufferWidth, height = gl.drawingBufferHeight
+  const pixels = new win.Uint8Array(width * height * 4)
+  atlas().applyLight()
+  await new Promise(resolve => win.requestAnimationFrame(() => {
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+    resolve()
+  }))
+  if (gl.getError() || !pixels.some(v => v)) throw new Error('无法读取模型像素')
+  return pixels
+}
+
+async function checkProRestore() {
+  const { scene, rimLight, state } = atlas()
+  const gl = find('#gl').getContext('webgl2')
+  const extension = gl.getExtension('WEBGL_lose_context')
+  if (!extension) return
+  await until(() => !find('#lightPanel').getAnimations().length, '光影面板关闭')
+  if (!await waitIdle()) throw new Error('恢复测试前镜头未停稳')
+  const before = await modelPixels()
+  extension.loseContext()
+  await until(() => gl.isContextLost() && !scene.environment, '释放旧环境光')
+  extension.restoreContext()
+  await until(() => !gl.isContextLost() && scene.environment && rimLight.shadow.map, '重建环境光和轮廓光投影')
+  const restored = await modelPixels()
+  check(state.renderMode === 'pro' && before.every((v, i) => v === restored[i]),
+    '真实中断并恢复 WebGL 后，专业模式的材质、灯光和画面保持一致')
+}
+
+async function checkProJaw() {
+  const { state } = atlas()
+  state.selected = 'P22'
+  await until(() => !find('#jawDock').hidden, '第 18 层下颌开合')
+  const attributes = id => visible().find(e => e.part.id === id).geo.attributes
+  const cheek = attributes('M03.R'), lip = attributes('L02')
+  const snapshot = attr => attr.array.slice()
+  const matches = (attr, saved) => attr.array.every((v, i) => v === saved[i])
+  const closed = snapshot(cheek.position), fibers = snapshot(cheek.aBundle), tendon = snapshot(cheek.aTendon)
+  async function setAngle(angle) {
+    const input = find('#jawRange')
+    input.valueAsNumber = angle
+    input.dispatchEvent(new win.Event('input', { bubbles: true }))
+    await painted()
+  }
+  if (!await waitIdle()) throw new Error('张口测试前镜头未停稳')
+  await setAngle(25)
+  check(state.jawAngle === 25 && !matches(cheek.position, closed) && !matches(lip.position, lip.aRestPos.array) &&
+    matches(cheek.aBundle, fibers) && matches(cheek.aTendon, tendon), '专业模式张口时咬肌与下唇联动，肌束和肌腱坐标保持绑定')
+  const open = snapshot(cheek.position)
+  // 重新采集同一姿态的接触阴影，确保首帧没有沿用闭口时的面颊深度。
+  const first = await modelPixels()
+  state.xray = 'others'
+  await Promise.resolve()
+  state.xray = null
+  await Promise.resolve()
+  const redrawn = await modelPixels()
+  check(first.every((v, i) => v === redrawn[i]), '张口后肌肉和阴影同步，重新计算画面保持一致')
+  await click('#btnLight')
+  for (const mode of ['bone', 'atlas', 'pro']) {
+    const selector = `[data-mode="${mode}"]`
+    await click(selector)
+    await painted()
+    check(state.renderMode === mode && state.jawAngle === 25 && state.selected === 'P22' && matches(cheek.position, open),
+      `张口时切到${find(selector).textContent}保持下颌姿态`)
+  }
+  await click('#lightClose')
+  await setAngle(0)
+  check(matches(cheek.position, closed) && matches(lip.position, lip.aRestPos.array) &&
+    find('#gl').getContext('webgl2').getError() === 0, '闭口后咬肌和下唇逐点复位，渲染正常')
+}
+
 async function run() {
   await viewport(1366, 850)
   const resources = await load('/')
@@ -133,7 +284,7 @@ async function run() {
   await click('[data-preset="rim"]')
   check(atlas().state.renderMode === 'atlas' && atlas().state.light.az === 155, '切换彩色模式和逆光')
   check(visible().every(e => !e.mesh.castShadow && !e.mesh.receiveShadow), '彩色模式不使用原色投影')
-  await click('[data-mode="bone"]')
+  await checkProLight()
   await click('#lightClose')
   check(find('#gl').getBoundingClientRect().x === 0 && !find('#app').scrollLeft, '画布保持视口原点')
   await click('.section-fold')
@@ -161,12 +312,18 @@ async function run() {
     buffer.getContext('webgl2').getError() === 0, '全模型截图后恢复原画布与深度采样尺寸')
   await click('#shareClose')
   await until(() => !find('#shareDialog')?.open, '关闭全模型截图')
+  await checkProCapture()
   await click('[data-filter="teeth"]')
   await click('#dentalActions [data-dental="spread"]')
   const rows = () => new Set(visible().map(e => (e.mesh.position.y + e.center.y).toFixed(2))).size
   check(rows() === 2 && visible().length === 32, '桌面牙列排列')
   await viewport(390, 844)
   check(rows() === 4 && find('#sidebar').inert, '手机竖屏四排牙列与隐藏目录')
+  await click('#btnLight')
+  checkModeBar()
+  check(atlas().state.renderMode === 'pro' && visible().every(e => e.mesh.material === e.proMat),
+    '展开牙列和切换手机布局不更换视觉风格')
+  await click('#lightClose')
   await click('#menuBtn')
   await click('#openSettings')
   await until(() => find('#layerSelect').getClientRects().length, '手机打开视图层')
@@ -177,6 +334,15 @@ async function run() {
   const shown = new Set(visible().map(entry => entry.part.id))
   check(shown.has('S02.L') && shown.has('F07.R') && shown.has('B05.L') && shown.has('F13.L') &&
     !shown.has('S01') && !shown.has('B06.L'), '对照层露出鼻软骨及左面颊肌肉')
+  await click('#menuBtn')
+  await click('#openSettings')
+  layer.value = '18'
+  layer.dispatchEvent(new win.Event('change', { bubbles: true }))
+  await until(() => visible().length === 124, '切换第 18 层')
+  check(atlas().state.renderMode === 'pro' && visible().every(e => e.mesh.material === e.proMat),
+    '视图层只改变分件组合，新增可见分件沿用当前风格')
+  await checkProJaw()
+  await checkProRestore()
   await viewport(844, 390)
   const shared = await load(offline ? '/' : '/share/?p=P01')
   if (!offline) {
@@ -220,6 +386,14 @@ async function run() {
   check(atlas().state.xray === 'others', '切换其他分件透明')
   check(visible().every(e => e.mesh.castShadow === (e.part.id === 'P22') &&
     e.mesh.receiveShadow === e.mesh.castShadow), '透明分件不遮挡下颌骨光照')
+  await click('#btnLight')
+  checkModeBar()
+  await click('[data-mode="pro"]')
+  await painted()
+  check(atlas().state.selected === 'P22' && atlas().state.xray === 'others' && visible().every(e =>
+    e.mesh.material.transparent === (e.part.id !== 'P22') && e.mesh.material.depthWrite === (e.part.id === 'P22') &&
+    e.mesh.castShadow === (e.part.id === 'P22')), '横屏切换专业保留下颌选中与透明关系')
+  await click('#lightClose')
   await click('#btnShot')
   await until(() => find('#shareDialog')?.open && !find('#shareImage')?.hidden, '截图分享预览')
   check(find('#shareImage').getAttribute('src')?.startsWith('blob:') &&

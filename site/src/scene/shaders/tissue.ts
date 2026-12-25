@@ -49,7 +49,19 @@ export const eye = /* glsl */ `
     irisCol = mix(irisCol, vec3(0.004, 0.003, 0.003), 1.0 - smoothstep(1.86, 2.04, rho));
   }
   irisCol *= 0.68 - 0.32 * smoothstep(4.8, 6.1, rho);
-  diffuseColor.rgb = mix(sclera * 0.87, irisCol, ia) * diffuse;
+  #ifdef ATLAS_PRO
+    // 细血管从虹膜外围绕过球面，接近角膜缘处逐渐淡去。
+    vec2 direction = v.xy / max(rho, 1.0);
+    vec3 path = vec3(8.6 * direction, v.z * 0.24) + 0.86 * sFbm(p * 0.73 + 2.7);
+    float vessel = abs(sNoise(path) - 0.51);
+    float aa = max(fwidth(vessel), 0.009);
+    float veinMask = (1.0 - smoothstep(0.0, 0.032 + aa, vessel)) * (0.038 / (0.038 + aa));
+    vec3 warmWhite = mix(sclera, vec3(0.82, 0.63, 0.48), 0.62 * smoothstep(7.0, 12.0, rho));
+    sclera = mix(warmWhite, vec3(0.52, 0.131, 0.066), (veinMask * 0.68 + 0.18 * vein) * smoothstep(6.2, 8.3, rho));
+    diffuseColor.rgb = mix(sclera * 1.15, irisCol * vec3(0.48, 0.44, 0.4), ia) * diffuse;
+  #else
+    diffuseColor.rgb = mix(sclera * 0.87, irisCol, ia) * diffuse;
+  #endif
   gSoftRough = mix(0.42, 0.31, ia);
 }
 `
@@ -133,6 +145,9 @@ export const nose = /* glsl */ `
   vec3 recess = vec3(p.x - center, p.y - 46.0, p.z - 108.0) / vec3(6.6, 11.0, 12.0);
   float shade = smoothstep(0.57, 1.09, length(recess));
   diffuseColor.rgb = color * (0.93 + 0.14 * grain) * mix(vec3(0.034, 0.018, 0.016), vec3(1.0), shade);
+  #ifdef ATLAS_PRO
+    diffuseColor.rgb *= vec3(0.86, 0.67, 0.61);
+  #endif
   gSoftRough = mix(0.92, 0.62 - 0.06 * grain, shade);
 }
 `
@@ -183,6 +198,10 @@ export const lip = /* glsl */ `
   vec3 col = mix(vec3(0.334, 0.117, 0.079), vec3(0.473, 0.204, 0.138), smoothstep(0.28, 0.74, mott));
   col *= 0.94 + 0.12 * smoothstep(0.25, 0.75, crease);
   diffuseColor.rgb = col * diffuse;
+  #ifdef ATLAS_PRO
+    diffuseColor.rgb *= vec3(0.8, 0.74, 0.71);
+    gTissueHeight = 0.055 * crease + 0.016 * sNoise(p * 4.5);
+  #endif
   gSoftRough = 0.48 + 0.06 * (1.0 - crease);
 }
 `
@@ -203,8 +222,8 @@ export function isFat(kind: string) {
   return kind === 'superficialFat' || kind === 'deepFat'
 }
 
-export function tissue(kind: string) {
-  if (isFat(kind)) return `{
+export function tissue(kind: string, pro = false) {
+  if (isFat(kind) || (pro && kind === 'parotid')) return `{
     // 在模型空间取相邻八个偏移球心，细小分叶仅作用于表面着色。
     vec3 p = vSoftPos * 0.57;
     float grain = sNoise(p * 0.7 + 2.6);
@@ -217,10 +236,17 @@ export function tissue(kind: string) {
       dist2 = min(dist2, dot(delta, delta));
     }
     float lobe = 1.0 - smoothstep(0.02, 0.45, dist2);
+    #ifdef ATLAS_PRO
+    vec3 honey = mix(uTissue, vec3(0.79, 0.5, 0.197), 0.5);
+    diffuseColor.rgb = honey * (0.74 + 0.25 * lobe + 0.18 * grain);
+    gSoftRough = 0.5 - 0.105 * lobe;
+    gTissueHeight = 0.11 * lobe + 0.05 * grain;
+    #else
     vec3 straw = mix(uTissue, vec3(0.49, 0.372, 0.218), 0.8);
     diffuseColor.rgb = straw * (0.87 + 0.09 * lobe + 0.14 * grain);
     gSoftRough = 0.60 - 0.07 * lobe;
     gTissueHeight = 0.035 * lobe + 0.038 * grain;
+    #endif
   }`
   const fibrous = kind === 'aponeurosis' || kind === 'fascia';
   const scale =
@@ -237,6 +263,10 @@ export function tissue(kind: string) {
     float tissueDetail = sFbm(tissuePos * 2.45 + 1.1);
     float flecks = smoothstep(0.24, 0.74, mix(tissueGrain, tissueDetail, .32));
     diffuseColor.rgb = uTissue * diffuse * mix(0.93, 1.07, flecks);
+    #ifdef ATLAS_PRO
+      diffuseColor.rgb *= vec3(1.45, 1.29, 1.18);
+      gTissueHeight = 0.028 * tissueGrain;
+    #endif
     gSoftRough = roughness + .018 * (.5 - flecks);
   }`
 }

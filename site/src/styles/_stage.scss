@@ -10,15 +10,12 @@
 
 .stage {
   position: absolute; inset: 0; overflow: hidden;
-  background: #141414;
+  background: var(--bg);
 }
-/* 骨质质感模式：沿用同一纯色背景 */
-.stage.bone {
-  background: #141414;
-}
-.stage.bone .hint { background: rgba(14, 20, 18, .62); color: #e4ede9; }
-.stage.bone .tag.sel { background: #fc6899; border-color: #5f8eff; color: #fff; box-shadow: 0 6px 18px rgba(18, 56, 170, .45); }
-.stage.bone .toast { background: rgba(244, 248, 246, .95); color: #10231e; }
+// 舞台、截图预览和 JPG 合成共用同一个底色，WebGL 画布保持透明。
+:root:has(#stage.pro) { --bg: #928980; }
+.stage:is(.bone, .pro) .hint { background: rgba(14, 20, 18, .62); color: #e4ede9; }
+.stage:is(.bone, .pro) .tag.sel { box-shadow: 0 6px 18px rgba(18, 56, 170, .45); }
 
 #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; cursor: grab; }
 #gl.dragging { cursor: grabbing; }

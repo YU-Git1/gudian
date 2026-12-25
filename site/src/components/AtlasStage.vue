@@ -11,7 +11,7 @@ const { state, selection, message, pointer, tooltip } = atlas
 </script>
 
 <template>
-  <main id="stage" class="stage" :class="{ bone: state.renderMode === 'bone' }">
+  <main id="stage" class="stage" :class="state.renderMode">
     <canvas id="gl" aria-label="颅骨三维模型" style="background-color: transparent" :class="{ pick: tooltip }"></canvas>
     <StageToolbar @share="$emit('share', $event)" />
     <PartLabels @select="selection.pick" />
