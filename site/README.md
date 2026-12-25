@@ -41,7 +41,7 @@ npm run dev
 | [src/components/](src/components/)、[src/dialogs/](src/dialogs/) | 舞台、视角、下颌控制、图标、设置、帮助和截图分享 |
 | [src/lighting/](src/lighting/) | 布光预设、球面投影、键盘与触摸拖动 |
 | [src/scene/](src/scene/) | WebGL 生命周期、模型装配、镜头、拾取、标注、动画、材质、着色器和图像导出 |
-| [src/assets/models/](src/assets/models/) | 量化网格与肌束的 `.bin` 文件及其同名 JSON 索引、175 个分件和 16 个视图层的清单 |
+| [src/assets/models/](src/assets/models/) | 量化网格与肌束的 `.bin` 文件及其同名 JSON 索引、175 个分件和 17 个视图层的清单 |
 | [src/assets/textures/](src/assets/textures/)、[src/assets/icons/](src/assets/icons/) | 虹膜贴图、预生成骨面纹理和站点图标 |
 | [src/model/](src/model/) | 资源加载、索引校验、网格解码、目录查询和显隐规则 |
 | [src/styles/main.scss](src/styles/main.scss) | Sass 入口。按区域和断点加载局部样式，顺序影响层叠 |

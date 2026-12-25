@@ -114,15 +114,20 @@ test('切换显示模式会取消旧详情栏的延迟取景，连续操作保�
 
 test('视图层可连续切换，左右对照回到正面并关闭搜索', () => {
   const { state, modes, actions } = setup()
-  state.searchOpen = true
-  state.query = '额骨'
   for (const layer of viewLayers) {
+    if (layer.id === '16' || layer.id === '17') {
+      state.searchOpen = true
+      state.query = '额骨'
+    }
     modes.layer(layer.id)
+    if (layer.id === '16' || layer.id === '17') {
+      assert.equal(state.searchOpen, false)
+      assert.equal(state.query, '')
+      assert.equal(state.filter, 'soft')
+      assert.deepEqual(actions.at(-1), ['preset', 'front'])
+    }
     assert.equal(matchingLayer(state.hidden, state.spread)?.id, layer.id)
   }
-  assert.equal(state.searchOpen, false)
-  assert.equal(state.filter, 'soft')
-  assert.deepEqual(actions.at(-1), ['preset', 'front'])
 })
 
 test('独立显示时换件不带出其余分件，显示全部后可回到刷新默认值', () => {

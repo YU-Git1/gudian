@@ -107,12 +107,13 @@ export function createModes(
     if (state.sheetOpen) panels.closeInspector()
     panels.cancelSettle()
     state.hidden = hideExcept(layer.parts)
-    if (id === '15' || id === '16') {
+    const compareSides = id === '16' || id === '17'
+    if (id === '15' || compareSides) {
       state.searchOpen = false
       state.query = ''
       state.filter = 'soft'
     }
-    afterLayout(rig => id === '16' ? rig.preset('front', 450) : rig.fit(420, true))
+    afterLayout(rig => compareSides ? rig.preset('front', 450) : rig.fit(420, true))
     toast(`${id} · ${layer.name} · ${layer.parts.length} 件`)
   }
 

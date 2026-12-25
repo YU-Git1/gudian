@@ -154,6 +154,16 @@ async function run() {
   check(rows() === 2 && visible().length === 32, '桌面牙列排列')
   await viewport(390, 844)
   check(rows() === 4 && find('#sidebar').inert, '手机竖屏四排牙列与隐藏目录')
+  await click('#menuBtn')
+  await click('#openSettings')
+  await until(() => find('#layerSelect').getClientRects().length, '手机打开视图层')
+  const layer = find('#layerSelect')
+  layer.value = '17'
+  layer.dispatchEvent(new win.Event('change', { bubbles: true }))
+  await until(() => visible().length === 158 && atlas().state.view === 'front', '手机切换鼻翼与颊脂肪对照')
+  const shown = new Set(visible().map(entry => entry.part.id))
+  check(shown.has('S02.L') && shown.has('F07.R') && shown.has('B05.L') && shown.has('F13.L') &&
+    !shown.has('S01') && !shown.has('B06.L'), '对照层露出鼻软骨及左面颊肌肉')
   await viewport(844, 390)
   const shared = await load(offline ? '/' : '/share/?p=P01')
   if (!offline) {
