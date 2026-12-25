@@ -43,6 +43,8 @@
   width: var(--tool); height: var(--tool); border-radius: 99px; background: var(--panel);
   color: #fff; transition: background-color .16s, box-shadow .16s, transform .16s;
 }
+/* 视觉直径 40px，透明命中区外扩到 44px，方便触屏点按 */
+.tool-btn::before { content: ""; position: absolute; inset: -2px; border-radius: 99px; }
 #menuBtn, .tool-btn, #viewToggle { display: inline-flex; }
 .menu-btn [data-ico], .tool-btn [data-ico] { width: 16px; height: 16px; }
 .tool-btn svg, .menu-btn svg { stroke-width: 1.7; }
@@ -94,19 +96,19 @@
 }
 #sidebar[aria-hidden="false"] ~ .stage .lead { display: none; }
 @media (max-width: 600px) {
-  :root { --gap: 6px; --tool: 38px; }
+  :root { --gap: 6px; }
 }
 @media (max-width: 499px) {
   #sidebar.open ~ .stage .stage-top { visibility: hidden; }
 }
 @media (max-width: 413px) {
-  :root { --gap: 5px; --tool: 36px; }
+  :root { --gap: 5px; }
   .stage-top { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); }
   .lead-brand { padding: 0 3px 0 8px; gap: 4px; font-size: 14px; }
   .lead-brand svg { width: 22px; height: 22px; }
 }
 @media (max-width: 374px) {
-  :root { --gap: 4px; --tool: 34px; }
+  :root { --gap: 4px; }
 }
 @media (max-width: 349px) {
   .lead-brand span { display: none; }
