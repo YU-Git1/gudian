@@ -78,7 +78,7 @@ defineExpose({ open })
           <button v-for="id in ['05', '15', '16'] as const" :key="id" type="button" :data-layer="id"
             :aria-pressed="current === id" @click="choose(id)">{{ shortcuts[id] }}</button>
         </div>
-        <p>左右以模型本人为准。第 16 层对照两侧轮廓。第 17 层显示左鼻翼软组织与右鼻肌，隐藏左内侧颊浅层脂肪，露出下方肌肉。</p>
+        <p>左右以模型本人为准。第 16 层对照两侧轮廓，第 17 层对照鼻翼、鼻肌与颊脂肪。第 18 层露出眼球、鼻软骨和面部骨点。</p>
       </div>
       <button id="prefOverview" class="pref-row" @click="navigate('overview')">
         <i data-ico="layers"><Icon name="layers" /></i>图谱总览<i data-ico="next"><Icon name="next" /></i>

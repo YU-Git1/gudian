@@ -20,7 +20,7 @@ test('每次打开仅显示 8 件脑颅、14 件面颅和 32 颗恒牙', () => {
 
 test('视图层编号、可见数量和分件引用与模型 v2.4 一致', () => {
   assert.deepEqual(viewLayers.map(layer => layer.parts.length),
-    [175, 89, 7, 16, 63, 12, 24, 8, 127, 36, 152, 83, 161, 165, 23, 164, 158])
+    [175, 89, 7, 16, 63, 12, 24, 8, 127, 36, 152, 83, 161, 165, 23, 164, 158, 124])
   for (const [index, layer] of viewLayers.entries()) {
     assert.equal(layer.id, String(index + 1).padStart(2, '0'))
     const shown = new Set(layer.parts)
@@ -41,6 +41,19 @@ test('第 17 层露出鼻软骨和右鼻肌，保留左鼻翼及左面颊浅层�
   for (const id of ['S01', 'S02.R', 'F07.L', 'F08.L', 'B06.L', 'B05.R', 'B06.R', 'B07.R']) {
     assert.ok(!shown.has(id), id)
   }
+})
+
+test('第 18 层露出颞肌、咬肌、眼球与鼻软骨，保留左右结构及原位牙列', () => {
+  const shown = new Set(viewLayers.find(layer => layer.id === '18').parts)
+  assert.equal(parts.filter(p => p.fdi && shown.has(p.id)).length, 32)
+  for (const id of ['P01', 'P22', 'E01', 'E02', 'N01', 'N02', 'N03', 'N04', 'N05', 'L01', 'L02', 'F17']) {
+    assert.ok(shown.has(id), id)
+  }
+  for (const side of ['.L', '.R']) {
+    for (const id of ['M01', 'M03', 'F14', 'F15', 'A01', 'A02']) assert.ok(shown.has(id + side), id)
+    for (const id of ['F01', 'F03', 'D03', 'D04', 'S02', 'J01']) assert.ok(!shown.has(id + side), id)
+  }
+  assert.ok(!shown.has('S01') && !shown.has('H01'))
 })
 
 test('量化网格与肌束的偏移、顶点数量、角膜挂接关系正确', () => {
