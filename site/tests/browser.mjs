@@ -101,7 +101,7 @@ async function click(selector) {
 
 const painted = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)))
 const background = selector => win.getComputedStyle(find(selector)).backgroundColor
-const warmGray = 'rgb(146, 137, 128)'
+const darkBg = 'rgb(20, 20, 20)'
 
 function checkModeBar() {
   const buttons = [...win.document.querySelectorAll('[data-mode]')]
@@ -125,9 +125,9 @@ async function checkProLight() {
   check(state.renderMode === 'pro' && find('[data-mode="pro"]').getAttribute('aria-pressed') === 'true' &&
     visible().map(e => e.part.id).join() === shown && camera.position.equals(position) && controls.target.equals(target),
   '彩色切换专业保留相机与分件显隐')
-  check(background('#stage') === warmGray && rimLight.castShadow && rimLight.shadow.map &&
+  check(background('#stage') === darkBg && rimLight.castShadow && rimLight.shadow.map &&
     visible().every(e => e.mesh.material === e.proMat && e.mesh.castShadow && e.mesh.receiveShadow),
-  '专业骨骼、牙釉质和暖灰背景生效，主光和轮廓光均有投影')
+  '专业骨骼、牙釉质生效，背景保持深色不变，主光和轮廓光均有投影')
   await click('[data-preset="side"]')
   const key = keyLight.intensity, tint = keyLight.color.clone(), environment = atlas().scene.environmentIntensity
   for (const [selector, value] of [['#lightIntensity', '92'], ['#lightTemp', '-60'], ['#lightAmbient', '59']]) {
@@ -167,16 +167,16 @@ async function checkProCapture() {
   const png = find('#shareImage').src
   check(['#shareFormat', '#shareSave', '#shareWechat'].every(selector => {
     const css = win.getComputedStyle(find(selector))
-    return css.color === 'rgb(255, 255, 255)' && css.backgroundColor !== 'rgba(0, 0, 0, 0)'
-  }), '专业截图预览的格式、分享和保存按钮在暖灰底上有独立衬底')
-  check(background('.share-frame') === warmGray && corner()[3] === 0, '专业截图预览使用暖灰底，PNG 像素仍透明')
+    return css.color === 'rgb(212, 212, 212)' && (selector !== '#shareFormat' || css.backgroundColor !== 'rgba(0, 0, 0, 0)')
+  }), '专业截图预览的格式、分享和保存按钮沿用深色底的浅色文字')
+  check(background('.share-frame') === darkBg && corner()[3] === 0, '专业截图预览保持深色底，PNG 像素仍透明')
   await click('#shareFormat')
   await click('#shareFormatMenu [data-value="jpg"]')
   await until(() => !find('#shareImage').hidden && find('#shareImage').src !== png, '专业 JPG 就绪')
   const pixel = corner()
-  check([146, 137, 128].every((v, i) => Math.abs(v - pixel[i]) <= 2) && pixel[3] === 255 &&
+  check([20, 20, 20].every((v, i) => Math.abs(v - pixel[i]) <= 2) && pixel[3] === 255 &&
     find('#shareImage').naturalWidth === 1200 && find('#gl').getContext('webgl2').getError() === 0,
-  '专业 JPG 使用舞台暖灰色，导出后画布正常')
+  '专业 JPG 使用舞台深色背景，导出后画布正常')
   await click('#shareClose')
   await until(() => !find('#shareDialog').open, '关闭专业截图')
 }
