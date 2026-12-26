@@ -14,7 +14,7 @@ float tissueOcclusion() {
   float occlusion = 0.0;
   vec2 dir = vec2(1.0, 0.0);
   #ifdef ATLAS_PRO
-    const int samples = 28;
+    const int samples = 16;
   #else
     const int samples = 16;
   #endif
@@ -108,17 +108,27 @@ export function createContact(renderer: WebGLRenderer, scene: Scene, entries: En
     }
   }
 
-  function render(camera: PerspectiveCamera) {
+  // 交互帧里每两帧更新一次深度图：遮蔽半径柔和，单帧延迟在运动中不可察觉，静止后立即补齐。
+  let phase = 0
+  function render(camera: PerspectiveCamera, deferred = false) {
     // 专业模式也采集纯骨面，强调骨缝、牙间隙和眼窝。透明观察时停用遮蔽。
-    const contactVisible = entries.some(e => e.mesh.receiveShadow && (e.isSoft || e.mesh.material === e.proMat))
-    if (contactVisible && !entries.some(e => !e.hidden && e.mesh.material.transparent)) updateDepth(camera)
-    else size.set(0, 0)
+    const contactVisible = entries.some(e => e.hidden ? false : e.mesh.material.transparent ? false :
+      e.mesh.receiveShadow && (e.isSoft || e.mesh.material === e.proMat))
+    if (contactVisible && !entries.some(e => !e.hidden && e.mesh.material.transparent)) {
+      if (!deferred || (phase++ & 1) === 0) updateDepth(camera)
+    } else size.set(0, 0)
     renderer.render(scene, camera)
+  }
+
+  function warm(camera: PerspectiveCamera) {
+    updateDepth(camera)
   }
 
   function dispose() {
     target.dispose()
     material.dispose()
   }
-  return { render, dispose, invalidate() { dirty = true } }
+  return { render, warm, dispose, invalidate() { dirty = true } }
 }
+
+export type Contact = ReturnType<typeof createContact>

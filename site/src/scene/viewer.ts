@@ -1,4 +1,4 @@
-import { Matrix4, NeutralToneMapping, PMREMGenerator, Scene, SRGBColorSpace, VSMShadowMap, WebGLRenderer } from 'three'
+import { Matrix4, NeutralToneMapping, PMREMGenerator, Scene, SRGBColorSpace, VSMShadowMap, WebGLRenderer, type Mesh } from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { isMobile, type AtlasState } from '../atlas/state'
 import type { ModelBuffers } from '../model/buffers'
@@ -11,7 +11,9 @@ import { createLights } from './lights'
 import { syncAppearance } from './materials/appearance'
 import { createModel } from './model'
 import { bindPicking, type PickActions } from './picking'
+import { createQuality } from './quality'
 import { createViewport } from './viewport'
+import { createWarmup } from './warmup'
 
 /** 统一管理 WebGL 上下文、渲染循环和资源释放。Vue 只同步必要的业务状态。 */
 export function createViewer(
@@ -63,15 +65,27 @@ export function createViewer(
     update(now: number) { jaw.update(now); invalidate() },
     sync() { jaw.sync(); invalidate() },
   }
+  // 动态分辨率：交互时按实时帧率降低内部渲染分辨率，停止后分级恢复高清。
+  const quality = createQuality(renderer, {
+    requestSettle() {
+      lights.invalidateShadows()
+      contact.invalidate()
+      invalidate()
+    },
+  })
   const labels = createLabels(stage.querySelector('#labels')!, state, model.entries, rig, viewport)
-  const unbind = bindPicking(canvas, rig.camera, model.entries, {
+  let visibleMeshes: Mesh[] = []
+  const unbind = bindPicking(canvas, rig.camera, {
     ...actions,
     interrupt() {
       actions.interact()
       rig.interrupt()
       state.hintGone = true
     },
-  })
+  }, () => visibleMeshes)
+
+  let lastLightTouch = -Infinity
+  const warmup = createWarmup(renderer, scene, rig.camera, model, lights, contact, () => quality.isInteracting())
 
   let width = 0, height = 0, resizeFrame = 0
   let spread = false
@@ -90,6 +104,10 @@ export function createViewer(
     const occludersChanged = syncAppearance(model.entries, state)
     if (occludersChanged || rearranged) invalidateGeometry()
     renderer.shadowMap.enabled = state.renderMode !== 'atlas' && !spread
+    // 不同模式、图层或透明状态的渲染开销不同，分别记住各自的自适应档位。
+    quality.setContext(`${state.renderMode}|${state.hidden.size}|${spread ? 1 : 0}|${state.xray ?? ''}`)
+    // 拾取与标签共用同一份可见网格，避免每次指针移动都重新过滤。
+    visibleMeshes = model.entries.filter(entry => !entry.hidden).map(entry => entry.mesh)
     jaw.sync()
     invalidate()
   }
@@ -106,7 +124,7 @@ export function createViewer(
       arrangeTeeth(model.entries, true, portrait())
       invalidateGeometry()
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    quality.setBase(Math.min(window.devicePixelRatio || 1, 2))
     renderer.setSize(w, h, false)
     invalidate()
     rig.camera.aspect = w / h
@@ -146,6 +164,7 @@ export function createViewer(
     releaseTargets()
     renderer.resetState()
     environment = createEnvironment()
+    quality.onContextRestored()
     invalidateGeometry()
     invalidate()
   }
@@ -170,16 +189,26 @@ export function createViewer(
     jaw.update(now)
     const angleChanged = previousAngle !== state.jawAngle
     if (angleChanged) invalidateGeometry()
-    if (dirty || cameraFrame.arrived || angleChanged || !projection.equals(rig.camera.projectionMatrix)) {
-      lights.orient(state.light)
-      contact.render(rig.camera)
+    const draw = dirty || cameraFrame.arrived || angleChanged || !projection.equals(rig.camera.projectionMatrix)
+    const active = draw && (cameraFrame.active || angleChanged || state.jawPlaying || now - lastLightTouch < 160)
+    if (draw) {
+      const interacting = quality.begin(now, active)
+      lights.orient(state.light, interacting)
+      contact.render(rig.camera, interacting)
       labels(cameraFrame.arrived && !!state.focusId)
       previousAngle = state.jawAngle
       projection.copy(rig.camera.projectionMatrix)
       dirty = false
-      // 静止后再校准一次有节流的表面锚点和面板位置；用定时器在空闲时也能按时唤醒一帧。
-      refreshAnchorAt = now + 340
-      armAnchorRefresh(340)
+      // 静止后再校准一次有节流的表面锚点和面板位置；无标签需求时不再额外唤醒一帧。
+      if (state.focusId || state.selected || state.hover || state.labelsAll) {
+        refreshAnchorAt = now + 340
+        armAnchorRefresh(340)
+      } else {
+        refreshAnchorAt = Infinity
+        clearTimeout(anchorTimer)
+        anchorTimer = undefined
+      }
+      quality.end(active)
     } else if (now >= refreshAnchorAt) {
       labels()
       refreshAnchorAt = Infinity
@@ -194,11 +223,32 @@ export function createViewer(
   function capture(format: ImageFormat) {
     if (!scene.environment) return Promise.resolve(null)
     if (previousAngle !== state.jawAngle) invalidateGeometry()
+    // 截图始终按完整阴影、接触遮蔽与 1200×1600 画布输出。
+    lights.invalidateShadows()
+    contact.invalidate()
     return capturePortrait(renderer, contact.render, rig, viewport, model.entries, !!state.focusId, format)
+  }
+
+  function touch() {
+    lastLightTouch = performance.now()
+  }
+
+  const perf = {
+    current: () => ({
+      ...quality.current(),
+      calls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      programs: renderer.info.programs?.length ?? 0,
+      warm: { ...warmup.status },
+    }),
+    warm: () => warmup.done,
+    warmStatus: warmup.status,
   }
 
   function dispose() {
     disposed = true
+    warmup.stop()
+    quality.dispose()
     cancelAnimationFrame(frame)
     frame = 0
     clearTimeout(anchorTimer)
@@ -220,7 +270,8 @@ export function createViewer(
   sync()
   resize()
   lights.apply(state.light, state.renderMode)
-  return { scene, model, rig, lights, viewport, jaw: jawControls, sync, invalidate, capture, dispose }
+  warmup.start()
+  return { scene, model, rig, lights, viewport, jaw: jawControls, sync, invalidate, touch, capture, dispose, perf }
 }
 
 export type Viewer = ReturnType<typeof createViewer>

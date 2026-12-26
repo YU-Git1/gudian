@@ -36,9 +36,9 @@ test('点按选中与双击聚焦，忽略长按、拖动、取消及多指缩�
   const old = globalThis.cancelAnimationFrame
   globalThis.cancelAnimationFrame = () => {}
   t.after(() => { globalThis.cancelAnimationFrame = old })
-  const dispose = bindPicking(canvas, camera, [entry], {
+  const dispose = bindPicking(canvas, camera, {
     select: (...args) => calls.push(args), background: () => calls.push('背景'), hover() {}, interrupt() {},
-  })
+  }, () => [entry.mesh])
   pointer('pointerdown', 0)
   pointer('pointerup', 41)
   pointer('pointerdown', 100)
@@ -65,13 +65,13 @@ test('点按选中与双击聚焦，忽略长按、拖动、取消及多指缩�
 test('聚焦抵达时重新计算锚点，普通旋转期间保持表面附着', () => {
   const { camera, entry } = fixture()
   const anchor = createAnchor(camera)
-  const before = anchor(entry, [entry])
+  const before = anchor(entry, [entry], [entry.mesh])
   assert.deepEqual(before.toArray(), [0, 0, 50])
   camera.position.x = 100
   camera.lookAt(new Vector3())
   camera.updateMatrixWorld()
-  assert.deepEqual(anchor(entry, [entry]).toArray(), before.toArray())
-  const after = anchor(entry, [entry], true)
+  assert.deepEqual(anchor(entry, [entry], [entry.mesh]).toArray(), before.toArray())
+  const after = anchor(entry, [entry], [entry.mesh], true)
   assert.ok(Math.abs(after.x - 10) < 1e-6)
   assert.equal(after.z, 50)
 })

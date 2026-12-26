@@ -1,4 +1,4 @@
-import { Raycaster, Vector2, Vector3, type PerspectiveCamera } from 'three'
+import { Raycaster, Vector2, Vector3, type Mesh, type PerspectiveCamera } from 'three'
 import { worldCenter } from './framing.ts'
 import type { Entry } from './model'
 
@@ -9,14 +9,18 @@ export interface PickActions {
   interrupt: () => void
 }
 
-export function bindPicking(canvas: HTMLCanvasElement, camera: PerspectiveCamera, entries: Entry[], actions: PickActions) {
+export function bindPicking(
+  canvas: HTMLCanvasElement, camera: PerspectiveCamera, actions: PickActions, visibleMeshes: () => Mesh[],
+) {
   const ray = new Raycaster(), cursor = new Vector2()
+  const rectScratch = { left: 0, top: 0, width: 1, height: 1 }
   function pick(x: number, y: number) {
     const rect = canvas.getBoundingClientRect()
-    cursor.set((x - rect.left) / rect.width * 2 - 1, 1 - (y - rect.top) / rect.height * 2)
+    rectScratch.left = rect.left; rectScratch.top = rect.top
+    rectScratch.width = rect.width || 1; rectScratch.height = rect.height || 1
+    cursor.set((x - rectScratch.left) / rectScratch.width * 2 - 1, 1 - (y - rectScratch.top) / rectScratch.height * 2)
     ray.setFromCamera(cursor, camera)
-    const meshes = entries.filter(e => !e.hidden).map(e => e.mesh)
-    return ray.intersectObjects(meshes, false)[0]?.object.name ?? null
+    return ray.intersectObjects(visibleMeshes(), false)[0]?.object.name ?? null
   }
 
   function point(event: PointerEvent) {
@@ -27,11 +31,14 @@ export function bindPicking(canvas: HTMLCanvasElement, camera: PerspectiveCamera
   let pressed: Point | null = null
   let lastTap: Point | null = null
   let frame = 0
+  let hovered: string | null = null
+  let lastHoverPick = -Infinity
   const controller = new AbortController()
   const options = { signal: controller.signal }
 
   function leave() {
     cancelAnimationFrame(frame)
+    if (hovered !== null) { hovered = null }
     actions.hover(null)
   }
 
@@ -48,7 +55,17 @@ export function bindPicking(canvas: HTMLCanvasElement, camera: PerspectiveCamera
     cancelAnimationFrame(frame)
     frame = requestAnimationFrame(() => {
       const rect = canvas.getBoundingClientRect()
-      actions.hover(event.buttons ? null : pick(x, y), Math.round(x - rect.left + 16), Math.round(y - rect.top + 16))
+      if (event.buttons) {
+        if (hovered !== null) { hovered = null; actions.hover(null) }
+        return
+      }
+      // 悬停高亮最多每 30ms 拾取一次，拖动或快速划过时不再逐帧遍历全部网格。
+      const now = performance.now()
+      if (now - lastHoverPick < 30) return
+      lastHoverPick = now
+      const id = pick(x, y)
+      hovered = id
+      actions.hover(id, Math.round(x - rect.left + 16), Math.round(y - rect.top + 16))
     })
   }, options)
 
@@ -98,13 +115,20 @@ export function createAnchor(camera: PerspectiveCamera) {
   let owner: Entry | undefined
   let local: Vector3 | null = null
   let checkedAt = -Infinity, previous = ''
+  const projected = new Vector3()
+  const direction = new Vector3()
+  const world = new Vector3()
+  const center = new Vector3()
+  const right = new Vector3()
+  const up = new Vector3()
+  const target = new Vector3()
 
   function inView(point: Vector3, limit: number) {
-    const p = point.clone().project(camera)
-    return Math.abs(p.z) <= 1 && Math.abs(p.x) <= limit && Math.abs(p.y) <= limit
+    projected.copy(point).project(camera)
+    return Math.abs(projected.z) <= 1 && Math.abs(projected.x) <= limit && Math.abs(projected.y) <= limit
   }
 
-  return function anchor(entry: Entry, visible: Entry[], refocus = false) {
+  return function anchor(entry: Entry, visible: Entry[], visibleMeshes: Mesh[], refocus = false) {
     const { mesh } = entry
     const now = performance.now()
     // 聚焦动画的第一帧可能来自任意角度。抵达目标后重投一次，手动旋转时仍跟随选中表面。
@@ -125,26 +149,25 @@ export function createAnchor(camera: PerspectiveCamera) {
     if (previous === key) return local
     previous = key
     checkedAt = now
-    const meshes = visible.map(e => e.mesh)
     const radius = Math.max(entry.radius, 3)
     function cast(point: Vector3) {
-      const direction = point.clone().sub(camera.position)
+      direction.copy(point).sub(camera.position)
       if (direction.lengthSq() < 1e-8) return
       ray.set(camera.position, direction.normalize())
-      const hit = ray.intersectObjects(meshes, false)[0]
+      const hit = ray.intersectObjects(visibleMeshes, false)[0]
       if (hit?.object === mesh) return hit.point
     }
     if (local) {
-      const world = local.clone().applyMatrix4(mesh.matrixWorld)
+      world.copy(local).applyMatrix4(mesh.matrixWorld)
       const hit = inView(world, 1.08) && cast(world)
       if (hit && hit.distanceTo(world) < Math.max(4, radius * 0.25)) return local
       local = null
     }
-    const center = worldCenter(entry)
-    const right = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0)
-    const up = new Vector3().setFromMatrixColumn(camera.matrixWorld, 1)
+    worldCenter(entry, center)
+    right.setFromMatrixColumn(camera.matrixWorld, 0)
+    up.setFromMatrixColumn(camera.matrixWorld, 1)
     for (const [x, y] of offsets) {
-      const target = center.clone().addScaledVector(right, x * radius).addScaledVector(up, y * radius)
+      target.copy(center).addScaledVector(right, x * radius).addScaledVector(up, y * radius)
       const hit = cast(target)
       if (hit && inView(hit, 1.2)) {
         local = mesh.worldToLocal(hit)

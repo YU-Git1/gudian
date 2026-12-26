@@ -40,7 +40,7 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
 
   const fill = new Vector3(-340, 90, 250), rim = new Vector3(-150, 260, -400)
   const key = new Vector3(), rotation = new Euler(), lastRotation = new Quaternion()
-  let lastAz = NaN, lastEl = NaN, professional = false
+  let lastAz = NaN, lastEl = NaN, professional = false, cachedTemp = NaN
 
   // 只改变色温、亮度或悬停高亮时，专业模式可沿用两盏定向光的投影。
   function invalidateShadows() {
@@ -48,12 +48,14 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
   }
 
   // 灯光随相机旋转，保证屏幕上的光源方位与表盘对应。
-  function orient(light: Light) {
+  let frameTick = 0
+  // deferRim：交互旋转时轮廓光投影每两帧更新一次；静止后由 invalidateShadows 补齐。
+  function orient(light: Light, deferRim = false) {
     const { quaternion } = camera
     const rotated = !lastRotation.equals(quaternion)
     if (lastAz === light.az && lastEl === light.el && !rotated) return
     shadow.needsUpdate = true
-    if (rotated) rimShadow.needsUpdate = true
+    if (rotated && (!deferRim || (frameTick++ & 1) === 0)) rimShadow.needsUpdate = true
     lastRotation.copy(quaternion)
     lastAz = light.az
     lastEl = light.el
@@ -88,7 +90,10 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
       lastAz = NaN
     }
     const ambient = light.ambient / 100
-    keyLight.color.copy(lightColor(light.temp))
+    if (light.temp !== cachedTemp) {
+      cachedTemp = light.temp
+      keyLight.color.copy(lightColor(light.temp))
+    }
     keyLight.intensity = 1.82 * (light.bright / 100)
     hemiLight.intensity = (pro ? 0.37 : 0.64) * ambient
     fillLight.intensity = (pro ? 1.14 : 0.76) * ambient
@@ -98,3 +103,5 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
   }
   return { keyLight, hemiLight, fillLight, rimLight, orient, apply, invalidateShadows }
 }
+
+export type Lights = ReturnType<typeof createLights>

@@ -73,6 +73,7 @@ export function provideAtlas() {
   }
   function setLight(values: Partial<Light>) {
     Object.assign(state.light, values)
+    viewer?.touch()
     viewer?.lights.apply(state.light, state.renderMode)
     viewer?.invalidate()
   }
@@ -139,7 +140,7 @@ export function provideAtlas() {
         viewRegion: viewport.region, layout: viewport.layout, viewLayers, entries: model.entries,
         keyLight: lights.keyLight, hemiLight: lights.hemiLight, rimLight: lights.rimLight, fillLight: lights.fillLight,
         applyLight: () => setLight({}), setRenderMode, setLight, reframe: rig.reframe,
-        syncA11y: () => nextTick(),
+        syncA11y: () => nextTick(), __perf: viewer.perf,
       },
       __jawApply: (now = performance.now()) => jaw.update(now),
     })

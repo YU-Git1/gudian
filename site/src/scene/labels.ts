@@ -78,6 +78,7 @@ export function createLabels(root: HTMLElement, state: AtlasState, entries: Entr
     const all = state.labelsAll || (index && !state.focusId)
     const { selected, hover } = state
     const visible = ordered.filter(entry => !entry.hidden)
+    const visibleMeshes = visible.map(entry => entry.mesh)
     const occupied: Rect[] = []
     const next = new Set<HTMLElement>()
     let showLine = false
@@ -96,7 +97,7 @@ export function createLabels(root: HTMLElement, state: AtlasState, entries: Entr
       const center = worldCenter(entry)
       let point: Pixel
       if (active) {
-        const local = anchor(entry, visible, refocus)
+        const local = anchor(entry, visible, visibleMeshes, refocus)
         if (!local) continue
         const p = pixel(local.clone().applyMatrix4(entry.mesh.matrixWorld))
         if (Math.abs(p.z) > 1 || p.x < -30 || p.x > w + 30 || p.y < -30 || p.y > h + 30) continue
