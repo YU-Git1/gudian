@@ -81,7 +81,7 @@ export function createWarmup(
   status.totalBatches = plan.reduce((sum, item) => sum + Math.ceil(item.jobs.length / BATCH), 1) + 1
   status.materials = plan.reduce((sum, item) => sum + item.jobs.length, 0)
 
-  async function withConfig<T>(config: Config, task: () => T): Promise<T> {
+  async function withConfig<T>(config: Config, task: () => T | Promise<T>): Promise<T> {
     const shadowEnabled = renderer.shadowMap.enabled
     const rimShadow = lights.rimLight.castShadow
     const keyShadow = lights.keyLight.castShadow
@@ -89,7 +89,7 @@ export function createWarmup(
     lights.keyLight.castShadow = true
     lights.rimLight.castShadow = config === 'pro'
     try {
-      return task()
+      return await task()
     } finally {
       renderer.shadowMap.enabled = shadowEnabled
       lights.keyLight.castShadow = keyShadow
@@ -122,6 +122,7 @@ export function createWarmup(
           withConfig(item.config, () => renderer.compile(batchScene, camera, scene))
           batchScene.clear()
           status.batches++
+          if (status.stopped) break
         }
       }
       // 接触阴影的深度材质只在有软组织或专业模式时才会用到，单独渲染一次深度目标预热。

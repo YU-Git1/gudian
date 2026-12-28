@@ -289,7 +289,7 @@ export function tissue(kind: string, pro = false) {
       gTissueHeight = 0.026 * tissueGrain;
     #endif
     gSoftRough = clamp(roughness + .02 * (.5 - flecks), 0.35, 0.9);
-    gScatter = kind === 'parotid' ? 0.10 : 0.05;
+    gScatter = ${kind === 'parotid' ? '0.10' : '0.05'};
   }`
 }
 

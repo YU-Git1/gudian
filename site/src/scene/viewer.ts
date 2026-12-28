@@ -164,6 +164,9 @@ export function createViewer(
   }
   function contextRestored() {
     releaseTargets()
+    // 丢弃可能残留的旧帧句柄，确保恢复后重新申请一帧完成全量重绘。
+    cancelAnimationFrame(frame)
+    frame = 0
     renderer.resetState()
     environment = createEnvironment()
     quality.onContextRestored()
