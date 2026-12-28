@@ -1,4 +1,5 @@
 import { MathUtils } from 'three'
+import { updateDeformedGeometry } from '../model/geometry.ts'
 import type { Entry } from './model'
 
 const { clamp, smoothstep, lerp } = MathUtils
@@ -60,7 +61,6 @@ function bind(entry: Entry, weight: Weight) {
     if (sin === 0) {
       position.array.set(rest)
       normal.array.set(normals)
-      normal.needsUpdate = true
     } else {
       const p = position.array
       for (let i = 0; i < influence.length; i++) {
@@ -69,11 +69,8 @@ function bind(entry: Entry, weight: Weight) {
         p[j + 1] = y + w * ((cos - 1) * y - sin * z + dy)
         p[j + 2] = z + w * (sin * y + (cos - 1) * z + dz)
       }
-      geo.computeVertexNormals()
     }
-    position.needsUpdate = true
-    geo.computeBoundingBox()
-    geo.computeBoundingSphere()
+    updateDeformedGeometry(geo, sin !== 0)
     entry.center.copy(geo.boundingSphere!.center)
     entry.radius = geo.boundingSphere!.radius
   }

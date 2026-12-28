@@ -1,4 +1,4 @@
-import { Box3, BufferAttribute, BufferGeometry, Sphere, Vector3 } from 'three'
+import { Box3, BufferAttribute, BufferGeometry, Sphere } from 'three'
 import bundles from '../assets/models/bundles.json' with { type: 'json' }
 import geometry from '../assets/models/geometry.json' with { type: 'json' }
 
@@ -36,8 +36,8 @@ function decode(data: Uint16Array, bounds: Quantization, stride: 3 | 4) {
 }
 
 /** 与 BufferGeometry.computeVertexNormals 的索引分支保持相同运算顺序，直接读写 Float32Array。 */
-function computeNormals(positions: Float32Array, indices: Uint16Array) {
-  const normals = new Float32Array(positions.length)
+function computeNormals(positions: Float32Array, indices: Uint16Array, output?: Float32Array) {
+  const normals = output ? output.fill(0) : new Float32Array(positions.length)
   for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i] * 3, b = indices[i + 1] * 3, c = indices[i + 2] * 3
     const ax = positions[a], ay = positions[a + 1], az = positions[a + 2]
@@ -63,7 +63,7 @@ function computeNormals(positions: Float32Array, indices: Uint16Array) {
 }
 
 /** 与 Box3.setFromBufferAttribute 及 BufferGeometry.computeBoundingSphere 保持相同顺序与精度。 */
-function computeBounds(positions: Float32Array) {
+function computeBounds(positions: Float32Array, box = new Box3(), sphere = new Sphere()) {
   let minX = Infinity, minY = Infinity, minZ = Infinity
   let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity
   for (let i = 0; i < positions.length; i += 3) {
@@ -81,10 +81,21 @@ function computeBounds(positions: Float32Array) {
     const dx = positions[i] - cx, dy = positions[i + 1] - cy, dz = positions[i + 2] - cz
     maxRadiusSq = Math.max(maxRadiusSq, dx * dx + dy * dy + dz * dz)
   }
-  return {
-    box: new Box3(new Vector3(minX, minY, minZ), new Vector3(maxX, maxY, maxZ)),
-    sphere: new Sphere(new Vector3(cx, cy, cz), Math.sqrt(maxRadiusSq)),
-  }
+  box.min.set(minX, minY, minZ)
+  box.max.set(maxX, maxY, maxZ)
+  sphere.center.set(cx, cy, cz)
+  sphere.radius = Math.sqrt(maxRadiusSq)
+  return { box, sphere }
+}
+
+/** 仅用于下方解码的索引网格。变形后原位更新法线和边界，闭口时沿用已还原的法线。 */
+export function updateDeformedGeometry(geo: BufferGeometry, recomputeNormals: boolean) {
+  const { position, normal } = geo.attributes
+  const points = position.array as Float32Array
+  if (recomputeNormals) computeNormals(points, geo.index!.array as Uint16Array, normal.array as Float32Array)
+  position.needsUpdate = true
+  normal.needsUpdate = true
+  computeBounds(points, geo.boundingBox!, geo.boundingSphere!)
 }
 
 export function decodeGeometry(mesh: typeof meshes[number], vertices: ArrayBuffer, fibers: ArrayBuffer) {

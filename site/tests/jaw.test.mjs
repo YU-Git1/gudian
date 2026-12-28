@@ -108,6 +108,33 @@ test('真实咀嚼肌双侧固定端留在颅骨，远端跟随下颌，闭口�
   checkRest(entries)
 })
 
+test('连续变形复用原缓冲区，法线和拾取边界与 Three.js 逐帧一致', () => {
+  const { entries, jaw } = model(['M01.L', 'M03.R', 'F17', 'L01', 'L02', 'B03.L'])
+  const initial = entries.map(({ geo }) => ({
+    normals: geo.attributes.normal.array, box: geo.boundingBox, sphere: geo.boundingSphere,
+    reference: geo.clone(),
+  }))
+  for (const angle of [0.25, 18, 30, 11.75, 0]) {
+    jaw.setAngle(angle)
+    for (const [i, { geo, part, center, radius }] of entries.entries()) {
+      const { normals, box, sphere, reference } = initial[i]
+      reference.attributes.position.array.set(geo.attributes.position.array)
+      reference.computeVertexNormals()
+      reference.computeBoundingBox()
+      reference.computeBoundingSphere()
+      assert.equal(geo.attributes.normal.array, normals)
+      assert.equal(geo.boundingBox, box)
+      assert.equal(geo.boundingSphere, sphere)
+      assert.deepEqual(normals, reference.attributes.normal.array, part.id)
+      assert.deepEqual(box, reference.boundingBox)
+      assert.deepEqual(sphere, reference.boundingSphere)
+      assert.deepEqual(center, sphere.center)
+      assert.equal(radius, sphere.radius)
+    }
+  }
+  checkRest(entries)
+})
+
 test('实际口周闭合成环，张口时上下唇与肌肉分离，额头和眼周保持静止', () => {
   const { entries, jaw, get } = model(['F17', 'F18.L', 'F19.R', 'F20.L', 'F01.L', 'F03.R', 'L01', 'L02', 'G01'])
   jaw.setAngle(30)
