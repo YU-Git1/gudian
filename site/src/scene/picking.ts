@@ -1,4 +1,4 @@
-import { Raycaster, Vector2, Vector3, type Intersection, type Mesh, type PerspectiveCamera } from 'three'
+import { Raycaster, Vector2, Vector3, type BufferAttribute, type Intersection, type Mesh, type PerspectiveCamera } from 'three'
 import { worldCenter } from './framing.ts'
 import type { Entry } from './model'
 
@@ -123,8 +123,8 @@ export interface AnchorFunction {
 }
 
 interface SearchTask {
-  owner: Entry
   visibleKey: string
+  key: string
   cursor: number
   accurate: boolean
 }
@@ -133,7 +133,7 @@ export function createAnchor(camera: PerspectiveCamera): AnchorFunction {
   const ray = new Raycaster()
   const ownHits: Intersection[] = []
   const otherHits: Intersection[] = []
-  const occluders: { entry: Entry; near: number }[] = []
+  const occluders: { entry: Entry; near: number; before: boolean }[] = []
   let owner: Entry | undefined
   let local: Vector3 | null = null
   let resultKey = ''
@@ -198,11 +198,12 @@ export function createAnchor(camera: PerspectiveCamera): AnchorFunction {
     ownHits.length = 0
     if (!ownPoint || !Number.isFinite(ownDist)) return false
     occluders.length = 0
+    let before = true
     for (const other of visible) {
-      if (other === entry) continue
+      if (other === entry) { before = false; continue }
       worldCenter(other, offsetV)
       const near = sphereNear(origin, direction, offsetV, other.radius, ownDist)
-      if (near >= 0) occluders.push({ entry: other, near })
+      if (near >= 0) occluders.push({ entry: other, near, before })
     }
     if (occluders.length > 1) occluders.sort((a, b) => a.near - b.near)
     ray.far = ownDist
@@ -212,7 +213,9 @@ export function createAnchor(camera: PerspectiveCamera): AnchorFunction {
       otherHits.length = 0
       candidate.entry.mesh.raycast(ray, otherHits)
       for (let i = 0; i < otherHits.length; i++) {
-        if (otherHits[i].distance < ownDist - 1e-4) {
+        // 同距时按可见列表原顺序判定，与 Raycaster 的稳定排序一致。
+        const distance = otherHits[i].distance
+        if (distance < ownDist || (distance === ownDist && candidate.before)) {
           blocked = true
           break
         }
@@ -252,17 +255,19 @@ export function createAnchor(camera: PerspectiveCamera): AnchorFunction {
     return hitPoint.distanceToSquared(world) < limit * limit
   }
 
-  function buildKey(entry: Entry, visibleKey: string) {
-    return [
-      camera.position.x.toFixed(1), camera.position.y.toFixed(1), camera.position.z.toFixed(1),
-      camera.quaternion.x.toFixed(3), camera.quaternion.y.toFixed(3), camera.quaternion.z.toFixed(3), camera.quaternion.w.toFixed(3),
-      entry.mesh.quaternion.x.toFixed(3), entry.mesh.quaternion.y.toFixed(3), entry.mesh.quaternion.z.toFixed(3), entry.mesh.quaternion.w.toFixed(3),
-      entry.mesh.position.x.toFixed(2), entry.mesh.position.y.toFixed(2), entry.mesh.position.z.toFixed(2),
-      visibleKey,
-    ].join(',')
+  function buildKey(visible: Entry[], visibleKey: string) {
+    // 下颌、软组织或拆开牙列可单独改变遮挡。静止分件无需重复拼接单位变换。
+    let key = [camera.matrixWorld.elements, camera.projectionMatrix.elements, visibleKey].join('|')
+    for (const { mesh, geo } of visible) {
+      const version = (geo.attributes.position as BufferAttribute).version
+      if (version || mesh.position.lengthSq() || mesh.quaternion.w !== 1) {
+        key += '|' + mesh.id + ':' + version + ':' + mesh.matrixWorld.elements
+      }
+    }
+    return key
   }
 
-  function advanceSearch(entry: Entry, visible: Entry[], key: string, deadline: number) {
+  function advanceSearch(entry: Entry, visible: Entry[], key: string, deadline: number, casts = 0) {
     const task = search
     if (!task) return
     const origin = camera.position
@@ -270,7 +275,6 @@ export function createAnchor(camera: PerspectiveCamera): AnchorFunction {
     right.setFromMatrixColumn(camera.matrixWorld, 0)
     up.setFromMatrixColumn(camera.matrixWorld, 1)
     const radius = Math.max(entry.radius, 3)
-    let casts = 0
     let checked = 0
     while (task.cursor < offsets.length && checked < MAX_CANDIDATES_PER_FRAME) {
       if (performance.now() >= deadline || casts >= MAX_CASTS_PER_FRAME) break
@@ -306,7 +310,7 @@ export function createAnchor(camera: PerspectiveCamera): AnchorFunction {
     entry: Entry, visible: Entry[], _visibleMeshes: Mesh[], refocus = false, settled = false,
   ): Vector3 | null {
     const frameStart = performance.now()
-    if (entry !== owner) {
+    if (entry !== owner || refocus) {
       owner = entry
       local = null
       resultKey = ''
@@ -314,56 +318,31 @@ export function createAnchor(camera: PerspectiveCamera): AnchorFunction {
       checkedAt = -Infinity
       search = null
     }
-    if (refocus) {
-      local = null
-      resultKey = ''
-      resultAccurate = false
-      checkedAt = -Infinity
-      search = null
-    }
+    // 节流期间不为每个变形帧构造场景键。停稳时始终校准当前画面。
+    if (!settled && !search && frameStart - checkedAt < VALIDATE_MS) return local
     const visibleKey = visible.map(e => e.part.id).join(',')
-    // 选择或显隐变化后旧任务已经过期，直接丢弃，避免用旧结果定位新场景。
-    if (search && (search.owner !== entry || search.visibleKey !== visibleKey)) search = null
-    const key = buildKey(entry, visibleKey)
+    const key = buildKey(visible, visibleKey)
     if (search) {
-      if (settled && !search.accurate) {
-        // 停止操作后丢弃交互中按包围球快速排除的未完成任务，进入精确校准。
+      // 只有交互中的近似搜索可以跨机位推进，精确搜索必须从当前机位的首个候选开始。
+      if (search.visibleKey !== visibleKey || settled !== search.accurate || (settled && search.key !== key)) {
         search = null
-        resultAccurate = false
       } else {
         advanceSearch(entry, visible, key, frameStart + FRAME_BUDGET_MS)
         return local
       }
     }
-    if (local) {
-      if (key === resultKey) {
-        if (!(settled && !resultAccurate)) return local
-        // 停稳后对快路径找到的表面点做一次精确复核，防止遮挡球误判一直沿用旧点。
-        checkedAt = frameStart
-        if (checkLocal(local, entry, visible)) {
-          resultKey = key
-          resultAccurate = true
-          return local
-        }
-        local = null
-      } else {
-        if (frameStart - checkedAt < VALIDATE_MS) return local
-        checkedAt = frameStart
-        if (checkLocal(local, entry, visible)) {
-          resultKey = key
-          resultAccurate = true
-          return local
-        }
-        local = null
-      }
-    } else {
-      if (key === resultKey && !(settled && !resultAccurate)) return null
-      // 没有活动任务时快路径按 140ms 节流；精确校准不受节流影响，但同样按帧切片执行。
-      if (!(settled && !resultAccurate) && frameStart - checkedAt < VALIDATE_MS) return null
-    }
+    if (key === resultKey && (!settled || resultAccurate)) return local
     checkedAt = frameStart
-    search = { owner: entry, visibleKey, cursor: 0, accurate: settled }
-    advanceSearch(entry, visible, key, frameStart + FRAME_BUDGET_MS)
+    const casts = local ? 1 : 0
+    if (local && checkLocal(local, entry, visible)) {
+      resultKey = key
+      resultAccurate = true
+      return local
+    }
+    local = null
+    resultKey = ''
+    search = { visibleKey, key, cursor: 0, accurate: settled }
+    advanceSearch(entry, visible, key, frameStart + FRAME_BUDGET_MS, casts)
     return local
   } as AnchorFunction
   anchor.pending = () => search !== null

@@ -134,6 +134,54 @@ function boxEntry(size, position, name, radius) {
   }
 }
 
+function settle(anchor, target, visible) {
+  const meshes = visible.map(item => item.mesh)
+  for (let i = 0; i < 40; i++) {
+    const point = anchor(target, visible, meshes, false, true)
+    if (!anchor.pending()) return point
+  }
+  assert.fail('标注校准未收尾')
+}
+
+test('标注严格按最近表面及同距网格顺序判定遮挡', () => {
+  const { camera } = fixture()
+  const target = boxEntry(20, [0, 0, 0], 'P07')
+  const front = boxEntry(20, [0, 0, 0.00005], 'front')
+  const same = boxEntry(20, [0, 0, 0], 'same')
+  assert.equal(settle(createAnchor(camera), target, [target, front]), null)
+  assert.equal(settle(createAnchor(camera), target, [same, target]), null)
+  assert.deepEqual(settle(createAnchor(camera), target, [target, same]).toArray(), [0, 0, 10])
+})
+
+test('停稳后立即响应遮挡物和投影变化，连续切换不受交互节流影响', () => {
+  const { camera } = fixture()
+  const target = boxEntry(20, [0, 0, 0], 'P07')
+  const front = boxEntry(100, [0, 0, 200], 'front')
+  const anchor = createAnchor(camera)
+  assert.ok(settle(anchor, target, [target]))
+  assert.equal(settle(anchor, target, [target, front]), null)
+  front.mesh.position.x = 200
+  front.mesh.updateMatrixWorld()
+  assert.ok(settle(anchor, target, [target, front]))
+  camera.setViewOffset(1000, 1000, 0, 0, 150, 150)
+  assert.equal(settle(anchor, target, [target, front]), null)
+  camera.clearViewOffset()
+  assert.ok(settle(anchor, target, [target, front]))
+})
+
+test('精确搜索途中换视角，新机位从中心候选重新定位', () => {
+  const { camera } = fixture()
+  const target = boxEntry(20, [0, 0, 0], 'P07')
+  const front = boxEntry(100, [0, 0, 200], 'front')
+  const anchor = createAnchor(camera)
+  anchor(target, [target, front], [target.mesh, front.mesh], false, true)
+  assert.equal(anchor.pending(), true)
+  camera.position.set(500, 0, 0)
+  camera.lookAt(0, 0, 0)
+  camera.updateMatrixWorld()
+  assert.deepEqual(settle(anchor, target, [target, front]).toArray(), [10, 0, 0])
+})
+
 test('受遮挡时快路径用包围球先排除，精确校准分帧完成且不会永久隐藏', t => {
   const camera = new PerspectiveCamera(30, 1, 5, 4000)
   camera.position.set(0, 0, 500)
