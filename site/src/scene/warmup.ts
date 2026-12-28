@@ -87,10 +87,11 @@ export function createWarmup(
     { config: 'bone', jobs: jobsFor('bone') },
     { config: 'atlas', jobs: jobsFor('atlas') },
   ]
-  status.totalBatches = plan.reduce((sum, item) => sum + Math.ceil(item.jobs.length / BATCH), 1) + 1
+  // 初始的一批对应最后单独执行的接触阴影预热。
+  status.totalBatches = plan.reduce((sum, item) => sum + Math.ceil(item.jobs.length / BATCH), 1)
   status.materials = plan.reduce((sum, item) => sum + item.jobs.length, 0)
 
-  async function withConfig<T>(config: Config, task: () => T | Promise<T>): Promise<T> {
+  function withConfig(config: Config, task: () => void) {
     const shadowEnabled = renderer.shadowMap.enabled
     const rimShadow = lights.rimLight.castShadow
     const keyShadow = lights.keyLight.castShadow
@@ -98,7 +99,7 @@ export function createWarmup(
     lights.keyLight.castShadow = true
     lights.rimLight.castShadow = config === 'pro'
     try {
-      return await task()
+      task()
     } finally {
       renderer.shadowMap.enabled = shadowEnabled
       lights.keyLight.castShadow = keyShadow
