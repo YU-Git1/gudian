@@ -101,13 +101,47 @@ export const muscleSections: readonly MuscleSection[] = musclePlan.map(section =
 
 export const muscleCount = muscles.length
 
-/** 器官的添加顺序：由深到浅、先中线结构后体表结构。 */
-const organOrder = ['eye', 'gum', 'nose', 'ear', 'tarsus', 'eyelid', 'nosesoft', 'lip']
-const tissueGroup = (part: Part) => part.sgroup ?? (part.kind === 'cartilage' ? 'nose' : part.kind ?? '')
+export function musclesShownCount(hidden: ReadonlySet<string>) {
+  let count = 0
+  for (const part of muscles) if (!hidden.has(part.id)) count++
+  return count
+}
 
-/** 器官：五官与黏膜类软组织（眼球、牙龈、鼻软骨、外耳、眼睑、睑板、外鼻、口唇），不含筋膜、腮腺与脂肪。 */
-export const organParts: readonly Part[] = organOrder.flatMap(group =>
-  parts.filter(part => part.group === 'soft' && tissueGroup(part) === group))
+/** 肌肉提示条中的步骤名：左右成对的步骤标注「左右」，表示两侧一起添加或收回。 */
+export function muscleStepLabel(step: MuscleStep) {
+  const left = step.ids.some(id => id.endsWith('.L'))
+  const right = step.ids.some(id => id.endsWith('.R'))
+  return left && right ? `${step.name}（左右）` : step.name
+}
+
+export interface OrganSection {
+  name: string
+  /** 该组器官的全部分件；左右成对的结构（如左/右眼球）作为一个整体一起添加或收回。 */
+  ids: string[]
+}
+
+/**
+ * 器官分组：按由深到浅、先中线结构后体表结构排列，每组即一类器官。
+ * 目录顺序、组内顺序与右侧「器官 +/−」的添加顺序共用这一份定义。
+ */
+const organPlan: OrganSection[] = [
+  { name: '眼球', ids: ['E01', 'E02'] },
+  { name: '牙龈', ids: ['G01', 'G02'] },
+  { name: '鼻软骨', ids: ['N02', 'N01', 'N03', 'N05', 'N04'] },
+  { name: '外耳', ids: ['A01.L', 'A01.R', 'A02.L', 'A02.R', 'A03.L', 'A03.R'] },
+  { name: '睑板', ids: ['D01.L', 'D01.R', 'D02.L', 'D02.R'] },
+  { name: '眼睑', ids: ['D03.L', 'D03.R', 'D04.L', 'D04.R'] },
+  { name: '外鼻软组织', ids: ['S01', 'S02.L', 'S02.R'] },
+  { name: '口唇', ids: ['L01', 'L02'] },
+]
+
+export const organSections: readonly OrganSection[] = organPlan
+
+/** 器官：五官与黏膜类软组织（眼球、牙龈、鼻软骨、外耳、睑板、眼睑、外鼻、口唇），不含筋膜、腮腺与脂肪。 */
+export const organParts: readonly Part[] = organSections.flatMap(section =>
+  section.ids.map(id => partById.get(id)!))
+
+export const organCount = organParts.length
 
 /** 目录「肌肉」页的分组：分组与组内顺序均与肌肉加减一致。 */
 export function muscleSectionParts(section: MuscleSection): Part[] {
@@ -165,22 +199,35 @@ export function anyOrgansShown(hidden: ReadonlySet<string>) {
   return organParts.some(part => !hidden.has(part.id))
 }
 
-/** 下一件待添加的器官，按由深到浅的固定顺序逐个显示。 */
-export function nextOrgan(hidden: ReadonlySet<string>): Part | null {
-  return organParts.find(part => hidden.has(part.id)) ?? null
+/** 已完整显示到第几组器官（0 表示尚未添加器官）。 */
+export function organLevel(hidden: ReadonlySet<string>) {
+  let level = 0
+  for (const group of organSections) {
+    if (group.ids.some(id => hidden.has(id))) break
+    level++
+  }
+  return level
 }
 
-/** 最后一件已显示的器官，用于「器官 −」逐个收回。 */
-export function lastShownOrgan(hidden: ReadonlySet<string>): Part | null {
-  for (let index = organParts.length - 1; index >= 0; index--) {
-    if (!hidden.has(organParts[index].id)) return organParts[index]
+/** 下一组待添加的器官：由深到浅第一组尚未完整显示的器官（左右成对一起添加）。 */
+export function nextOrganGroup(hidden: ReadonlySet<string>): OrganSection | null {
+  return organSections.find(group => group.ids.some(id => hidden.has(id))) ?? null
+}
+
+/** 最浅的一组已显示器官，用于「器官 −」整组收回。 */
+export function lastShownOrganGroup(hidden: ReadonlySet<string>): OrganSection | null {
+  for (let index = organSections.length - 1; index >= 0; index--) {
+    const group = organSections[index]
+    if (group.ids.some(id => !hidden.has(id))) return group
   }
   return null
 }
 
-export function setOrgan(hidden: ReadonlySet<string>, id: string, show: boolean) {
+export function setOrganGroup(hidden: ReadonlySet<string>, index: number, show: boolean) {
   const next = new Set(hidden)
-  if (show) next.delete(id)
-  else next.add(id)
+  for (const id of organSections[index].ids) {
+    if (show) next.delete(id)
+    else next.add(id)
+  }
   return next
 }

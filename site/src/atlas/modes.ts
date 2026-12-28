@@ -1,8 +1,9 @@
 import { computed } from 'vue'
 import { defaultHidden, partById, parts, viewLayers } from '../model/parts.ts'
 import {
-  lastShownMuscleGroup, lastShownOrgan, muscleCount, muscleLevel, muscleSections, nextMuscleGroup, nextOrgan,
-  organParts, organsShownCount, setMuscleGroup, setOrgan,
+  lastShownMuscleGroup, lastShownOrganGroup, muscleCount, muscleLevel, muscleSections, muscleStepLabel,
+  musclesShownCount, nextMuscleGroup, nextOrganGroup, organCount, organLevel, organSections, organsShownCount,
+  setMuscleGroup, setOrganGroup,
 } from '../model/tissue.ts'
 import { dentalMode, hideExcept, isAllGroup, isOnlyGroup, type DentalMode, type SoloGroup } from '../model/visibility.ts'
 import type { CameraSnapshot } from '../scene/camera'
@@ -151,54 +152,56 @@ export function createModes(
     afterLayout(rig => rig.reframe(280))
   }
 
-  /** 肌肉 +：由深到浅一次添加一整组肌肉，提示具体添加了哪些肌肉。 */
+  /** 肌肉 +：由深到浅一次添加一整组肌肉（左右成对同步），提示具体添加了哪些肌肉。 */
   function addMuscle() {
     const group = nextMuscleGroup(state.hidden)
     if (!group) {
       toast(`全部 ${muscleSections.length} 组（${muscleCount} 件）肌肉已显示`)
       return
     }
-    const names = group.steps.filter(step => step.ids.some(id => state.hidden.has(id))).map(step => step.name)
+    const names = group.steps.filter(step => step.ids.some(id => state.hidden.has(id))).map(muscleStepLabel)
     const next = setMuscleGroup(state.hidden, muscleSections.indexOf(group), true)
     state.hidden = next
-    toast(`已添加「${group.name}」：${names.join('、')}（${muscleLevel(next)}/${muscleSections.length} 组）`)
+    toast(`已添加「${group.name}」：${names.join('、')}（${muscleLevel(next)}/${muscleSections.length} 组 · ${musclesShownCount(next)}/${muscleCount} 件）`)
   }
 
-  /** 肌肉 −：从最浅的一组开始整组收回，提示具体移除了哪些肌肉。 */
+  /** 肌肉 −：从最浅的一组开始整组收回（左右成对同步），提示具体移除了哪些肌肉。 */
   function removeMuscle() {
     const group = lastShownMuscleGroup(state.hidden)
     if (!group) {
       toast('已是骨骼底层，点 + 从深层肌开始叠加')
       return
     }
-    const names = group.steps.filter(step => step.ids.some(id => !state.hidden.has(id))).map(step => step.name)
+    const names = group.steps.filter(step => step.ids.some(id => !state.hidden.has(id))).map(muscleStepLabel)
     const next = setMuscleGroup(state.hidden, muscleSections.indexOf(group), false)
     state.hidden = next
-    toast(`已移除「${group.name}」：${names.join('、')}（${muscleLevel(next)}/${muscleSections.length} 组）`)
+    toast(`已移除「${group.name}」：${names.join('、')}（${muscleLevel(next)}/${muscleSections.length} 组 · ${musclesShownCount(next)}/${muscleCount} 件）`)
   }
 
-  /** 器官 +：按由深到浅的顺序一次添加一件器官（如左眼球）。 */
+  /** 器官 +：按由深到浅的顺序一次添加一组器官（对称结构左右一起添加）。 */
   function addOrgans() {
-    const part = nextOrgan(state.hidden)
-    if (!part) {
-      toast(`器官已全部显示（${organParts.length} 件）`)
+    const group = nextOrganGroup(state.hidden)
+    if (!group) {
+      toast(`全部 ${organSections.length} 组（${organCount} 件）器官已显示`)
       return
     }
-    const next = setOrgan(state.hidden, part.id, true)
+    const names = group.ids.filter(id => state.hidden.has(id)).map(id => partById.get(id)!.zh)
+    const next = setOrganGroup(state.hidden, organSections.indexOf(group), true)
     state.hidden = next
-    toast(`已添加「${part.zh}」（${organsShownCount(next)}/${organParts.length} 件）`)
+    toast(`已添加「${group.name}」：${names.join('、')}（${organLevel(next)}/${organSections.length} 组 · ${organsShownCount(next)}/${organCount} 件）`)
   }
 
-  /** 器官 −：按添加的逆序逐个移除器官。 */
+  /** 器官 −：按添加的逆序整组收回器官（对称结构左右一起收回）。 */
   function removeOrgans() {
-    const part = lastShownOrgan(state.hidden)
-    if (!part) {
+    const group = lastShownOrganGroup(state.hidden)
+    if (!group) {
       toast('器官目前未显示，点 + 添加')
       return
     }
-    const next = setOrgan(state.hidden, part.id, false)
+    const names = group.ids.filter(id => !state.hidden.has(id)).map(id => partById.get(id)!.zh)
+    const next = setOrganGroup(state.hidden, organSections.indexOf(group), false)
     state.hidden = next
-    toast(`已移除「${part.zh}」（${organsShownCount(next)}/${organParts.length} 件）`)
+    toast(`已移除「${group.name}」：${names.join('、')}（${organLevel(next)}/${organSections.length} 组 · ${organsShownCount(next)}/${organCount} 件）`)
   }
 
   return { dental, teeth, onlyGroup, allGroup, showAll, layer, choose, overview, addMuscle, removeMuscle, addOrgans, removeOrgans }

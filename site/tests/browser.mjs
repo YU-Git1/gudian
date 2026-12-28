@@ -307,41 +307,44 @@ async function run() {
     !find('#btnMuscleUp').disabled && !find('#btnOrgansUp').disabled &&
     find('#btnMuscleDown').disabled && find('#btnOrgansDown').disabled,
     '右侧工具栏 4 个工具 44px，肌肉/器官面板 44×118，组间 24、组内 8、按钮 36px，无内容可减时禁用')
-  // 肌肉按组添加与收回、器官逐件添加与收回；达到上限后加号禁用，提示条列出具体内容。
+  // 肌肉按组添加与收回、器官按组添加与收回（左右对称一起）；达到上限后加号禁用，提示条列出具体内容。
   const toastText = () => find('#toast').textContent.trim()
   const muscleShown = () => visible().filter(entry => entry.part.group === 'muscle').length
-  const organCount = () => Number(find('.organ-step').dataset.count)
+  const organLevel = () => Number(find('.organ-step').dataset.count)
+  const isVisible = id => visible().some(entry => entry.part.id === id)
   await click('#btnMuscleUp')
   await until(() => muscleShown() === 8, '添加第一组肌肉')
-  check(toastText() === '已添加「直肌」：上直肌、下直肌、内直肌、外直肌（1/12 组）' &&
-    find('.muscle-step').dataset.level === '1' && !find('#btnMuscleDown').disabled,
-    '点一次肌肉 + 添加整组直肌，并在提示条列出具体肌肉')
+  check(toastText() === '已添加「直肌」：上直肌（左右）、下直肌（左右）、内直肌（左右）、外直肌（左右）（1/12 组 · 8/70 件）' &&
+    find('.muscle-step').dataset.level === '1' && !find('#btnMuscleDown').disabled && isVisible('O01.L') && isVisible('O01.R'),
+    '点一次肌肉 + 添加整组直肌（左右成对），并在提示条列出具体肌肉')
   await click('#btnMuscleDown')
   await until(() => muscleShown() === 0, '收回第一组肌肉')
-  check(toastText() === '已移除「直肌」：上直肌、下直肌、内直肌、外直肌（0/12 组）' &&
+  check(toastText() === '已移除「直肌」：上直肌（左右）、下直肌（左右）、内直肌（左右）、外直肌（左右）（0/12 组 · 0/70 件）' &&
     find('#btnMuscleDown').disabled, '点一次肌肉 − 整组收回并提示具体移除内容')
   await click('#btnOrgansUp')
-  await until(() => visible().length === 55, '添加第一件器官')
-  check(toastText() === '已添加「左眼球」（1/28 件）' && organCount() === 1 && !find('#btnOrgansDown').disabled,
-    '点一次器官 + 只添加一件器官并在提示条显示左眼球')
+  await until(() => visible().length === 56, '添加第一组器官（左右眼球）')
+  check(toastText() === '已添加「眼球」：左眼球、右眼球（1/8 组 · 2/28 件）' && organLevel() === 1 &&
+    isVisible('E01') && isVisible('E02') && !find('#btnOrgansDown').disabled,
+    '点一次器官 + 同时添加左右眼球，提示条列出两只眼球')
   await click('#btnOrgansDown')
-  await until(() => visible().length === 54, '收回第一件器官')
-  check(toastText() === '已移除「左眼球」（0/28 件）' && organCount() === 0 && find('#btnOrgansDown').disabled,
-    '点一次器官 − 只收回一件器官并提示具体内容')
+  await until(() => visible().length === 54, '收回第一组器官')
+  check(toastText() === '已移除「眼球」：左眼球、右眼球（0/8 组 · 0/28 件）' && organLevel() === 0 &&
+    find('#btnOrgansDown').disabled, '点一次器官 − 同时收回左右眼球并提示具体内容')
   for (let index = 0; index < 12; index++) await click('#btnMuscleUp')
   await until(() => muscleShown() === 70 && find('#btnMuscleUp').disabled, '12 组肌肉全部添加')
-  check(!find('#btnMuscleDown').disabled && toastText().includes('12/12 组'),
+  check(!find('#btnMuscleDown').disabled && toastText().includes('12/12 组 · 70/70 件'),
     '12 组肌肉全部添加后加号禁用')
-  for (let index = 0; index < 28; index++) await click('#btnOrgansUp')
-  await until(() => organCount() === 28 && find('#btnOrgansUp').disabled, '28 件器官全部添加')
-  check(!find('#btnOrgansDown').disabled && toastText() === '已添加「下唇」（28/28 件）' && visible().length === 152,
-    '28 件器官逐件添加完成后加号禁用并提示最后一件')
-  for (let index = 0; index < 28; index++) await click('#btnOrgansDown')
-  await until(() => organCount() === 0, '逐件收回全部器官')
-  check(find('#btnOrgansDown').disabled && !find('#btnOrgansUp').disabled, '器官全部收回后减号禁用、加号恢复')
+  for (let index = 0; index < 8; index++) await click('#btnOrgansUp')
+  await until(() => organLevel() === 8 && find('#btnOrgansUp').disabled, '8 组器官全部添加')
+  check(!find('#btnOrgansDown').disabled && toastText() === '已添加「口唇」：上唇、下唇（8/8 组 · 28/28 件）' && visible().length === 152,
+    '8 组器官按组添加完成后加号禁用并提示最后一组')
+  for (let index = 0; index < 8; index++) await click('#btnOrgansDown')
+  await until(() => organLevel() === 0, '按组收回全部器官')
+  check(find('#btnOrgansDown').disabled && !find('#btnOrgansUp').disabled &&
+    visible().length === 124 && !isVisible('E01') && !isVisible('E02'), '器官全部收回后减号禁用、加号恢复，左右眼球一起收回')
   for (let index = 0; index < 12; index++) await click('#btnMuscleDown')
   await until(() => muscleShown() === 0 && visible().length === 54, '逐组收回全部肌肉')
-  check(find('#btnMuscleDown').disabled && !find('#btnMuscleUp').disabled && organCount() === 0,
+  check(find('#btnMuscleDown').disabled && !find('#btnMuscleUp').disabled && organLevel() === 0,
     '肌肉全部收回后恢复默认 54 件且加号恢复可用')
   // 空闲渲染调度：静止后停止申请帧回调，视角过渡、自动旋转等交互会唤醒并在结束后再次停止。
   check(await waitIdle(), '静止页面停止申请帧回调')
