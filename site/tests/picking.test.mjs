@@ -119,3 +119,87 @@ test('停止自动旋转或拖动后立即复位，镜头不再受之前的旋�
   assert.ok(invalidations > beforeOffset, '面板偏移变化唤醒渲染')
   rig.dispose()
 })
+
+function boxEntry(size, position, name, radius) {
+  const geo = new BoxGeometry(size, size, size)
+  geo.computeBoundingBox()
+  geo.computeBoundingSphere()
+  const mesh = new Mesh(geo)
+  mesh.name = name
+  mesh.position.set(...position)
+  mesh.updateMatrixWorld()
+  return {
+    geo, mesh, part: { id: name }, center: geo.boundingSphere.center.clone(),
+    radius: radius ?? geo.boundingSphere.radius,
+  }
+}
+
+test('受遮挡时快路径用包围球先排除，精确校准分帧完成且不会永久隐藏', t => {
+  const camera = new PerspectiveCamera(30, 1, 5, 4000)
+  camera.position.set(0, 0, 500)
+  camera.updateMatrixWorld()
+  const proto = Mesh.prototype.raycast
+  let calls = 0
+  let ownCalls = 0
+  let blockerCalls = 0
+  let ownerMesh = null
+  let blockerMesh = null
+  Mesh.prototype.raycast = function (...args) {
+    calls++
+    if (this === ownerMesh) ownCalls++
+    if (this === blockerMesh) blockerCalls++
+    return proto.apply(this, args)
+  }
+  t.after(() => { Mesh.prototype.raycast = proto })
+
+  const target = boxEntry(20, [0, 0, 0], 'P07')
+  const blocker = boxEntry(100, [0, 0, 200], 'front')
+  ownerMesh = target.mesh
+  blockerMesh = blocker.mesh
+  const anchor = createAnchor(camera)
+  assert.equal(anchor(target, [target, blocker], [target.mesh, blocker.mesh], false, false), null)
+  assert.equal(anchor.pending(), true, '快路径单帧候选受限')
+  assert.equal(calls, 0, '包围球明显遮挡时不做射线求交')
+  let guard = 0
+  while (anchor.pending() && guard++ < 1000) {
+    assert.equal(anchor(target, [target, blocker], [target.mesh, blocker.mesh], false, false), null)
+  }
+  assert.equal(anchor.pending(), false)
+  assert.equal(calls, 0)
+
+  // 停稳后的精确校准忽略低成本排除，按 16 个候选分帧求交；每帧最多 2 次候选射线。
+  assert.equal(anchor(target, [target, blocker], [target.mesh, blocker.mesh], false, true), null)
+  assert.equal(anchor.pending(), true)
+  assert.ok(calls <= 6, '首帧精确校准受候选与耗时预算限制')
+  guard = 0
+  while (anchor.pending() && guard++ < 1000) {
+    assert.equal(anchor(target, [target, blocker], [target.mesh, blocker.mesh], false, true), null)
+  }
+  assert.equal(anchor.pending(), false)
+  assert.ok(ownCalls >= 15 && ownCalls <= 16, '16 个候选各最多对目标分件求交一次')
+  assert.ok(blockerCalls > 0, '命中目标后只复核附近的遮挡网格')
+
+  // 包围球误判（真实网格不在视线内）时，交互中可暂时低成本排除，停稳后仍能准确找到可见表面。
+  const visibleTarget = boxEntry(20, [0, 0, 0], 'P01')
+  const offAxis = boxEntry(2, [60, 60, 200], 'balloon', 500)
+  ownerMesh = visibleTarget.mesh
+  blockerMesh = null
+  const finder = createAnchor(camera)
+  calls = 0
+  assert.equal(finder(visibleTarget, [visibleTarget, offAxis], [visibleTarget.mesh, offAxis.mesh], false, false), null)
+  assert.equal(finder.pending(), true)
+  guard = 0
+  while (finder.pending() && guard++ < 1000) {
+    assert.equal(finder(visibleTarget, [visibleTarget, offAxis], [visibleTarget.mesh, offAxis.mesh], false, false), null)
+  }
+  assert.equal(finder.pending(), false)
+  assert.equal(calls, 0)
+  const exact = finder(visibleTarget, [visibleTarget, offAxis], [visibleTarget.mesh, offAxis.mesh], false, true)
+  assert.ok(exact, '停稳后精确校准恢复可见锚点')
+  assert.deepEqual(exact.toArray(), [0, 0, 10])
+  assert.equal(finder.pending(), false)
+  const cachedCalls = calls
+  const cached = finder(visibleTarget, [visibleTarget, offAxis], [visibleTarget.mesh, offAxis.mesh], false, true)
+  assert.deepEqual(cached.toArray(), [0, 0, 10])
+  assert.equal(calls, cachedCalls, '已校准的同一机位锚点直接复用')
+})

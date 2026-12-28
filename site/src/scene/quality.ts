@@ -3,6 +3,8 @@ import type { WebGLRenderer } from 'three'
 export interface ResolutionCallbacks {
   /** 恢复档位或停帧后请求一次完整刷新（补齐阴影与接触深度）。 */
   requestSettle: () => void
+  /** 还有由持续交互驱动的下一帧在排队时，长帧不能当成操作已经停止。 */
+  hasPendingFrame?: () => boolean
 }
 
 export interface QualitySnapshot {
@@ -28,22 +30,30 @@ const RESTORE_STEP = 55
 const MAX_RISE = 0.18
 // 每次改分辨率都会重建画布缓冲（一次约 50–70ms 的停顿），所以宁可一次降到位，也不要逐步试探。
 const SETTLE_COOLDOWN = 180
+// 与调光 160ms 的有效窗口一致：连续输入会不断重置计时，停手且没有后续交互帧时才收尾。
+const IDLE_DELAY = 160
+const IDLE_RECHECK = 60
+const FRAME_HISTORY = 16
+const CONTEXT_HISTORY = 128
 
 /**
  * 交互期间根据实际帧间隔调整内部渲染分辨率：
- * 连续 5 帧平均帧间隔超过阈值才降档，按帧耗时比例一次降到目标档位并进入冷却，
+ * 连续 8 帧平均帧间隔超过阈值才降档，按帧耗时比例一次降到目标档位并进入冷却，
  * 避免反复重建缓冲造成卡顿；停止操作后 150–250ms 内分步恢复高清。
+ * 每个场景组合记住上一次验证过的档位；切换组合时保存，再次进入直接沿用。
  */
 export function createQuality(renderer: WebGLRenderer, callbacks: ResolutionCallbacks) {
-  let base = Math.min(window.devicePixelRatio || 1, 2)
+  let base = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2)
   let scale = 1
-  // 每个场景组合（模式/图层/拆牙/透明）单独记住上次交互稳定下来的档位，下一次交互直接从这里起步。
   let contextKey = ''
   let preferred = 1
+  const learned = new Map<string, number>()
   let minScale = 1
   let lastFrameAt = 0
+  let lastActiveAt = 0
   let lastFrameActive = false
   let intervals: number[] = []
+  let frameSamples: number[] = []
   let skipNext = false
   let fresh = false
   let interacting = false
@@ -54,6 +64,7 @@ export function createQuality(renderer: WebGLRenderer, callbacks: ResolutionCall
   let probeScale = 0
   let probeMean = 0
   let restoreTimer: ReturnType<typeof setTimeout> | undefined
+  let idleTimer: ReturnType<typeof setTimeout> | undefined
 
   function applyScale(next: number, now = 0) {
     const clamped = Math.round(Math.min(1, Math.max(MIN_SCALE, next)) * 1000) / 1000
@@ -76,10 +87,16 @@ export function createQuality(renderer: WebGLRenderer, callbacks: ResolutionCall
     restoring = false
   }
 
+  function cancelIdle() {
+    if (idleTimer !== undefined) {
+      clearTimeout(idleTimer)
+      idleTimer = undefined
+    }
+  }
+
   function stepRestore() {
     restoreTimer = undefined
-    // 定时器没有被新的交互帧取消，说明操作已经停止。
-    interacting = false
+    if (interacting) return
     if (scale >= 1) {
       restoring = false
       return
@@ -92,11 +109,34 @@ export function createQuality(renderer: WebGLRenderer, callbacks: ResolutionCall
     else restoring = false
   }
 
-  function scheduleRestore() {
-    if (restoreTimer !== undefined) clearTimeout(restoreTimer)
-    if (scale >= 1) return
-    preferred = scale
+  function startRestore() {
+    if (restoreTimer !== undefined || scale >= 1) return
     restoreTimer = setTimeout(stepRestore, RESTORE_DELAY)
+  }
+
+  /** 交互结束：退出 interacting 并在需要时启动恢复计时；不会改动已经学习到的 preferred。 */
+  function finishInteraction() {
+    cancelIdle()
+    interacting = false
+    lastFrameActive = false
+    if (scale < 1) startRestore()
+    else restoring = false
+  }
+
+  function checkIdle() {
+    idleTimer = undefined
+    if (!interacting) return
+    // 相机仍在推进时下一帧已排队，长帧只是被 GPU 拖慢，不能误判为停手并开始恢复高清。
+    if (callbacks.hasPendingFrame?.()) {
+      idleTimer = setTimeout(checkIdle, IDLE_RECHECK)
+      return
+    }
+    finishInteraction()
+  }
+
+  function armIdle() {
+    cancelIdle()
+    idleTimer = setTimeout(checkIdle, IDLE_DELAY)
   }
 
   function setBase(next: number) {
@@ -104,18 +144,39 @@ export function createQuality(renderer: WebGLRenderer, callbacks: ResolutionCall
     renderer.setPixelRatio(base * scale)
   }
 
-  /** 切换模式、图层、拆牙或透明观察时调用；每个组合独立学习可用档位。 */
+  /** 切换模式、图层、拆牙或透明观察时调用；每个组合独立保存并恢复学习到的档位。 */
   function setContext(key: string) {
     if (key === contextKey) return
+    if (contextKey) {
+      learned.delete(contextKey)
+      learned.set(contextKey, preferred)
+      if (learned.size > CONTEXT_HISTORY) {
+        const oldest = learned.keys().next().value
+        if (oldest !== undefined) learned.delete(oldest)
+      }
+    }
     contextKey = key
-    preferred = 1
+    preferred = learned.get(key) ?? 1
+    if (interacting) {
+      // 场景开销已经变化，下一次交互帧直接使用新组合记住的档位，不沿用旧组合的测量。
+      fresh = true
+      skipNext = false
+      intervals = []
+      probeScale = 0
+      probeMean = 0
+    }
   }
 
   /** 每帧渲染前调用。active 表示这一帧由持续的旋转、缩放、调光或张闭口驱动。 */
   function begin(now: number, active: boolean) {
     const dt = lastFrameAt ? now - lastFrameAt : 0
     lastFrameAt = now
+    if (dt > 0 && dt < 1000) {
+      frameSamples.push(dt)
+      if (frameSamples.length > FRAME_HISTORY) frameSamples.shift()
+    }
     if (active) {
+      cancelIdle()
       cancelRestore()
       if (!interacting) {
         interacting = true
@@ -124,7 +185,10 @@ export function createQuality(renderer: WebGLRenderer, callbacks: ResolutionCall
         intervals = []
         probeScale = 0
         probeMean = 0
+        lastActiveAt = now
       } else {
+        const activeDt = lastFrameActive && lastActiveAt ? now - lastActiveAt : 0
+        lastActiveAt = now
         if (fresh) {
           // 第二个连续交互帧才切到上次验证过的档位；单次点按调光仍保持高清。
           fresh = false
@@ -133,8 +197,8 @@ export function createQuality(renderer: WebGLRenderer, callbacks: ResolutionCall
         }
         if (skipNext) {
           skipNext = false
-        } else if (lastFrameActive && dt > 0 && dt < 90 && now > cooldownUntil) {
-          intervals.push(dt)
+        } else if (lastFrameActive && activeDt > 0 && activeDt < 90 && now > cooldownUntil) {
+          intervals.push(activeDt)
           if (intervals.length > WINDOW) intervals.shift()
           if (intervals.length === WINDOW) {
             const mean = intervals.reduce((sum, value) => sum + value, 0) / WINDOW
@@ -157,36 +221,65 @@ export function createQuality(renderer: WebGLRenderer, callbacks: ResolutionCall
                 probeScale = from
                 probeMean = mean
                 preferred = scale
+                learned.set(contextKey, preferred)
               }
             }
           }
         }
       }
-    } else if (interacting) {
-      interacting = false
+      lastFrameActive = true
+    } else {
+      finishInteraction()
     }
-    lastFrameActive = active
     return interacting
   }
 
-  /** 每帧渲染完成后调用。停止交互后从这一帧起计时恢复高清。 */
-  function end(active: boolean) {
+  /** 每帧渲染完成后调用。持续交互帧只刷新收尾计时，不覆盖 preferred；停手后由 idle() 或计时器收尾。 */
+  function end(_now: number, active: boolean) {
     if (!active) return
-    preferred = scale
-    if (scale < 1) scheduleRestore()
-    else cancelRestore()
+    armIdle()
+  }
+
+  /** 渲染循环发现无需绘制（相机已停稳）时调用，立即结束交互并安排恢复。 */
+  function idle() {
+    finishInteraction()
+  }
+
+  function onContextLost() {
+    cancelIdle()
+    cancelRestore()
+    interacting = false
+    restoring = false
+    lastFrameActive = false
+    lastFrameAt = 0
+    intervals = []
+    skipNext = false
+    fresh = false
   }
 
   function onContextRestored() {
+    cancelIdle()
     cancelRestore()
+    interacting = false
+    restoring = false
+    lastFrameActive = false
+    lastFrameAt = 0
+    intervals = []
+    skipNext = false
+    fresh = false
     renderer.setPixelRatio(base * scale)
   }
 
   function dispose() {
+    cancelIdle()
     cancelRestore()
+    learned.clear()
   }
 
   function current(): QualitySnapshot {
+    const average = frameSamples.length
+      ? frameSamples.reduce((sum, value) => sum + value, 0) / frameSamples.length
+      : 0
     return {
       scale: Number(scale.toFixed(3)),
       minScale: Number(minScale.toFixed(3)),
@@ -194,7 +287,7 @@ export function createQuality(renderer: WebGLRenderer, callbacks: ResolutionCall
       pixelRatio: renderer.getPixelRatio(),
       interacting,
       restoring,
-      avgFrameMs: 16.7,
+      avgFrameMs: Number(average.toFixed(2)),
       changes,
     }
   }
@@ -203,5 +296,8 @@ export function createQuality(renderer: WebGLRenderer, callbacks: ResolutionCall
     minScale = scale
   }
 
-  return { begin, end, setBase, setContext, current, resetMin, onContextRestored, dispose, isInteracting: () => interacting }
+  return {
+    begin, end, idle, setBase, setContext, current, resetMin,
+    onContextLost, onContextRestored, dispose, isInteracting: () => interacting,
+  }
 }

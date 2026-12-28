@@ -66,12 +66,14 @@ export function createViewer(
     sync() { jaw.sync(); invalidate() },
   }
   // 动态分辨率：交互时按实时帧率降低内部渲染分辨率，停止后分级恢复高清。
+  let interactionContinues = false
   const quality = createQuality(renderer, {
     requestSettle() {
       lights.invalidateShadows()
       contact.invalidate()
       invalidate()
     },
+    hasPendingFrame: () => interactionContinues && frame !== 0,
   })
   const labels = createLabels(stage.querySelector('#labels')!, state, model.entries, rig, viewport)
   let visibleMeshes: Mesh[] = []
@@ -153,6 +155,7 @@ export function createViewer(
   function releaseTargets() {
     // 上下文丢失/恢复时停止后台着色器预热，避免已释放的程序对象被 compileAsync 继续引用。
     warmup.stop()
+    quality.onContextLost()
     if (!scene.environment) return
     scene.environment = null
     environment.dispose()
@@ -179,6 +182,7 @@ export function createViewer(
   // OrbitControls 的阻尼由相机帧状态逐帧推进，停止后不再申请下一帧；只有取景或模型变化时才重绘高面数网格。
   const projection = new Matrix4()
   let previousAngle = NaN, refreshAnchorAt = Infinity, anchorTimer: ReturnType<typeof setTimeout> | undefined
+  let labelPending = false
   rig.controls.addEventListener('change', invalidate)
   function armAnchorRefresh(delay: number) {
     clearTimeout(anchorTimer)
@@ -196,33 +200,52 @@ export function createViewer(
     if (angleChanged) invalidateGeometry()
     const draw = dirty || cameraFrame.arrived || angleChanged || !projection.equals(rig.camera.projectionMatrix)
     const active = draw && (cameraFrame.active || angleChanged || state.jawPlaying || now - lastLightTouch < 160)
+    interactionContinues = cameraFrame.active || angleChanged || state.jawPlaying
     if (draw) {
       const interacting = quality.begin(now, active)
       lights.orient(state.light, interacting)
       contact.render(rig.camera)
-      labels(cameraFrame.arrived && !!state.focusId)
+      // 交互中允许标注搜索使用低成本排除与分帧预算；停稳后（非交互帧或无绘制帧）再做精确校准。
+      const settled = !active && !state.jawPlaying
+      const busy = labels(cameraFrame.arrived && !!state.focusId, settled)
+      labelPending = busy
       previousAngle = state.jawAngle
       projection.copy(rig.camera.projectionMatrix)
       dirty = false
       // 静止后再校准一次有节流的表面锚点和面板位置；无标签需求时不再额外唤醒一帧。
       if (state.focusId || state.selected || state.hover || state.labelsAll) {
-        refreshAnchorAt = now + 340
-        armAnchorRefresh(340)
+        if (busy) {
+          refreshAnchorAt = Infinity
+          clearTimeout(anchorTimer)
+          anchorTimer = undefined
+        } else {
+          refreshAnchorAt = now + 340
+          armAnchorRefresh(340)
+        }
       } else {
         refreshAnchorAt = Infinity
         clearTimeout(anchorTimer)
         anchorTimer = undefined
       }
-      quality.end(active)
-    } else if (now >= refreshAnchorAt) {
-      labels()
-      refreshAnchorAt = Infinity
-      clearTimeout(anchorTimer)
-      anchorTimer = undefined
-    } else if (refreshAnchorAt !== Infinity && !anchorTimer) {
-      armAnchorRefresh(refreshAnchorAt - now)
+      quality.end(now, active)
+    } else {
+      // 相机已经停稳但这一帧无需绘制：立刻退出交互状态并让预热/恢复继续。
+      quality.idle()
+      if (labelPending || now >= refreshAnchorAt) {
+        const busy = labels(false, true)
+        labelPending = busy
+        if (busy) {
+          refreshAnchorAt = now
+        } else {
+          refreshAnchorAt = Infinity
+          clearTimeout(anchorTimer)
+          anchorTimer = undefined
+        }
+      } else if (refreshAnchorAt !== Infinity && !anchorTimer) {
+        armAnchorRefresh(refreshAnchorAt - now)
+      }
     }
-    if (dirty || cameraFrame.active || angleChanged || state.jawPlaying) schedule()
+    if (dirty || cameraFrame.active || angleChanged || state.jawPlaying || labelPending) schedule()
   }
 
   function capture(format: ImageFormat) {

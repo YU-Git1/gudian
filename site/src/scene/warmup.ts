@@ -33,8 +33,6 @@ function interleave(jobs: Job[]) {
   return ordered
 }
 
-const nextIdle = () => new Promise<void>(resolve => setTimeout(resolve, 0))
-
 /**
  * 启动后在空闲时把三种光影模式用到的着色器程序分批编译。
  * 专业模式与全模型第一次出现时不再同步编译，避免单帧停顿。
@@ -45,11 +43,22 @@ export function createWarmup(
 ) {
   const status = { done: false, started: false, stopped: false, batches: 0, totalBatches: 0, materials: 0, failed: false }
   const paused = () => shouldPause()
+  let sleeper: { timer: ReturnType<typeof setTimeout>; resolve: () => void } | null = null
+
+  function later(ms: number) {
+    return new Promise<void>(resolve => {
+      const timer = setTimeout(() => {
+        if (sleeper?.resolve === resolve) sleeper = null
+        resolve()
+      }, ms)
+      sleeper = { timer, resolve }
+    })
+  }
 
   async function waitFrameGap() {
     // 用户正在拖动或切换时让出预热，保持交互帧优先。
-    while (paused() && !status.stopped) await new Promise<void>(resolve => setTimeout(resolve, 120))
-    if (!status.stopped) await nextIdle()
+    while (paused() && !status.stopped) await later(120)
+    if (!status.stopped) await later(0)
   }
 
   function jobsFor(config: Config): Job[] {
@@ -142,6 +151,13 @@ export function createWarmup(
 
   function stop() {
     status.stopped = true
+    // 立即唤醒暂停等待并清理计时器，页面销毁或 WebGL 丢失后不再保留待执行任务。
+    if (sleeper) {
+      const pending = sleeper
+      sleeper = null
+      clearTimeout(pending.timer)
+      pending.resolve()
+    }
   }
 
   return { start, stop, done, status }

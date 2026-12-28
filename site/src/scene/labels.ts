@@ -70,7 +70,7 @@ export function createLabels(root: HTMLElement, state: AtlasState, entries: Entr
     shown.delete(tag)
   }
 
-  function update(refocus = false) {
+  function update(refocus = false, settled = false) {
     const { w, h, drawer, safe } = viewport.layout()
     const { position } = camera, { target } = controls
     // 拆开牙列时始终保留短编号；选中或悬停的牙齿改用蓝色专属名称标签。
@@ -82,6 +82,7 @@ export function createLabels(root: HTMLElement, state: AtlasState, entries: Entr
     const occupied: Rect[] = []
     const next = new Set<HTMLElement>()
     let showLine = false
+    let busy = false
     const priority = (entry: Entry) => entry.part.id === selected ? 0 : entry.part.id === hover ? 1 : 2
     // 悬停时鼠标旁的提示框已显示名称与英文名，模型上的固定标签不再重复出现，减少遮挡。
     const candidates = drawer ? [] : visible.filter(entry =>
@@ -99,7 +100,8 @@ export function createLabels(root: HTMLElement, state: AtlasState, entries: Entr
       const center = worldCenter(entry)
       let point: Pixel
       if (active) {
-        const local = anchor(entry, visible, visibleMeshes, refocus)
+        const local = anchor(entry, visible, visibleMeshes, refocus, settled)
+        if (anchor.pending()) busy = true
         if (!local) continue
         const p = pixel(local.clone().applyMatrix4(entry.mesh.matrixWorld))
         if (Math.abs(p.z) > 1 || p.x < -30 || p.x > w + 30 || p.y < -30 || p.y > h + 30) continue
@@ -137,6 +139,7 @@ export function createLabels(root: HTMLElement, state: AtlasState, entries: Entr
     for (const tag of shown) if (!next.has(tag)) hide(tag)
     for (const tag of next) shown.add(tag)
     line.style.display = dot.style.display = showLine ? '' : 'none'
+    return busy
   }
   return update
 }
