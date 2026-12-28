@@ -83,7 +83,9 @@ export function createLabels(root: HTMLElement, state: AtlasState, entries: Entr
     const next = new Set<HTMLElement>()
     let showLine = false
     const priority = (entry: Entry) => entry.part.id === selected ? 0 : entry.part.id === hover ? 1 : 2
-    const candidates = drawer ? [] : visible.filter(entry => all || priority(entry) < 2)
+    // 悬停时鼠标旁的提示框已显示名称与英文名，模型上的固定标签不再重复出现，减少遮挡。
+    const candidates = drawer ? [] : visible.filter(entry =>
+      (all || entry.part.id === selected) && !(entry.part.id === hover && entry.part.id !== selected))
     candidates.sort((a, b) => priority(a) - priority(b))
     const pixel = (world: Vector3) => {
       const p = world.project(camera)
@@ -118,7 +120,7 @@ export function createLabels(root: HTMLElement, state: AtlasState, entries: Entr
         center.y += fdi ? (fdi < 30 ? 1 : -1) * (index ? 17.4 : entry.radius * 1.15) : entry.radius * 0.5
         const p = pixel(center)
         if (Math.abs(p.z) > 1 || p.x < -40 || p.x > w + 40 || p.y < -20 || p.y > h + 20) continue
-        const half = measure(tag, entry, false, id === hover && Boolean(fdi), index)
+        const half = measure(tag, entry, false, false, index)
         const rect = { x: p.x, y: p.y, hw: half.w, hh: half.h }
         if (!fits(rect, safe) || occupied.some(other => overlaps(rect, other)) ||
           ((state.labelsAll || index) && id !== hover && occluded(entry, visible, position))) {

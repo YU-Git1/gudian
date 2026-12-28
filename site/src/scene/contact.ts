@@ -40,9 +40,9 @@ float tissueOcclusion() {
     #endif
   }
   #ifdef ATLAS_PRO
-    return min(0.82, occlusion * (2.86 / float(samples)));
+    return min(0.66, occlusion * (2.52 / float(samples)));
   #else
-    return min(0.72, occlusion * (1.95 / 16.0));
+    return min(0.58, occlusion * (1.72 / 16.0));
   #endif
 }
 `
@@ -75,10 +75,10 @@ export function createContact(renderer: WebGLRenderer, scene: Scene, entries: En
           reflectedLight.indirectDiffuse *= 1.0 - contactShade;
           reflectedLight.indirectSpecular *= 1.0 - contactShade;
           #ifdef ATLAS_PRO
-            reflectedLight.directDiffuse *= 1.0 - 0.84 * contactShade;
-            reflectedLight.directSpecular *= 1.0 - 0.7 * contactShade;
+            reflectedLight.directDiffuse *= 1.0 - 0.58 * contactShade;
+            reflectedLight.directSpecular *= 1.0 - 0.45 * contactShade;
           #else
-            reflectedLight.directDiffuse *= 1.0 - 0.68 * contactShade;
+            reflectedLight.directDiffuse *= 1.0 - 0.48 * contactShade;
           #endif`)
     }
   }

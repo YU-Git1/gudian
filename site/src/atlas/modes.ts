@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 import { defaultHidden, partById, parts, viewLayers } from '../model/parts.ts'
+import { anyOrgansShown, muscleLevel, muscleSteps, organParts, organsShown, setMuscleStep, setOrgans } from '../model/tissue.ts'
 import { dentalMode, hideExcept, isAllGroup, isOnlyGroup, type DentalMode, type SoloGroup } from '../model/visibility.ts'
 import type { CameraSnapshot } from '../scene/camera'
 import type { AtlasState } from './state'
@@ -147,5 +148,49 @@ export function createModes(
     afterLayout(rig => rig.reframe(280))
   }
 
-  return { dental, teeth, onlyGroup, allGroup, showAll, layer, choose, overview }
+  /** 肌肉 +：从深层到浅层补上一层肌肉，保留骨骼、牙齿与其他已显示分件。 */
+  function addMuscle() {
+    const level = muscleLevel(state.hidden)
+    if (level >= muscleSteps.length) {
+      toast(`全部 ${muscleSteps.length} 层肌肉已显示`)
+      return
+    }
+    const step = muscleSteps[level]
+    state.hidden = setMuscleStep(state.hidden, level, true)
+    toast(`肌肉 ${level + 1}/${muscleSteps.length} · ${step.name}（${step.note}）`)
+  }
+
+  /** 肌肉 −：由浅入深收回最上面一层肌肉。 */
+  function removeMuscle() {
+    const level = muscleLevel(state.hidden)
+    if (!level) {
+      toast('已是骨骼底层，点 + 从深层肌开始叠加')
+      return
+    }
+    const step = muscleSteps[level - 1]
+    state.hidden = setMuscleStep(state.hidden, level - 1, false)
+    toast(`肌肉 ${level - 1}/${muscleSteps.length} · 已隐藏${step.name}`)
+  }
+
+  /** 器官 +：显示眼球、鼻软骨、牙龈、外耳等五官软组织。 */
+  function addOrgans() {
+    if (organsShown(state.hidden)) {
+      toast(`器官已全部显示（${organParts.length} 件）`)
+      return
+    }
+    state.hidden = setOrgans(state.hidden, true)
+    toast(`已显示器官（眼球、鼻软骨、牙龈等 ${organParts.length} 件）`)
+  }
+
+  /** 器官 −：隐藏全部五官软组织。 */
+  function removeOrgans() {
+    if (!anyOrgansShown(state.hidden)) {
+      toast('器官目前未显示，点 + 显示')
+      return
+    }
+    state.hidden = setOrgans(state.hidden, false)
+    toast(`已隐藏器官（${organParts.length} 件）`)
+  }
+
+  return { dental, teeth, onlyGroup, allGroup, showAll, layer, choose, overview, addMuscle, removeMuscle, addOrgans, removeOrgans }
 }

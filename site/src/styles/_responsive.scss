@@ -33,7 +33,7 @@
    手机横屏：顶栏不变，信息条横向展开成一行
    ============================================================ */
 @media (max-width: bp.$mobile) and (max-height: bp.$landscape-height) {
-  .stage-top { top: calc(6px + env(safe-area-inset-top)); }
+  .stage-top { top: calc(12px + env(safe-area-inset-top)); }
 
   .hint { display: none; }
   .inspector { max-height: 84dvh; }
@@ -46,7 +46,7 @@
   .toast { top: calc(56px + env(safe-area-inset-top)); }
 
   .light-panel {
-    left: auto; right: calc(10px + var(--tool) + 10px); top: calc(52px + env(safe-area-inset-top)); bottom: calc(10px + env(safe-area-inset-bottom));
+    left: auto; right: calc(10px + var(--tool-lg) + 10px); top: calc(52px + env(safe-area-inset-top)); bottom: calc(10px + env(safe-area-inset-bottom));
     width: min(304px, 46vw); padding: 12px 14px; overflow-y: auto; transform: translateX(calc(100% + 24px));
   }
   .light-panel.open { transform: none; }

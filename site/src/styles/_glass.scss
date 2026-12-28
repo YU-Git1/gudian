@@ -21,7 +21,7 @@
 }
 /* 悬浮层与面板：毛玻璃底 */
 .sidebar, .inspector, .light-panel, .modal-card, .views, .peek-menu,
-.lead, .tool-btn, #viewToggle, .jaw-dock, .toast,
+.lead, .tool-btn, .tissue-step, #viewToggle, .jaw-dock, .toast,
 #preferences, #shareDialog {
   -webkit-backdrop-filter: var(--ui-blur); backdrop-filter: var(--ui-blur);
 }
@@ -31,7 +31,7 @@
 /* 顶栏按钮：默认毛玻璃，悬停提亮 */
 .tool-btn:not([aria-pressed="true"]):hover, #viewToggle:hover { background: var(--ui-glass-hover); }
 /* 顶栏按钮：统一底色 #141414 60% 不透明度 + 10% 白，模糊保持 4px */
-.lead, .tool-btn, #viewToggle { background: linear-gradient(var(--ui-hi), var(--ui-hi)), rgba(20, 20, 20, .6); }
+.lead, .tool-btn, .tissue-step, #viewToggle { background: linear-gradient(var(--ui-hi), var(--ui-hi)), rgba(20, 20, 20, .6); }
 .tool-btn:not([aria-pressed="true"]):hover, #viewToggle:hover { background: linear-gradient(var(--ui-hi-2), var(--ui-hi-2)), rgba(20, 20, 20, .6); }
 .view-picker .views button:hover { background: rgba(255, 255, 255, .12); }
 .view-picker .views button.active { background: rgba(255, 255, 255, .2); }

@@ -26,7 +26,11 @@
   display: flex; gap: var(--gap); align-items: center; pointer-events: none;
 }
 .stage-top > * { pointer-events: auto; }
-.stage-tools { position: absolute; top: 0; right: 0; z-index: 2; display: flex; flex-direction: column; gap: var(--gap); }
+.stage-tools {
+  position: absolute; top: 0; right: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: 24px;
+}
+.tool-stack, .tissue-tools { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .lead { display: flex; flex: none; align-items: center; height: var(--tool); border-radius: 99px; }
 .lead-brand {
   display: flex; align-items: center; gap: 5px; padding: 0 7px 0 12px; height: 100%;
@@ -39,11 +43,33 @@
   width: var(--tool); height: var(--tool); border-radius: 99px; background: var(--panel);
   color: #fff; transition: background-color .16s, box-shadow .16s, transform .16s;
 }
-/* 视觉直径 40px，透明命中区外扩到 44px，方便触屏点按 */
-.tool-btn::before { content: ""; position: absolute; inset: -2px; border-radius: 99px; }
+/* 右侧工具按钮 44px，距页面上下左右边缘 12px，相邻间距 8px */
+.tool-btn { width: var(--tool-lg); height: var(--tool-lg); }
 #menuBtn, .tool-btn, #viewToggle { display: inline-flex; }
-.menu-btn [data-ico], .tool-btn [data-ico] { width: 16px; height: 16px; }
+.menu-btn [data-ico] { width: 16px; height: 16px; }
+.tool-btn [data-ico] { width: 24px; height: 24px; }
 .tool-btn svg, .menu-btn svg { stroke-width: 1.7; }
+
+/* 第二组：肌肉逐层叠加与器官显隐（+ / 名称 / −） */
+.tissue-step {
+  display: flex; flex-direction: column; align-items: center; flex: none;
+  width: var(--tool-lg); height: 118px; padding: 4px 0; gap: 8px;
+  border-radius: 22px; background: var(--panel); color: #fff;
+  transition: background-color .16s;
+}
+.step-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 36px; height: 36px; border-radius: 50%; color: #fff; background: transparent;
+  transition: background-color .16s, transform .16s;
+}
+.step-btn [data-ico] { width: 24px; height: 24px; }
+.step-btn:not(:disabled):hover { background: rgba(255, 255, 255, .12); }
+.step-btn:not(:disabled):active { transform: scale(.94); }
+.step-btn:disabled { color: rgba(255, 255, 255, .4); cursor: default; }
+.step-label {
+  height: 22px; line-height: 22px; font-size: 13px; font-weight: 500;
+  letter-spacing: .02em; color: #fff; white-space: nowrap; user-select: none;
+}
 .tool-btn:hover, #viewToggle:hover { background: #414141; }
 .lead .menu-btn { background: transparent; }
 .menu-btn::before {
@@ -99,7 +125,6 @@
 }
 @media (max-width: 413px) {
   :root { --gap: 5px; }
-  .stage-top { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); }
   .lead-brand { padding: 0 3px 0 8px; gap: 4px; font-size: 14px; }
   .lead-brand svg { width: 22px; height: 22px; }
 }
@@ -149,3 +174,8 @@
   transition: opacity .25s, transform .25s var(--ease);
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* 手机横屏低高度：竖排工具超过屏幕时等比缩小，右上角仍保持 12px 边距 */
+@media (max-width: 1023px) and (max-height: 520px) {
+  .stage-tools { transform: scale(.8); transform-origin: top right; }
+}

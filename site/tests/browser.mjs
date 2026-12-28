@@ -90,6 +90,39 @@ async function load(path, expectFailure = false) {
   return models
 }
 
+function watermarkMetrics() {
+  const image = find('#shareImage')
+  const canvas = win.document.createElement('canvas')
+  canvas.width = image.naturalWidth
+  canvas.height = image.naturalHeight
+  const context = canvas.getContext('2d')
+  context.drawImage(image, 0, 0)
+  const { data } = context.getImageData(0, 0, 260, 150)
+  let minX = Infinity, minY = Infinity, maxX = -1, maxY = -1
+  let textMinX = Infinity, textMinY = Infinity, textMaxX = -1, textMaxY = -1, textWhite = 0
+  for (let y = 0; y < 150; y++) {
+    for (let x = 0; x < 260; x++) {
+      const i = (y * 260 + x) * 4
+      const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3]
+      if (a < 180) continue
+      if (x < 118 && r >= 230 && g >= 45 && g <= 100 && b >= 100 && b <= 165) {
+        if (x < minX) minX = x
+        if (x > maxX) maxX = x
+        if (y < minY) minY = y
+        if (y > maxY) maxY = y
+      }
+      if (x >= 118 && y < 120 && r > 235 && g > 235 && b > 235) {
+        textWhite++
+        if (x < textMinX) textMinX = x
+        if (x > textMaxX) textMaxX = x
+        if (y < textMinY) textMinY = y
+        if (y > textMaxY) textMaxY = y
+      }
+    }
+  }
+  return { minX, minY, maxX, maxY, textMinX, textMinY, textMaxX, textMaxY, textWhite }
+}
+
 async function click(selector) {
   const button = find(selector)
   if (!button || !button.getClientRects().length || button.closest('[inert]') || button.disabled) {
@@ -261,10 +294,23 @@ async function run() {
   check(['#openVersion', '.app-version', '.help-foot', '.cl-ver'].every(id => find(id).textContent.includes(version)),
     '页面元信息、目录、设置、帮助和更新日志版本一致')
   check(find('#sidebar').offsetWidth === 344 && !find('.section-fold[aria-expanded="true"]'), '桌面目录布局与初始折叠状态')
+  const toolStack = find('.tool-stack').getBoundingClientRect()
+  const tissueTools = find('.tissue-tools').getBoundingClientRect()
+  const muscleStep = find('.muscle-step').getBoundingClientRect()
+  const organStep = find('.organ-step').getBoundingClientRect()
+  const stepButtons = ['#btnMuscleUp', '#btnMuscleDown', '#btnOrgansUp', '#btnOrgansDown']
+    .map(selector => find(selector).getBoundingClientRect())
+  check(!find('#btnResetView') && toolStack.height === 200 && tissueTools.top - toolStack.bottom === 24 &&
+    organStep.top - muscleStep.bottom === 8 &&
+    [muscleStep, organStep].every(box => box.width === 44 && box.height === 118) &&
+    stepButtons.every(box => box.width === 36 && box.height === 36) &&
+    find('#btnMuscleDown').disabled && find('#btnOrgansDown').disabled,
+    '右侧工具栏 4 个工具 44px，肌肉/器官面板 44×118，组间 24、组内 8、按钮 36px，无内容可减时禁用')
   // 空闲渲染调度：静止后停止申请帧回调，视角过渡、自动旋转等交互会唤醒并在结束后再次停止。
   check(await waitIdle(), '静止页面停止申请帧回调')
   const beforePreset = frames.requested
-  await click('#btnResetView')
+  await click('#viewToggle')
+  await click('[data-view="front"]')
   await until(() => frames.requested > beforePreset, '预设视角恢复帧调度')
   check(true, '预设视角恢复帧调度')
   await delay(1500)
@@ -280,7 +326,8 @@ async function run() {
   find('#gl').dispatchEvent(new win.Event('webglcontextrestored'))
   check(frames.requested > beforeRestore, 'WebGL 上下文恢复后重新调度重绘')
   check(await waitIdle(), '上下文恢复重绘结束后停止帧调度')
-  await click('#btnResetView')
+  await click('#viewToggle')
+  await click('[data-view="third"]')
   await until(() => atlas().state.view === 'third', '恢复初始视角')
   await delay(1100)
   await click('#btnLight')
@@ -402,6 +449,15 @@ async function run() {
   await until(() => find('#shareDialog')?.open && !find('#shareImage')?.hidden, '截图分享预览')
   check(find('#shareImage').getAttribute('src')?.startsWith('blob:') &&
     find('#shareImage').naturalWidth === 1200 && !find('#shareSave').disabled, '截图分享使用当前纹理生成预览')
+  const mark = watermarkMetrics()
+  const markScale = 1200 / 420
+  const markLeft = 8 * markScale, markIcon = 32 * markScale
+  check(Math.abs(mark.minX - markLeft) <= 3 && Math.abs(mark.minY - markLeft) <= 3 &&
+    Math.abs(mark.maxX - (markLeft + markIcon)) <= 4 && Math.abs(mark.maxY - (markLeft + markIcon)) <= 4 &&
+    Math.abs(mark.textMinX - (markLeft + markIcon + 4 * markScale)) <= 6 &&
+    Math.abs(mark.textMaxX - mark.minX - 68 * markScale) <= 8 && mark.textWhite > 400 &&
+    mark.textMinY >= mark.minY && mark.textMaxY <= markLeft + markIcon,
+    '截图左上角水印距左/上各 8，图标 32 与「骨点」合计 68×32')
   await click('#shareClose')
   await until(() => !find('#shareDialog')?.open, '关闭截图分享')
   if (!offline) {

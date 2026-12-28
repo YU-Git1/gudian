@@ -9,15 +9,26 @@ const colors: Record<string, string> = {
   eye: glsl.eye, gum: glsl.gum, muscle: glsl.muscle, eyelid: glsl.eyelid,
   skin: glsl.skin, lip: glsl.lip, tarsus: glsl.tarsus,
 }
-const coat: Record<string, number> = { eye: 0.05, gum: 0.05, lip: 0.045, tarsus: 0.06, eyelid: 0.035, muscle: 0.04 }
+const coat: Record<string, number> = { eye: 0.04, gum: 0.018, lip: 0.02, tarsus: 0.035, eyelid: 0.014, muscle: 0.012 }
+// 每块肌肉稳定的轻微色差与粗糙度差（相同 id 每次启动一致），避免同色塑料感。
+function muscleTint(id: string) {
+  let hash = 2166136261
+  for (const ch of id) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619) >>> 0
+  const a = (hash & 255) / 255, b = ((hash >> 8) & 255) / 255, c = ((hash >> 16) & 255) / 255
+  return {
+    var: new Vector3(0.935 + 0.11 * a, 0.94 + 0.10 * b, 0.95 + 0.10 * c),
+    rough: (b - 0.5) * 0.06 + (c < 0.25 ? 0.015 : 0),
+  }
+}
 
-function muscleUniforms(group = 'face') {
-  const base = group === 'chew' ? [0.224, 0.092, 0.059]
-    : group === 'extra' ? [0.254, 0.111, 0.071] : [0.304, 0.132, 0.081]
+function muscleUniforms(id: string, group = 'face') {
+  const base = group === 'chew' ? [0.200, 0.105, 0.085]
+    : group === 'extra' ? [0.222, 0.118, 0.098] : [0.268, 0.146, 0.122]
   const scale = group === 'chew' ? [0.498, 2.365] : group === 'extra' ? [0.75, 3.562] : [0.6, 2.85]
   return {
     uMusBase: { value: new Vector3().fromArray(base) },
     uMusScale: { value: new Vector3(scale[0], scale[1], 0) },
+    uMusTint: { value: muscleTint(id).var },
   }
 }
 
@@ -32,10 +43,17 @@ function proMuscleUniforms(part: Part) {
   const id = part.id.split('.')[0]
   const { start, length } = bundleSpan(part.id)
   const [origin, insertion] = insertions[id] ?? insertions[part.mg ?? ''] ?? insertions.face
+  // 低饱和暖红棕/陶土色：咀嚼肌更深、眼外肌略偏暗红，表情肌居中；每块肌肉另有轻微色差。
+  const base = part.mg === 'chew' ? new Vector3(0.318, 0.142, 0.102)
+    : part.mg === 'extra' ? new Vector3(0.338, 0.150, 0.106)
+      : part.mg === 'aur' ? new Vector3(0.322, 0.146, 0.106)
+        : new Vector3(0.372, 0.170, 0.120)
+  const tint = muscleTint(part.id)
   return {
-    uMusBase: { value: part.mg === 'extra' ? new Vector3(0.46, 0.12, 0.056) : new Vector3(0.548, 0.173, 0.096) },
+    uMusBase: { value: base.multiply(tint.var) },
     uMusScale: { value: new Vector3(part.mg === 'chew' ? 0.565 : 0.71, start, 1 / length) },
     uInsertion: { value: new Vector3(origin, insertion, id === 'M01' ? 1 : 0) },
+    uMusRough: { value: tint.rough },
   }
 }
 
@@ -60,13 +78,13 @@ function applyShader(material: MeshStandardMaterial, part: Part, eyes: Eyes, pro
   const color = surfaceColor(part, kind, pro)
   const uniforms = {
     ...(eye && { uEyeC: { value: new Vector3().fromArray(part.eyeC!) }, ...eyes[part.side === 'L' ? 'L' : 'R'].uniforms }),
-    ...(muscle && (pro ? proMuscleUniforms(part) : muscleUniforms(part.mg))),
+    ...(muscle && (pro ? proMuscleUniforms(part) : muscleUniforms(part.id, part.mg))),
     ...(part.mat && { uTissue: { value: new Vector3().fromArray(part.mat.base) } }),
   }
   const declarations = [
     eye ? 'uniform vec3 uEyeC;uniform float uIrisOn;uniform sampler2D uIrisTex;' : '',
-    muscle ? 'varying vec3 vBundle;varying float vTendon;uniform vec3 uMusBase;uniform vec3 uMusScale;' : '',
-    pro && muscle ? 'uniform vec3 uInsertion;' : '',
+    muscle ? 'varying vec3 vBundle;varying float vTendon;uniform vec3 uMusBase;uniform vec3 uMusScale;uniform vec3 uMusTint;' : '',
+    pro && muscle ? 'uniform vec3 uInsertion;uniform float uMusRough;' : '',
     pro && eye ? 'uniform mat3 normalMatrix;' : '',
     part.mat ? 'uniform vec3 uTissue;' : '',
   ].join('')
@@ -102,6 +120,11 @@ function applyShader(material: MeshStandardMaterial, part: Part, eyes: Eyes, pro
           clearcoatNormal = normalize(mix(nonPerturbedNormal, normal, 0.83));
         #endif`)
     }
+    // 软组织边缘的柔和前向散射（近似次表面散射），避免蜡像式的硬边高光与死黑轮廓。
+    if (!eye) {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>',
+        glsl.scatter + '\n#include <opaque_fragment>')
+    }
     if (pro && eye) {
       shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', proTissue.eyeReflection)
     }
@@ -110,7 +133,7 @@ function applyShader(material: MeshStandardMaterial, part: Part, eyes: Eyes, pro
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + glsl.tissueBump)
     }
   }
-  material.customProgramCacheKey = () => 'soft-' + (ear ? 'ear' : nose ? 'nose' : kind) + '-v4'
+  material.customProgramCacheKey = () => 'soft-' + (ear ? 'ear' : nose ? 'nose' : kind) + '-v5'
 }
 
 export function softMaterial(part: Part, eyes: Eyes, geo: BufferGeometry, pro: boolean) {
@@ -121,20 +144,20 @@ export function softMaterial(part: Part, eyes: Eyes, geo: BufferGeometry, pro: b
   }
   const material = new MeshPhysicalMaterial({
     roughness: mat?.rough ?? 0.5,
-    envMapIntensity: kind === 'eye' ? 0.3 : kind === 'muscle' ? 0.42 : 0.5,
+    envMapIntensity: kind === 'eye' ? 0.28 : kind === 'muscle' ? 0.30 : 0.42,
     emissiveIntensity: 0,
-    clearcoat: glsl.isFat(kind) || part.sgroup === 'nosesoft' ? 0.012 : mat?.coat ?? coat[kind] ?? 0.08,
-    clearcoatRoughness: mat?.coatRough ?? (kind === 'eye' ? 0.18 : 0.36),
+    clearcoat: glsl.isFat(kind) || part.sgroup === 'nosesoft' ? 0.008 : mat?.coat ?? coat[kind] ?? 0.05,
+    clearcoatRoughness: mat?.coatRough ?? (kind === 'eye' ? 0.2 : 0.5),
   })
   if (kind === 'eye') material.ior = 1.4
   if (pro) {
     if (kind === 'muscle') {
-      material.anisotropy = 0.38
-      material.ior = 1.415
+      material.anisotropy = 0.30
+      material.ior = 1.40
     }
-    material.envMapIntensity = kind === 'eye' ? 0.62 : 0.56
-    material.clearcoat = kind === 'eye' ? 0.32 : kind === 'muscle' ? 0.18 : 0.055
-    material.clearcoatRoughness = kind === 'eye' ? 0.15 : kind === 'muscle' ? 0.235 : 0.36
+    material.envMapIntensity = kind === 'eye' ? 0.5 : kind === 'muscle' ? 0.38 : 0.46
+    material.clearcoat = kind === 'eye' ? 0.26 : kind === 'muscle' ? 0.06 : 0.035
+    material.clearcoatRoughness = kind === 'eye' ? 0.16 : kind === 'muscle' ? 0.42 : 0.44
   }
   applyShader(material, part, eyes, pro)
   return material

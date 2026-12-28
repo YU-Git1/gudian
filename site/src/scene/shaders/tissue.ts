@@ -3,6 +3,7 @@ varying vec3 vSoftPos;
 varying vec3 vSoftNrm;
 float gSoftRough = 0.4;
 float gTissueHeight = 0.0;
+float gScatter = 0.0;
 vec2 gFiberSlope = vec2(0.0);
 float sHash(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
@@ -86,12 +87,13 @@ export const gum = /* glsl */ `
   float mott2 = sFbm(p * 0.55 + 7.3);
   float fine = sFbm(p * 1.25 + 9.7);
   float pores = smoothstep(0.52, 0.8, sNoise(p * 3.6));
-  vec3 col = mix(vec3(0.339, 0.133, 0.104), vec3(0.532, 0.239, 0.18), smoothstep(0.3, 0.76, mott));
-  col = mix(col, vec3(0.30, 0.108, 0.08), smoothstep(0.52, 0.88, mott2) * 0.35);
-  col *= 0.9 + 0.18 * fine;
-  col *= 1.0 - 0.08 * pores;
+  vec3 col = mix(vec3(0.365, 0.188, 0.158), vec3(0.535, 0.305, 0.255), smoothstep(0.3, 0.76, mott));
+  col = mix(col, vec3(0.325, 0.16, 0.13), smoothstep(0.52, 0.88, mott2) * 0.35);
+  col *= 0.92 + 0.15 * fine;
+  col *= 1.0 - 0.07 * pores;
   diffuseColor.rgb = col * diffuse;
-  gSoftRough = clamp(0.46 + 0.08 * (1.0 - mott) + 0.06 * pores, 0.12, 1.0);
+  gSoftRough = clamp(0.52 + 0.07 * (1.0 - mott) + 0.05 * pores, 0.2, 1.0);
+  gScatter = 0.07;
 }
 `
 
@@ -100,10 +102,12 @@ export const cartilage = /* glsl */ `
   vec3 p = vSoftPos;
   float mott = sFbm(p * 0.155 + 1.7);
   float fine = sFbm(p * 3.3 + 5.2);
-  vec3 col = mix(vec3(0.402, 0.365, 0.293), vec3(0.566, 0.537, 0.452), smoothstep(0.3, 0.74, mott));
-  col *= 0.93 + 0.12 * fine;
+  // 低饱和灰米色，略偏冷的中性软骨色，不再使用高饱和蓝或黄。
+  vec3 col = mix(vec3(0.455, 0.438, 0.398), vec3(0.612, 0.594, 0.548), smoothstep(0.3, 0.74, mott));
+  col *= 0.94 + 0.11 * fine;
   diffuseColor.rgb = col * diffuse;
-  gSoftRough = clamp(0.39 + 0.06 * (1.0 - mott), 0.12, 1.0);
+  gSoftRough = clamp(0.47 + 0.05 * (1.0 - mott), 0.2, 1.0);
+  gScatter = 0.07;
 }
 `
 
@@ -112,24 +116,31 @@ export const muscle = /* glsl */ `
   // 横向坐标随肌束转向，轮匝肌闭环处无需拼接纹理。远景逐渐淡出细纹。
   vec3 bundle = vBundle * uMusScale.x;
   float grain = sNoise(bundle * 0.68 + 3.7);
-  float phase = bundle.x * 1.52 + 1.15 * grain;
-  float finePhase = 2.37 * phase + sNoise(bundle * 1.73);
+  // 两级低频扰动改变肌束粗细与间距；bundleGroup 让相邻肌束成组、深浅不一，避免均匀刻痕。
+  float wave = sNoise(bundle * 0.41 + 5.3) - 0.5;
+  float bundleGroup = sNoise(vec3(bundle.x * 0.27, 2.6, 1.7));
+  float phase = bundle.x * 1.52 + 1.15 * grain + 1.35 * wave;
+  float finePhase = 2.37 * phase + 0.7 * sNoise(bundle * 1.73) + 0.45 * wave;
   float visibility = 1.0 - smoothstep(0.22, 0.64, fwidth(phase));
   float fineVisibility = 1.0 - smoothstep(0.18, 0.6, fwidth(finePhase));
-  float ridge = cos(6.2831853 * phase) * visibility;
-  float strand = cos(6.2831853 * finePhase) * fineVisibility;
+  float depthMod = 0.55 + 0.85 * bundleGroup;
+  float ridge = cos(6.2831853 * phase) * visibility * depthMod;
+  float strand = cos(6.2831853 * finePhase) * fineVisibility * (0.6 + 0.55 * wave + 0.5);
   float fiber = (sNoise(vBundle * uMusScale.y + 11.3) - 0.5) * visibility;
-  float sheen = 0.045 * ridge + 0.036 * strand + 0.24 * fiber;
-  vec3 belly = uMusBase * (0.81 + 0.38 * grain + sheen);
-  vec3 tendon = vec3(0.61, 0.492, 0.354) * (0.9 + 0.2 * grain + sheen);
-  float insertion = smoothstep(0.06, 0.98, vTendon + 0.14 * fiber);
-  diffuseColor.rgb = mix(belly, tendon, insertion * 0.86);
-  gSoftRough = 0.421 - 0.045 * insertion - 0.4 * sheen;
+  float sheen = 0.036 * ridge + 0.026 * strand + 0.19 * fiber;
+  vec3 tint = uMusBase * uMusTint;
+  vec3 belly = tint * (0.86 + 0.30 * grain + 0.10 * wave + sheen);
+  // 肌腱用暖灰米白，降低粉橙感；与肌腹的过渡沿纤维方向不规则延伸。
+  vec3 tendon = vec3(0.635, 0.566, 0.468) * (0.92 + 0.14 * grain + 0.5 * sheen);
+  float insertion = smoothstep(0.04, 1.0, vTendon + 0.2 * fiber + 0.06 * wave);
+  diffuseColor.rgb = mix(belly, tendon, insertion * 0.84);
+  gSoftRough = clamp(0.60 - 0.03 * insertion + 0.05 * (grain - 0.5) - 0.10 * sheen, 0.34, 0.88);
   // 对周期细纹按相位求导，避免直接差分高频高度时产生 2×2 像素方格。
   gFiberSlope = -6.2831853 * (
-    0.014 * visibility * sin(6.2831853 * phase) * vec2(dFdx(phase), dFdy(phase)) +
-    0.005 * fineVisibility * sin(6.2831853 * finePhase) * vec2(dFdx(finePhase), dFdy(finePhase)));
-  gTissueHeight = 0.06 * grain + 0.012 * fiber;
+    0.010 * visibility * depthMod * sin(6.2831853 * phase) * vec2(dFdx(phase), dFdy(phase)) +
+    0.004 * fineVisibility * sin(6.2831853 * finePhase) * vec2(dFdx(finePhase), dFdy(finePhase)));
+  gTissueHeight = 0.05 * grain + 0.012 * fiber + 0.03 * wave;
+  gScatter = 0.11;
 }
 `
 
@@ -139,16 +150,18 @@ export const nose = /* glsl */ `
   float grain = sFbm(vSoftPos * 0.53 + 1.7);
   vec3 p = vec3(abs(vSoftPos.x), -vSoftPos.y, vSoftPos.z);
   float ala = smoothstep(7.0, 16.0, p.x) * smoothstep(32.0, 46.0, p.y);
-  vec3 color = mix(vec3(0.425, 0.237, 0.148), vec3(0.54, 0.327, 0.121), ala);
+  // 鼻翼由偏黄改为与周围皮肤更连续的暖肉米色，避免“黄色块”过度突出。
+  vec3 color = mix(vec3(0.455, 0.305, 0.235), vec3(0.515, 0.365, 0.275), ala);
   // 鼻前庭内壁向上后方收拢，沿鼻孔长轴加深内壁的遮蔽色。
   float center = 7.8 - 0.16 * (p.z - 108.0);
   vec3 recess = vec3(p.x - center, p.y - 46.0, p.z - 108.0) / vec3(6.6, 11.0, 12.0);
   float shade = smoothstep(0.57, 1.09, length(recess));
-  diffuseColor.rgb = color * (0.93 + 0.14 * grain) * mix(vec3(0.034, 0.018, 0.016), vec3(1.0), shade);
+  diffuseColor.rgb = color * (0.93 + 0.14 * grain) * mix(vec3(0.045, 0.026, 0.022), vec3(1.0), shade);
   #ifdef ATLAS_PRO
-    diffuseColor.rgb *= vec3(0.86, 0.67, 0.61);
+    diffuseColor.rgb *= vec3(0.92, 0.84, 0.79);
   #endif
-  gSoftRough = mix(0.92, 0.62 - 0.06 * grain, shade);
+  gSoftRough = mix(0.92, 0.62 - 0.05 * grain, shade);
+  gScatter = 0.08 * shade;
 }
 `
 
@@ -157,10 +170,11 @@ export const skin = /* glsl */ `
   vec3 p = vSoftPos;
   float mott = sFbm(p * 0.155 + 6.3);
   float fine = sFbm(p * 3.3 + 2.2);
-  vec3 col = mix(vec3(0.45, 0.19, 0.119), vec3(0.68, 0.353, 0.208), smoothstep(0.28, 0.74, mott));
+  vec3 col = mix(vec3(0.43, 0.275, 0.21), vec3(0.59, 0.42, 0.325), smoothstep(0.28, 0.74, mott));
   col *= 0.95 + 0.10 * fine;
   diffuseColor.rgb = col * diffuse;
-  gSoftRough = clamp(0.485 + 0.06 * (1.0 - mott), 0.2, 1.0);
+  gSoftRough = clamp(0.54 + 0.05 * (1.0 - mott), 0.25, 1.0);
+  gScatter = 0.07;
 }
 `
 
@@ -169,10 +183,11 @@ export const eyelid = /* glsl */ `
   vec3 p = vSoftPos;
   float mott = sFbm(p * 0.155 + 4.4);
   float fine = sFbm(p * 3.3 + 8.1);
-  vec3 col = mix(vec3(0.324, 0.134, 0.087), vec3(0.447, 0.21, 0.125), smoothstep(0.28, 0.74, mott));
+  vec3 col = mix(vec3(0.36, 0.215, 0.165), vec3(0.495, 0.335, 0.26), smoothstep(0.28, 0.74, mott));
   col *= 0.95 + 0.10 * fine;
   diffuseColor.rgb = col * diffuse;
-  gSoftRough = clamp(0.46 + 0.06 * (1.0 - mott), 0.2, 1.0);
+  gSoftRough = clamp(0.54 + 0.05 * (1.0 - mott), 0.25, 1.0);
+  gScatter = 0.08;
 }
 `
 
@@ -195,14 +210,16 @@ export const lip = /* glsl */ `
   vec3 p = vSoftPos;
   float mott = sFbm(p * 0.155 + 1.2);
   float crease = sFbm(vec3(p.x * 3.3, p.y * 0.6, p.z * 3.3) + 5.0);
-  vec3 col = mix(vec3(0.334, 0.117, 0.079), vec3(0.473, 0.204, 0.138), smoothstep(0.28, 0.74, mott));
-  col *= 0.94 + 0.12 * smoothstep(0.25, 0.75, crease);
+  // 自然肉棕色唇红，避免鲜红与湿亮；专业模式略压暗，保持与黏膜的区分。
+  vec3 col = mix(vec3(0.405, 0.235, 0.19), vec3(0.555, 0.37, 0.305), smoothstep(0.28, 0.74, mott));
+  col *= 0.95 + 0.10 * smoothstep(0.25, 0.75, crease);
   diffuseColor.rgb = col * diffuse;
   #ifdef ATLAS_PRO
-    diffuseColor.rgb *= vec3(0.8, 0.74, 0.71);
-    gTissueHeight = 0.055 * crease + 0.016 * sNoise(p * 4.5);
+    diffuseColor.rgb *= vec3(0.84, 0.79, 0.76);
+    gTissueHeight = 0.05 * crease + 0.014 * sNoise(p * 4.5);
   #endif
-  gSoftRough = 0.48 + 0.06 * (1.0 - crease);
+  gSoftRough = 0.58 + 0.05 * (1.0 - crease);
+  gScatter = 0.09;
 }
 `
 
@@ -211,10 +228,11 @@ export const tarsus = /* glsl */ `
   vec3 p = vSoftPos;
   float mott = sFbm(p * 0.4 + 3.8);
   float fine = sFbm(p * 1.7 + 1.4);
-  vec3 col = mix(vec3(0.52, 0.374, 0.254), vec3(0.79, 0.67, 0.491), smoothstep(0.3, 0.74, mott));
-  col *= 0.92 + 0.14 * fine;
+  vec3 col = mix(vec3(0.53, 0.42, 0.32), vec3(0.72, 0.62, 0.49), smoothstep(0.3, 0.74, mott));
+  col *= 0.93 + 0.12 * fine;
   diffuseColor.rgb = col * diffuse;
-  gSoftRough = clamp(0.44 + 0.05 * (1.0 - mott), 0.18, 1.0);
+  gSoftRough = clamp(0.5 + 0.05 * (1.0 - mott), 0.25, 1.0);
+  gScatter = 0.05;
 }
 `
 
@@ -236,17 +254,20 @@ export function tissue(kind: string, pro = false) {
       dist2 = min(dist2, dot(delta, delta));
     }
     float lobe = 1.0 - smoothstep(0.02, 0.45, dist2);
+    // 分叶只保留柔和起伏：降低凹凸幅度与明暗差，避免块状“装甲”与海绵感。
     #ifdef ATLAS_PRO
-    vec3 honey = mix(uTissue, vec3(0.79, 0.5, 0.197), 0.5);
-    diffuseColor.rgb = honey * (0.74 + 0.25 * lobe + 0.18 * grain);
-    gSoftRough = 0.5 - 0.105 * lobe;
-    gTissueHeight = 0.11 * lobe + 0.05 * grain;
+    // 柔和奶黄/浅麦黄，只保留极轻的暖色差，不再使用高饱和橙黄。
+    vec3 cream = mix(vec3(0.795, 0.715, 0.555), vec3(0.865, 0.80, 0.665), 0.35 + 0.55 * grain);
+    diffuseColor.rgb = cream * (0.90 + 0.08 * lobe + 0.05 * (grain - 0.5));
+    gSoftRough = 0.58 - 0.045 * lobe + 0.03 * (grain - 0.5);
+    gTissueHeight = 0.045 * lobe + 0.026 * grain;
     #else
-    vec3 straw = mix(uTissue, vec3(0.49, 0.372, 0.218), 0.8);
-    diffuseColor.rgb = straw * (0.87 + 0.09 * lobe + 0.14 * grain);
-    gSoftRough = 0.60 - 0.07 * lobe;
-    gTissueHeight = 0.035 * lobe + 0.038 * grain;
+    vec3 straw = mix(vec3(0.745, 0.675, 0.545), vec3(0.83, 0.775, 0.665), 0.35 + 0.55 * grain);
+    diffuseColor.rgb = straw * (0.93 + 0.045 * lobe + 0.06 * (grain - 0.5));
+    gSoftRough = 0.66 - 0.035 * lobe;
+    gTissueHeight = 0.02 * lobe + 0.022 * grain;
     #endif
+    gScatter = 0.17;
   }`
   const fibrous = kind === 'aponeurosis' || kind === 'fascia';
   const scale =
@@ -262,11 +283,23 @@ export function tissue(kind: string, pro = false) {
     float tissueGrain = sFbm(tissuePos + 2.6);
     float tissueDetail = sFbm(tissuePos * 2.45 + 1.1);
     float flecks = smoothstep(0.24, 0.74, mix(tissueGrain, tissueDetail, .32));
-    diffuseColor.rgb = uTissue * diffuse * mix(0.93, 1.07, flecks);
+    diffuseColor.rgb = uTissue * diffuse * mix(0.94, 1.06, flecks);
     #ifdef ATLAS_PRO
-      diffuseColor.rgb *= vec3(1.45, 1.29, 1.18);
-      gTissueHeight = 0.028 * tissueGrain;
+      diffuseColor.rgb *= vec3(1.34, 1.24, 1.16);
+      gTissueHeight = 0.026 * tissueGrain;
     #endif
-    gSoftRough = roughness + .018 * (.5 - flecks);
+    gSoftRough = clamp(roughness + .02 * (.5 - flecks), 0.35, 0.9);
+    gScatter = kind === 'parotid' ? 0.10 : 0.05;
   }`
 }
+
+export const scatter = /* glsl */ `
+{
+  vec3 scN = normalize(normal);
+  vec3 scV = normalize(vViewPosition);
+  float rim = pow(1.0 - clamp(dot(scN, scV), 0.0, 1.0), 2.4);
+  // 暖色软组织前向散射：柔化轮廓、减轻眼眶与肌肉缝隙的纯黑死区。
+  vec3 scatterColor = diffuseColor.rgb * vec3(0.80, 0.62, 0.52) + vec3(0.055, 0.03, 0.02);
+  outgoingLight += scatterColor * (gScatter * rim);
+}
+`

@@ -17,8 +17,12 @@ function createEntry(
   const part = partById.get(id)
   if (!part) throw new Error('缺少网格对应的分件 ' + id)
   const baseColor = new Color(part.color)
+  // 彩色（教学分色）模式：略提高粗糙度并降低环境反射，保留分色辨识但减弱塑料高光。
+  // 肌肉分色向暖棕灰轻收，避免大面积高饱和鲜红。
+  const tint = part.kind === 'muscle' ? baseColor.clone().lerp(new Color(0x8a6a5a), 0.24) : baseColor
   const mat = new MeshStandardMaterial({
-    color: baseColor, roughness: 0.5, metalness: 0.02, envMapIntensity: 0.55, emissive: baseColor, emissiveIntensity: 0,
+    color: tint, roughness: part.kind === 'muscle' ? 0.66 : 0.62, metalness: 0.02,
+    envMapIntensity: part.kind === 'muscle' ? 0.28 : 0.36, emissive: tint, emissiveIntensity: 0,
   })
   if (part.kind === 'eye') colorEye(mat, part, eyes)
   const isSoft = part.group === 'soft' || part.group === 'muscle'

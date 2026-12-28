@@ -16,8 +16,8 @@ const hoveredColor = new Color(0xcfe0ff)
 const selectedTooth = new Color(0x169b90)
 const hoveredTooth = new Color(0x94daca)
 const white = new Color(0xffffff)
-// 原色模式在暖色骨面与鼻翼之间，用偏冷的灰蓝色辨认鼻软骨。
-const nasalCartilage = new Color().setRGB(0.79, 1.06, 1.51)
+// 原色模式用很轻的冷灰白区分鼻软骨与暖色骨面/鼻翼，不再使用突兀的蓝色。
+const nasalCartilage = new Color().setRGB(0.90, 0.985, 1.09)
 
 function setTransparency(material: MeshStandardMaterial, ghost: boolean, cornea = false) {
   if (material.userData.ghost === ghost) return
@@ -38,7 +38,7 @@ function tint(entry: Entry, ghost: boolean, selected: boolean, hovered: boolean)
     if (part.fdi) {
       mat.color.copy(selected ? selectedTooth : hovered ? hoveredTooth : baseColor)
       mat.emissive.copy(mat.color)
-      mat.roughness = 0.38
+      mat.roughness = 0.42
     }
     mat.emissiveIntensity = ghost ? (selected ? 0.55 : 0.06) : selected ? 0.3 : hovered ? 0.15 : 0
   } else if (entry.isSoft) {

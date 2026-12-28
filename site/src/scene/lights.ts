@@ -2,7 +2,7 @@ import { DirectionalLight, Euler, HemisphereLight, Quaternion, Vector3, type Per
 import { lightColor, lightVector, type Light, type RenderMode } from '../lighting/light.ts'
 
 export function createLights(scene: Scene, camera: PerspectiveCamera, center: Vector3) {
-  const hemiLight = new HemisphereLight(0xfff7ed, 0xead0ba, 0.44)
+  const hemiLight = new HemisphereLight(0xfff7ed, 0xead0ba, 0.50)
   const keyLight = new DirectionalLight(0xfff1df, 2)
   // 主光距模型中心 620 mm。为张口和旋转留出空间，集中阴影精度在头部。
   keyLight.castShadow = true
@@ -40,7 +40,7 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
 
   const fill = new Vector3(-340, 90, 250), rim = new Vector3(-150, 260, -400)
   const key = new Vector3(), rotation = new Euler(), lastRotation = new Quaternion()
-  let lastAz = NaN, lastEl = NaN, professional = false, cachedTemp = NaN
+  let lastAz = NaN, lastEl = NaN, professional: boolean | null = null, cachedTemp = NaN
 
   // 只改变色温、亮度或悬停高亮时，专业模式可沿用两盏定向光的投影。
   function invalidateShadows() {
@@ -83,10 +83,10 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
         rim.set(-150, 260, -400)
         fill.set(-340, 90, 250)
       }
-      fillLight.color.setHex(pro ? 0xffe6dd : 0xd9eaff)
-      rimLight.color.setHex(pro ? 0xd6e2ff : 0xffffff)
-      shadow.intensity = pro ? 0.98 : 0.72
-      shadow.radius = pro ? 9 : 6
+      fillLight.color.setHex(pro ? 0xffe9e0 : 0xd9eaff)
+      rimLight.color.setHex(pro ? 0xdbe6ff : 0xffffff)
+      shadow.intensity = pro ? 0.80 : 0.62
+      shadow.radius = pro ? 10 : 6
       lastAz = NaN
     }
     const ambient = light.ambient / 100
@@ -94,11 +94,12 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
       cachedTemp = light.temp
       keyLight.color.copy(lightColor(light.temp))
     }
-    keyLight.intensity = 1.82 * (light.bright / 100)
-    hemiLight.intensity = (pro ? 0.37 : 0.64) * ambient
-    fillLight.intensity = (pro ? 1.14 : 0.76) * ambient
-    rimLight.intensity = (pro ? 2.04 : 0.73) * (0.28 + 0.72 * ambient)
-    scene.environmentIntensity = (pro ? 0.21 : 0.55) * ambient
+    // 柔和摄影棚布光：略降主光、抬高补光与环境光，避免硬质高光与眼眶/鼻底/口角死黑。
+    keyLight.intensity = (pro ? 1.68 : 1.74) * (light.bright / 100)
+    hemiLight.intensity = (pro ? 0.50 : 0.66) * ambient
+    fillLight.intensity = (pro ? 1.30 : 0.84) * ambient
+    rimLight.intensity = (pro ? 1.62 : 0.68) * (0.28 + 0.72 * ambient)
+    scene.environmentIntensity = (pro ? 0.26 : 0.52) * ambient
     orient(light)
   }
   return { keyLight, hemiLight, fillLight, rimLight, orient, apply, invalidateShadows }

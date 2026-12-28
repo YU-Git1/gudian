@@ -1,15 +1,65 @@
 import { Vector2, Vector3, type PerspectiveCamera, type WebGLRenderer } from 'three'
+import logoUrl from '../assets/icons/logo.svg'
 import type { CameraRig } from './camera'
 import type { Entry } from './model'
 import type { Viewport } from './viewport'
 
 export type ImageFormat = 'png' | 'jpg'
 
-export function capturePortrait(
+let logoPromise: Promise<HTMLImageElement> | null = null
+
+function loadLogo() {
+  if (!logoPromise) {
+    logoPromise = new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image()
+      image.onload = () => resolve(image)
+      image.onerror = () => reject(new Error('无法载入品牌图标'))
+      image.src = logoUrl
+    }).catch(error => {
+      logoPromise = null
+      throw error
+    })
+  }
+  return logoPromise
+}
+
+function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, radius: number) {
+  ctx.beginPath()
+  ctx.moveTo(x + radius, y)
+  ctx.arcTo(x + size, y, x + size, y + size, radius)
+  ctx.arcTo(x + size, y + size, x, y + size, radius)
+  ctx.arcTo(x, y + size, x, y, radius)
+  ctx.arcTo(x, y, x + size, y, radius)
+  ctx.closePath()
+}
+
+/** 按 420px 预览宽度对应到 1200×1600 输出：左上间距 8、整体 68×32、图标 32、间隔 4、文字 16。 */
+function drawWatermark(ctx: CanvasRenderingContext2D, logo: HTMLImageElement, width: number) {
+  const scale = width / 420
+  const left = 8 * scale, top = 8 * scale
+  const icon = 32 * scale, gap = 4 * scale, fontSize = 16 * scale
+  ctx.save()
+  roundedRect(ctx, left, top, icon, 8 * scale)
+  ctx.clip()
+  ctx.drawImage(logo, left, top, icon, icon)
+  ctx.restore()
+  const family = getComputedStyle(document.documentElement).getPropertyValue('--font').trim() || 'sans-serif'
+  ctx.save()
+  ctx.font = `500 ${fontSize}px ${family}`
+  ctx.fillStyle = '#fff'
+  ctx.textBaseline = 'alphabetic'
+  const metrics = ctx.measureText('骨点')
+  const baseline = top + icon / 2 + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2
+  ctx.fillText('骨点', left + icon + gap, baseline)
+  ctx.restore()
+}
+
+export async function capturePortrait(
   renderer: WebGLRenderer, render: (camera: PerspectiveCamera) => void, rig: CameraRig, viewport: Viewport,
   entries: Entry[], focused: boolean, format: ImageFormat,
 ) {
   const width = 1200, height = 1600
+  const logo = await loadLogo()
   const jpeg = format === 'jpg'
   const camera = rig.camera.clone()
   const region = viewport.region()
@@ -57,6 +107,7 @@ export function capturePortrait(
     renderer.setDrawingBufferSize(width, height, 1)
     render(camera)
     ctx.drawImage(renderer.domElement, 0, 0, width, height)
+    drawWatermark(ctx, logo, width)
   } finally {
     renderer.setDrawingBufferSize(size.width, size.height, ratio)
     render(rig.camera)

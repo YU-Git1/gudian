@@ -151,6 +151,8 @@ export function createViewer(
   // 投影、屏幕深度和环境光是 GPU 绘制的纹理，无法像模型数据那样从内存重新上传。
   // 丢失图形上下文时先清理旧目标，避免恢复后把上一套缓冲区交给新上下文。
   function releaseTargets() {
+    // 上下文丢失/恢复时停止后台着色器预热，避免已释放的程序对象被 compileAsync 继续引用。
+    warmup.stop()
     if (!scene.environment) return
     scene.environment = null
     environment.dispose()

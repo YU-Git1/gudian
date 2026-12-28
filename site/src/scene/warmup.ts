@@ -117,9 +117,9 @@ export function createWarmup(
             mesh.receiveShadow = true
             batchScene.add(mesh)
           }
-          const compiled = withConfig(item.config, () => renderer.compileAsync(batchScene, camera, scene))
-          // compileAsync 内部同步完成材质登记，随后在驱动编译完成后兑现 Promise。
-          await compiled
+          // 逐小批同步编译（每批 8 个材质）并让出主线程；避免 compileAsync 的异步轮询
+          // 在 WebGL 上下文丢失/恢复后继续访问已释放的程序对象。
+          withConfig(item.config, () => renderer.compile(batchScene, camera, scene))
           batchScene.clear()
           status.batches++
         }

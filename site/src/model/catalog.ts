@@ -1,4 +1,5 @@
 import { categoryOf, partById, parts, toothPosition, type Category, type Part } from './parts.ts'
+import { muscleSectionParts, muscleSections } from './tissue.ts'
 
 const tabs = [
   ['bone', '骨骼'], ['muscle', '肌肉'], ['teeth', '牙齿'], ['soft', '软组织'],
@@ -10,21 +11,6 @@ export const categories = tabs.map(([id, name]) => ({
 
 const boneOrder = [1, 2, 5, 6, 3, 4, 7, 8, 9, 10, 11, 12, 22, 13, 14, 15, 16, 17, 18, 19, 20, 21]
 const bones = boneOrder.map(n => partById.get('P' + String(n).padStart(2, '0'))!)
-
-const muscleSections: [string, RegExp][] = [
-  ['颞肌与咬肌', /^M0[123]/],
-  ['翼内肌与翼外肌', /^M0[456]/],
-  ['额腹与枕腹', /^F0[12]/],
-  ['眼轮匝肌与眉部', /^F0[345]/],
-  ['鼻部', /^F0[6789]/],
-  ['提唇与颧肌群', /^F1[01234]/],
-  ['颊肌与笑肌', /^F1[56]/],
-  ['口轮匝肌', /^F17/],
-  ['下唇与颏部', /^F1[89]|^F20/],
-  ['直肌', /^O0[1234]/],
-  ['斜肌与提上睑肌', /^O0[567]/],
-  ['耳周肌', /^A0[456]/],
-]
 
 const muscles: Record<string, string> = {
   chew: '咀嚼肌', face: '面部表情肌', extra: '眼外肌与提上睑肌', aur: '耳周肌',
@@ -52,9 +38,7 @@ export const sections: Record<Category, Section[]> = {
     { name: '脑颅', parts: bones.filter(p => p.group === 'cranium') },
     { name: '面颅', parts: bones.filter(p => p.group === 'facial') },
   ],
-  muscle: muscleSections.map(([name, pattern]) => ({
-    name, parts: parts.filter(p => p.group === 'muscle' && pattern.test(p.id)),
-  })),
+  muscle: muscleSections.map(section => ({ name: section.name, parts: muscleSectionParts(section) })),
   teeth: ['上颌', '下颌'].map(jaw => ({ name: jaw + '牙列', parts: parts.filter(p => p.jaw === jaw) })),
   soft: Object.entries(tissues).map(([key, name]) => ({
     name, parts: parts.filter(p => p.group === 'soft' && tissueGroup(p) === key),

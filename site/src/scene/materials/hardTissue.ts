@@ -4,8 +4,8 @@ import * as enamel from '../shaders/enamel'
 
 export function boneMaterial(index: number, texture: Texture, pro: boolean) {
   const material = new MeshPhysicalMaterial({
-    roughness: pro ? 0.48 : 0.56, clearcoat: pro ? 0.04 : 0.1, clearcoatRoughness: 0.5,
-    envMapIntensity: pro ? 0.84 : 0.7, emissiveIntensity: 0,
+    roughness: pro ? 0.52 : 0.60, clearcoat: pro ? 0.025 : 0.06, clearcoatRoughness: 0.55,
+    envMapIntensity: pro ? 0.76 : 0.62, emissiveIntensity: 0,
   })
   const seed = new Vector3((index * 37) % 23 + 0.37, (index * 53) % 19 + 0.71, (index * 29) % 17 + 0.13)
   material.onBeforeCompile = shader => {
@@ -29,8 +29,8 @@ const junction = [0, 0.56, 0.56, 0.575, 0.6, 0.61, 0.63, 0.64, 0.645]
 
 export function enamelMaterial(index: number, fdi: number, box: Box3, pro: boolean) {
   const material = new MeshPhysicalMaterial({
-    roughness: pro ? 0.28 : 0.24, clearcoat: pro ? 0.32 : 0.55, clearcoatRoughness: pro ? 0.24 : 0.16,
-    ior: 1.62, envMapIntensity: 0.95, emissiveIntensity: 0,
+    roughness: pro ? 0.32 : 0.30, clearcoat: pro ? 0.26 : 0.40, clearcoatRoughness: pro ? 0.28 : 0.22,
+    ior: 1.62, envMapIntensity: 0.84, emissiveIntensity: 0,
   })
   const seed = new Vector3((index * 41) % 29 + 0.31, (index * 67) % 23 + 0.57, (index * 31) % 19 + 0.17)
   const span = new Vector3(box.min.y, 1 / Math.max(box.max.y - box.min.y, 0.001), fdi < 30 ? -1 : 1)

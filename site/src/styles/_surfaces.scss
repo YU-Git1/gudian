@@ -24,7 +24,7 @@
 .lp-dial:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; box-shadow: none; }
 @media (min-width: bp.$desktop) {
   #app .inspector, #app .light-panel {
-    right: calc(12px + var(--tool) + 8px); top: 60px; bottom: auto; max-height: calc(100dvh - 72px);
+    right: calc(12px + var(--tool-lg) + 8px); top: 60px; bottom: auto; max-height: calc(100dvh - 72px);
     height: fit-content; padding: 0; border-radius: 20px; box-shadow: var(--shadow-panel);
   }
   #app .inspector { width: clamp(320px, 25vw, 368px); }

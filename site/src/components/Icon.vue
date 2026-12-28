@@ -1,6 +1,6 @@
 <script setup lang="ts">
 export type IconName =
-  'gear' | 'infoCircle' | 'undo' | 'panel' | 'angle' | 'orbit' | 'clip' | 'label' | 'eye' | 'eyeOff' | 'search' | 'close' | 'play' | 'pause' | 'prev' | 'next' | 'target' | 'rotate' | 'tag' | 'camera' | 'expand' | 'help' | 'menu' | 'layers' | 'solo' | 'ghost' | 'ghostOthers' | 'hideOthers' | 'reset' | 'keyboard' | 'zoom' | 'info' | 'sun'
+  'gear' | 'infoCircle' | 'undo' | 'panel' | 'angle' | 'orbit' | 'clip' | 'label' | 'eye' | 'eyeOff' | 'search' | 'close' | 'play' | 'pause' | 'prev' | 'next' | 'target' | 'rotate' | 'tag' | 'camera' | 'expand' | 'help' | 'menu' | 'layers' | 'solo' | 'ghost' | 'ghostOthers' | 'hideOthers' | 'reset' | 'keyboard' | 'zoom' | 'info' | 'sun' | 'plus' | 'minus'
 
 defineProps<{ name: IconName }>()
 </script>
@@ -40,5 +40,7 @@ defineProps<{ name: IconName }>()
     <template v-else-if="name === 'zoom'"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6M8 11h6M11 8v6"/></template>
     <template v-else-if="name === 'info'"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.9" r="1" fill="currentColor" stroke="none"/></template>
     <template v-else-if="name === 'sun'"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.5M12 18.9v2.5M2.6 12h2.5M18.9 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/></template>
+    <template v-else-if="name === 'plus'"><path d="M12 4v16M4 12h16"/></template>
+    <template v-else-if="name === 'minus'"><path d="M6 12h12"/></template>
   </svg>
 </template>
