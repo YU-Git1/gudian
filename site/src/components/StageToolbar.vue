@@ -1,19 +1,30 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useAtlas } from '../atlas/useAtlas'
-import { anyOrgansShown, muscleLevel, muscleSteps, organsShown } from '../model/tissue'
+import {
+  anyMuscleShown, muscleCount, muscleLevel, muscleSections, nextMuscleGroup, nextOrgan, organParts, organsShownCount,
+} from '../model/tissue'
 import Icon from './Icon.vue'
 import ViewPicker from './ViewPicker.vue'
 
 defineEmits<{ share: [keyboard: boolean] }>()
 const { state, panels, modes, rotate, labels } = useAtlas()
 const level = computed(() => muscleLevel(state.hidden))
-const organs = computed(() => organsShown(state.hidden))
-const canRemoveOrgans = computed(() => anyOrgansShown(state.hidden))
-const muscleHint = computed(() => level.value
-  ? `已叠加 ${level.value}/${muscleSteps.length} 层：${muscleSteps[level.value - 1].name}`
-  : '从深层肌肉开始，逐层叠加到浅层')
-const organHint = computed(() => organs.value ? '全部器官已显示，点 − 隐藏' : '点 + 显示眼球、鼻软骨、牙龈等器官')
+const nextMuscle = computed(() => nextMuscleGroup(state.hidden))
+const organCount = computed(() => organsShownCount(state.hidden))
+const nextOrganPart = computed(() => nextOrgan(state.hidden))
+const canAddMuscle = computed(() => nextMuscle.value !== null)
+const canRemoveMuscle = computed(() => anyMuscleShown(state.hidden))
+const canAddOrgans = computed(() => nextOrganPart.value !== null)
+const canRemoveOrgans = computed(() => organCount.value > 0)
+const muscleHint = computed(() => {
+  if (!nextMuscle.value) return `全部 ${muscleSections.length} 组（${muscleCount} 件）肌肉已显示`
+  return `${level.value ? `已叠加 ${level.value}/${muscleSections.length} 组` : '从深层肌肉开始逐组添加'}；点 + 添加「${nextMuscle.value.name}」`
+})
+const organHint = computed(() => {
+  if (!nextOrganPart.value) return `全部 ${organParts.length} 件器官已显示`
+  return `${organCount.value ? `已显示 ${organCount.value}/${organParts.length} 件器官` : '点 + 逐个添加眼球、鼻软骨、牙龈等器官'}；点 + 添加「${nextOrganPart.value.zh}」`
+})
 </script>
 
 <template>
@@ -43,17 +54,17 @@ const organHint = computed(() => organs.value ? '全部器官已显示，点 −
       </div>
       <div class="tissue-tools" role="group" aria-label="组织叠加">
         <div class="tissue-step muscle-step" :title="muscleHint" :data-level="level">
-          <button id="btnMuscleUp" class="step-btn plus" type="button" aria-label="添加一层肌肉（由深到浅）"
-            @click="modes.addMuscle()"><i data-ico="plus"><Icon name="plus" /></i></button>
+          <button id="btnMuscleUp" class="step-btn plus" type="button" aria-label="添加一组肌肉（由深到浅）"
+            :disabled="!canAddMuscle" @click="modes.addMuscle()"><i data-ico="plus"><Icon name="plus" /></i></button>
           <span class="step-label" aria-hidden="true">肌肉</span>
-          <button id="btnMuscleDown" class="step-btn minus" type="button" aria-label="减少一层肌肉"
-            :disabled="level === 0" @click="modes.removeMuscle()"><i data-ico="minus"><Icon name="minus" /></i></button>
+          <button id="btnMuscleDown" class="step-btn minus" type="button" aria-label="减少一组肌肉"
+            :disabled="!canRemoveMuscle" @click="modes.removeMuscle()"><i data-ico="minus"><Icon name="minus" /></i></button>
         </div>
-        <div class="tissue-step organ-step" :title="organHint" :data-shown="organs">
-          <button id="btnOrgansUp" class="step-btn plus" type="button" aria-label="显示器官（眼球、鼻软骨等）"
-            @click="modes.addOrgans()"><i data-ico="plus"><Icon name="plus" /></i></button>
+        <div class="tissue-step organ-step" :title="organHint" :data-count="organCount">
+          <button id="btnOrgansUp" class="step-btn plus" type="button" aria-label="添加一个器官"
+            :disabled="!canAddOrgans" @click="modes.addOrgans()"><i data-ico="plus"><Icon name="plus" /></i></button>
           <span class="step-label" aria-hidden="true">器官</span>
-          <button id="btnOrgansDown" class="step-btn minus" type="button" aria-label="隐藏器官（眼球、鼻软骨等）"
+          <button id="btnOrgansDown" class="step-btn minus" type="button" aria-label="移除一个器官"
             :disabled="!canRemoveOrgans" @click="modes.removeOrgans()"><i data-ico="minus"><Icon name="minus" /></i></button>
         </div>
       </div>

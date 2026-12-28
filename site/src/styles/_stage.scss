@@ -168,8 +168,8 @@
 
 .toast {
   position: absolute; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translate(-50%, -8px); z-index: 30;
-  max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
-  padding: 9px 16px; border-radius: 999px; background: rgba(16, 35, 30, .93); color: #fff;
+  max-width: min(calc(100% - 32px), 560px); overflow-wrap: anywhere; text-align: center; line-height: 1.45; pointer-events: none;
+  padding: 9px 16px; border-radius: 16px; background: rgba(16, 35, 30, .93); color: #fff;
   font-size: 13px; font-weight: 600; opacity: 0; box-shadow: 0 10px 26px rgba(10, 30, 26, .28);
   transition: opacity .25s, transform .25s var(--ease);
 }

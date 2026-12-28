@@ -1,6 +1,9 @@
 import { computed } from 'vue'
 import { defaultHidden, partById, parts, viewLayers } from '../model/parts.ts'
-import { anyOrgansShown, muscleLevel, muscleSteps, organParts, organsShown, setMuscleStep, setOrgans } from '../model/tissue.ts'
+import {
+  lastShownMuscleGroup, lastShownOrgan, muscleCount, muscleLevel, muscleSections, nextMuscleGroup, nextOrgan,
+  organParts, organsShownCount, setMuscleGroup, setOrgan,
+} from '../model/tissue.ts'
 import { dentalMode, hideExcept, isAllGroup, isOnlyGroup, type DentalMode, type SoloGroup } from '../model/visibility.ts'
 import type { CameraSnapshot } from '../scene/camera'
 import type { AtlasState } from './state'
@@ -148,48 +151,54 @@ export function createModes(
     afterLayout(rig => rig.reframe(280))
   }
 
-  /** 肌肉 +：从深层到浅层补上一层肌肉，保留骨骼、牙齿与其他已显示分件。 */
+  /** 肌肉 +：由深到浅一次添加一整组肌肉，提示具体添加了哪些肌肉。 */
   function addMuscle() {
-    const level = muscleLevel(state.hidden)
-    if (level >= muscleSteps.length) {
-      toast(`全部 ${muscleSteps.length} 层肌肉已显示`)
+    const group = nextMuscleGroup(state.hidden)
+    if (!group) {
+      toast(`全部 ${muscleSections.length} 组（${muscleCount} 件）肌肉已显示`)
       return
     }
-    const step = muscleSteps[level]
-    state.hidden = setMuscleStep(state.hidden, level, true)
-    toast(`肌肉 ${level + 1}/${muscleSteps.length} · ${step.name}（${step.note}）`)
+    const names = group.steps.filter(step => step.ids.some(id => state.hidden.has(id))).map(step => step.name)
+    const next = setMuscleGroup(state.hidden, muscleSections.indexOf(group), true)
+    state.hidden = next
+    toast(`已添加「${group.name}」：${names.join('、')}（${muscleLevel(next)}/${muscleSections.length} 组）`)
   }
 
-  /** 肌肉 −：由浅入深收回最上面一层肌肉。 */
+  /** 肌肉 −：从最浅的一组开始整组收回，提示具体移除了哪些肌肉。 */
   function removeMuscle() {
-    const level = muscleLevel(state.hidden)
-    if (!level) {
+    const group = lastShownMuscleGroup(state.hidden)
+    if (!group) {
       toast('已是骨骼底层，点 + 从深层肌开始叠加')
       return
     }
-    const step = muscleSteps[level - 1]
-    state.hidden = setMuscleStep(state.hidden, level - 1, false)
-    toast(`肌肉 ${level - 1}/${muscleSteps.length} · 已隐藏${step.name}`)
+    const names = group.steps.filter(step => step.ids.some(id => !state.hidden.has(id))).map(step => step.name)
+    const next = setMuscleGroup(state.hidden, muscleSections.indexOf(group), false)
+    state.hidden = next
+    toast(`已移除「${group.name}」：${names.join('、')}（${muscleLevel(next)}/${muscleSections.length} 组）`)
   }
 
-  /** 器官 +：显示眼球、鼻软骨、牙龈、外耳等五官软组织。 */
+  /** 器官 +：按由深到浅的顺序一次添加一件器官（如左眼球）。 */
   function addOrgans() {
-    if (organsShown(state.hidden)) {
+    const part = nextOrgan(state.hidden)
+    if (!part) {
       toast(`器官已全部显示（${organParts.length} 件）`)
       return
     }
-    state.hidden = setOrgans(state.hidden, true)
-    toast(`已显示器官（眼球、鼻软骨、牙龈等 ${organParts.length} 件）`)
+    const next = setOrgan(state.hidden, part.id, true)
+    state.hidden = next
+    toast(`已添加「${part.zh}」（${organsShownCount(next)}/${organParts.length} 件）`)
   }
 
-  /** 器官 −：隐藏全部五官软组织。 */
+  /** 器官 −：按添加的逆序逐个移除器官。 */
   function removeOrgans() {
-    if (!anyOrgansShown(state.hidden)) {
-      toast('器官目前未显示，点 + 显示')
+    const part = lastShownOrgan(state.hidden)
+    if (!part) {
+      toast('器官目前未显示，点 + 添加')
       return
     }
-    state.hidden = setOrgans(state.hidden, false)
-    toast(`已隐藏器官（${organParts.length} 件）`)
+    const next = setOrgan(state.hidden, part.id, false)
+    state.hidden = next
+    toast(`已移除「${part.zh}」（${organsShownCount(next)}/${organParts.length} 件）`)
   }
 
   return { dental, teeth, onlyGroup, allGroup, showAll, layer, choose, overview, addMuscle, removeMuscle, addOrgans, removeOrgans }

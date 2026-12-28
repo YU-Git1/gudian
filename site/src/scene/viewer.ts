@@ -199,7 +199,7 @@ export function createViewer(
     if (draw) {
       const interacting = quality.begin(now, active)
       lights.orient(state.light, interacting)
-      contact.render(rig.camera, interacting)
+      contact.render(rig.camera)
       labels(cameraFrame.arrived && !!state.focusId)
       previousAngle = state.jawAngle
       projection.copy(rig.camera.projectionMatrix)

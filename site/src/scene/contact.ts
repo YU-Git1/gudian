@@ -83,7 +83,8 @@ export function createContact(renderer: WebGLRenderer, scene: Scene, entries: En
     }
   }
 
-  // 屏幕深度只取决于取景和几何。调光或悬停时复用上一帧，截图则按独立相机重新判断。
+  // 屏幕深度只取决于取景和几何：调光或悬停时复用缓存；相机移动、投影变化、缓冲尺寸或内容变化时立即重绘，
+  // 保证颜色通道读到的深度图始终与当前帧相机一致（隔帧跳过会让缩放时整片表面交替变暗）。
   function updateDepth(camera: PerspectiveCamera) {
     renderer.getDrawingBufferSize(size)
     const ratio = Math.min(1, 1024 / Math.max(size.x, size.y))
@@ -108,14 +109,13 @@ export function createContact(renderer: WebGLRenderer, scene: Scene, entries: En
     }
   }
 
-  // 交互帧里每两帧更新一次深度图：遮蔽半径柔和，单帧延迟在运动中不可察觉，静止后立即补齐。
-  let phase = 0
-  function render(camera: PerspectiveCamera, deferred = false) {
+  function render(camera: PerspectiveCamera) {
     // 专业模式也采集纯骨面，强调骨缝、牙间隙和眼窝。透明观察时停用遮蔽。
     const contactVisible = entries.some(e => e.hidden ? false : e.mesh.material.transparent ? false :
       e.mesh.receiveShadow && (e.isSoft || e.mesh.material === e.proMat))
     if (contactVisible && !entries.some(e => !e.hidden && e.mesh.material.transparent)) {
-      if (!deferred || (phase++ & 1) === 0) updateDepth(camera)
+      // 颜色通道绘制前每帧都同步接触深度；updateDepth 内部命中缓存时不重绘。
+      updateDepth(camera)
     } else size.set(0, 0)
     renderer.render(scene, camera)
   }
