@@ -63,8 +63,11 @@
   transition: background-color .16s, transform .16s;
 }
 .step-btn [data-ico] { width: 24px; height: 24px; }
-.step-btn:not(:disabled):hover { background: rgba(255, 255, 255, .12); }
-.step-btn:not(:disabled):active { transform: scale(.94); }
+// 悬停只在有精确指针的设备生效；触屏点击后不保留 hover 底色，仅按下时短暂高亮。
+@media (hover: hover) and (pointer: fine) {
+  .step-btn:not(:disabled):hover { background: rgba(255, 255, 255, .12); }
+}
+.step-btn:not(:disabled):active { background: rgba(255, 255, 255, .12); transform: scale(.94); }
 .step-btn:disabled { color: rgba(255, 255, 255, .4); cursor: default; }
 .step-label {
   height: 22px; line-height: 22px; font-size: 13px; font-weight: 500;

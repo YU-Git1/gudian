@@ -307,6 +307,17 @@ async function run() {
     !find('#btnMuscleUp').disabled && !find('#btnOrgansUp').disabled &&
     find('#btnMuscleDown').disabled && find('#btnOrgansDown').disabled,
     '右侧工具栏 4 个工具 44px，肌肉/器官面板 44×118，组间 24、组内 8、按钮 36px，无内容可减时禁用')
+  // 加减按钮的悬停底色只在精确指针设备生效，触屏点击后不残留；按下瞬间由 :active 反馈。
+  const sheetRules = [...win.document.styleSheets].flatMap(sheet => [...sheet.cssRules])
+  const compact = text => text.replace(/\s+/g, '')
+  const stepHover = sheetRules.find(rule => rule.cssRules?.length &&
+    [...rule.cssRules].some(inner => inner.selectorText === '.step-btn:not(:disabled):hover'))
+  const stepActive = sheetRules.flatMap(rule => rule.cssRules?.length ? [...rule.cssRules] : [rule])
+    .find(rule => rule.selectorText === '.step-btn:not(:disabled):active')
+  check(stepHover && compact(stepHover.conditionText) === '(hover:hover)and(pointer:fine)' &&
+    /rgba\(255,\s*255,\s*255,\s*0?\.12\)/.test(stepActive?.style.background ?? '') &&
+    background('#btnMuscleUp') === 'rgba(0, 0, 0, 0)',
+    '肌肉/器官加减按钮仅悬停时显示底色，触屏点击后不保留，按下时由 active 高亮')
   // 肌肉按组添加与收回、器官按组添加与收回（左右对称一起）；达到上限后加号禁用，提示条列出具体内容。
   const toastText = () => find('#toast').textContent.trim()
   const muscleShown = () => visible().filter(entry => entry.part.group === 'muscle').length
