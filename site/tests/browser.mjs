@@ -369,6 +369,9 @@ async function run() {
   const beforeRotate = frames.requested
   await click('#btnRotate')
   await until(() => atlas().state.autoRotate && frames.requested > beforeRotate, '自动旋转恢复帧调度')
+  const rotateStyle = win.getComputedStyle(find('#btnRotate'))
+  check(rotateStyle.boxShadow.includes('inset') && !/box-shadow|all/.test(rotateStyle.transitionProperty) &&
+    rotateStyle.transitionProperty.includes('transform'), '自动旋转按钮保留选中阴影和按压反馈，阴影不参与渐变')
   check(true, '自动旋转恢复帧调度')
   await click('#btnRotate')
   await delay(1200)

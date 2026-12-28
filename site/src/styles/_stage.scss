@@ -45,6 +45,8 @@
 }
 /* 右侧工具按钮 44px，距页面上下左右边缘 12px，相邻间距 8px */
 .tool-btn { width: var(--tool-lg); height: var(--tool-lg); }
+// 开启自动旋转时直接显示选中阴影，避免首轮阴影过渡与模型绘制争用资源。
+#btnRotate { transition: background-color .16s, transform .16s; }
 #menuBtn, .tool-btn, #viewToggle { display: inline-flex; }
 .menu-btn [data-ico] { width: 16px; height: 16px; }
 .tool-btn [data-ico] { width: 24px; height: 24px; }
