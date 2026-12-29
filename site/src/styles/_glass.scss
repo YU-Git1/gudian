@@ -22,10 +22,10 @@
 /* 悬浮层与面板：毛玻璃底 */
 .sidebar, .inspector, .light-panel, .modal-card, .views, .peek-menu,
 .lead, .tool-btn, .tissue-step, #viewToggle, .jaw-dock, .toast,
-#preferences, #shareDialog {
+#preferences, #sourceModal, #shareDialog, #helpModal {
   -webkit-backdrop-filter: var(--ui-blur); backdrop-filter: var(--ui-blur);
 }
-.sidebar, .inspector, .light-panel, .modal-card, #preferences, #shareDialog {
+.sidebar, .inspector, .light-panel, .modal-card, #preferences, #sourceModal, #shareDialog, #helpModal {
   border-color: var(--glass-line);
 }
 /* 顶栏按钮：默认毛玻璃，悬停提亮 */
@@ -67,17 +67,17 @@
 /* 球体标签 */
 .tag, .stage .tag { background: var(--ui-glass); border-color: rgba(255, 255, 255, .16); -webkit-backdrop-filter: var(--ui-blur); backdrop-filter: var(--ui-blur); }
 /* 弹窗与设置 */
-#preferences, #shareDialog { background: var(--ui-glass); -webkit-backdrop-filter: var(--ui-blur); backdrop-filter: var(--ui-blur); }
+#preferences, #sourceModal, #shareDialog, #helpModal { background: var(--ui-glass); -webkit-backdrop-filter: var(--ui-blur); backdrop-filter: var(--ui-blur); }
 .pref-row:hover { background: rgba(255, 255, 255, .09); }
 #checkUpdate { background: rgba(255, 255, 255, .12); }
 #checkUpdate:hover { background: rgba(255, 255, 255, .2); }
-#prefClose:hover, #shareClose:hover { background: rgba(255, 255, 255, .14); }
+#prefClose:hover, #shareClose:hover, #sourceClose:hover, #helpClose:hover { background: rgba(255, 255, 255, .14); }
 
 /* ===== 修订：常规态图标无底色（仅悬停显示）；大面板背景模糊 16px，底色同毛玻璃配方 ===== */
 #app .icon-btn { background: transparent; }
 #app .icon-btn:hover { background: rgba(255, 255, 255, .12); }
 .sidebar, .inspector, .light-panel, .modal-card, .views, .peek-menu,
-.jaw-dock, #preferences, #shareDialog {
+.jaw-dock, #preferences, #sourceModal, #shareDialog, #helpModal {
   -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
 }
 

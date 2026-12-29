@@ -1,17 +1,17 @@
 /* 原生对话框负责焦点约束、键盘关闭和背景遮罩 */
-#preferences, #shareDialog {
+#preferences, #shareDialog, #sourceModal, #helpModal {
   width: min(472px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 32px);
   margin: auto; padding: 0 20px 20px; border: 1px solid var(--line); border-radius: 20px;
   background: #292929; color: var(--ink); font: inherit;
   box-shadow: 0 24px 90px #0003; overflow-y: auto; overscroll-behavior: contain;
 }
-#preferences[open], #shareDialog[open] { animation: reveal .2s var(--ease); }
-#preferences::backdrop { background: #0008; }
+#preferences[open], #shareDialog[open], #sourceModal[open], #helpModal[open] { animation: reveal .2s var(--ease); }
+#preferences::backdrop, #sourceModal::backdrop, #helpModal::backdrop { background: #0008; }
 .pref-head { display: flex; height: 56px; align-items: center; justify-content: space-between; }
 .pref-head h2 { font-size: 16px; line-height: 24px; font-weight: 550; margin: 0; }
-#prefClose, #shareClose { width: 32px; height: 32px; background: transparent; color: white; margin-right: -8px; }
-#prefClose:hover, #shareClose:hover { background: #414141; }
-#prefClose:focus:not(:focus-visible), #shareClose:focus:not(:focus-visible) { outline: none; }
+#prefClose, #shareClose, #sourceClose, #helpClose { width: 32px; height: 32px; background: transparent; color: white; margin-right: -8px; }
+#prefClose:hover, #shareClose:hover, #sourceClose:hover, #helpClose:hover { background: #414141; }
+#prefClose:focus:not(:focus-visible), #shareClose:focus:not(:focus-visible), #sourceClose:focus:not(:focus-visible), #helpClose:focus:not(:focus-visible) { outline: none; }
 #versionPane { display: flex; align-items: center; flex-direction: column; padding-top: 20px; min-height: 262px; }
 #versionPane .brand-mark { width: 48px; height: 48px; border-radius: 12px; }
 #versionPane strong { margin-top: 14px; font-size: 16px; font-weight: 600; line-height: 22px; }
@@ -28,5 +28,5 @@
 .pref-row small, .pref-row i:last-child { margin-left: auto; color: #aaa; }
 .pref-row small + i:last-child { margin-left: 0; }
 @media (max-width: 400px) {
-  #preferences, #shareDialog { padding-inline: 14px; }
+  #preferences, #shareDialog, #sourceModal, #helpModal { padding-inline: 14px; }
 }

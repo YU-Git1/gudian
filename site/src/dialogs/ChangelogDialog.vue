@@ -4,16 +4,23 @@ import Icon from '../components/Icon.vue'
 import changes from './changes.json'
 
 const { state, dialogs } = useAtlas()
+const emit = defineEmits<{ back: [] }>()
+
+function back() {
+  dialogs.closeModal()
+  emit('back')
+}
 </script>
 
 <template>
-  <div id="changelogModal" class="modal" :hidden="!state.changelogOpen" :inert="!state.changelogOpen"
-    :aria-hidden="!state.changelogOpen" @click.self="dialogs.closeModal">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="clTitle">
-      <header class="modal-head">
-        <h3 id="clTitle">更新日志</h3>
-        <button id="clClose" class="icon-btn" data-ico="close" aria-label="关闭更新日志" @click="dialogs.closeModal"><Icon name="close" /></button>
-      </header>
+  <section id="changelogModal" class="view-page" :hidden="!state.changelogOpen" :inert="!state.changelogOpen"
+    :aria-hidden="!state.changelogOpen" role="dialog" aria-modal="true" aria-labelledby="clTitle">
+    <header class="view-page-head">
+      <button id="clBack" type="button" class="icon-btn" aria-label="返回版本信息" @click="back"><Icon name="prev" /></button>
+      <h2 id="clTitle">更新日志</h2>
+      <button id="clClose" type="button" class="icon-btn" aria-label="关闭更新日志" @click="dialogs.closeModal"><Icon name="close" /></button>
+    </header>
+    <div class="view-page-body">
       <ol class="cl-list">
         <li v-for="(entry, index) in changes" :key="entry.version" class="cl-item">
           <div class="cl-head">
@@ -24,5 +31,5 @@ const { state, dialogs } = useAtlas()
         </li>
       </ol>
     </div>
-  </div>
+  </section>
 </template>

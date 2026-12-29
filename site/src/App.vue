@@ -39,5 +39,5 @@ const share = useTemplateRef('share')
   <PreferencesDialog ref="preferences" />
   <HelpDialog />
   <SourceDialog />
-  <ChangelogDialog />
+  <ChangelogDialog @back="preferences?.open(true)" />
 </template>

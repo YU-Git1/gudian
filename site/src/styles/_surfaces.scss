@@ -3,9 +3,6 @@
 :root { scrollbar-color: #575757 transparent; scrollbar-width: thin; }
 .modal-card { background: var(--panel); }
 .modal-head { position: sticky; top: -1px; z-index: 3; background: var(--panel); padding: 4px 0 8px; }
-.help-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-block: 4px 14px; }
-.help-actions .data-btn { height: 38px; padding: 0 2px; gap: 4px; font-size: 13px; }
-.help-actions i { width: 16px; height: 16px; }
 .tag { background: #292929f2; color: white; border-color: #ffffff2b; font-weight: 500; }
 .tag.sel, .stage:is(.bone, .pro) .tag.sel { color: white; background: #274b9d; border-color: #95b7ff; }
 .tip { background: #fafafa; color: #171717; border-radius: 4px; font-size: 14px; font-weight: 500; }

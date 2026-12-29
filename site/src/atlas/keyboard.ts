@@ -39,7 +39,9 @@ export function useKeyboard(state: AtlasState, panels: Panels, selection: Select
     nextTick(() => {
       const modal = document.getElementById(modalIds[name])!
       modal.querySelector('button')?.focus({ preventScroll: true })
-      modal.querySelector('.modal-card')!.scrollTop = 0
+      const scroller = modal.querySelector<HTMLElement>('.modal-card, .view-page-body')
+      if (scroller) scroller.scrollTop = 0
+      else if (modal instanceof HTMLElement) modal.scrollTop = 0
     })
   }
 
