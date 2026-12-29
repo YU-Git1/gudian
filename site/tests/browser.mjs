@@ -375,6 +375,27 @@ async function checkCatalogTabs() {
   check(track.scrollLeft > 0 && track.classList.contains('fade-left'), '鼠标滚轮可横向滚动分类条并显示左侧渐隐')
   track.scrollLeft = 0
   await painted()
+  // 点到最后一个可见分类时向前推一格，把下一个分类露出来；往回点时把前一个分类露出来。
+  await click('[data-filter="mouth"]')
+  await until(() => {
+    const box = track.getBoundingClientRect()
+    const mouth = find('[data-filter="mouth"]').getBoundingClientRect()
+    const ear = find('[data-filter="ear"]').getBoundingClientRect()
+    return mouth.left >= box.left && mouth.right <= box.right && ear.left >= box.left && ear.right <= box.right + 1 && track.scrollLeft > 0
+  }, '选中口部后自动向前推一格露出外耳')
+  check(find('[data-filter="mouth"]').classList.contains('active') && atlas().state.filter === 'mouth',
+    '靠右分类选中后连相邻的下一个分类一并可见')
+  await click('[data-filter="muscle"]')
+  await until(() => {
+    const box = track.getBoundingClientRect()
+    const prev = find('[data-filter="teeth"]').getBoundingClientRect()
+    const active = find('[data-filter="muscle"]').getBoundingClientRect()
+    return prev.left >= box.left && prev.right <= box.right && active.left >= box.left && active.right <= box.right
+  }, '点回靠左的肌肉后自动向后推一格露出牙齿')
+  check(find('[data-filter="muscle"]').classList.contains('active') && atlas().state.filter === 'muscle',
+    '靠左分类选中后连相邻的前一个分类一并可见')
+  await click('[data-filter="bone"]')
+  await until(() => track.scrollLeft === 0, '分类条复位到骨骼')
   await click('[data-filter="parotid"]')
   await until(() => {
     const box = track.getBoundingClientRect()
@@ -759,6 +780,27 @@ async function run() {
     check(atlas().state.filter === 'ear' && visible().length === 54 &&
       [...win.document.querySelectorAll('.tabs .tab')].every(tab => tab.getBoundingClientRect().top === find('[data-filter="ear"]').getBoundingClientRect().top),
       '手机点选分类后完整可见、保持单行且不改变模型显隐')
+    // 目录卡片底部空白区域左右滑动：左滑下一个分类、右滑上一个分类；从分件行上起滑不切换。
+    await click('[data-filter="mouth"]')
+    await until(() => atlas().state.filter === 'mouth', '切到口部')
+    const swipe = (target, dx) => {
+      const el = typeof target === 'string' ? find(target) : target
+      const box = find('#partList').getBoundingClientRect()
+      const x = box.left + box.width / 2, y = box.bottom - 12
+      for (const [type, px] of [['pointerdown', x], ['pointermove', x + dx], ['pointerup', x + dx]]) {
+        el.dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'touch', pointerId: 11, isPrimary: true, clientX: px, clientY: y }))
+      }
+    }
+    swipe('#partList', -90)
+    await until(() => atlas().state.filter === 'ear', '左滑切到下一个分类')
+    check(find('[data-filter="ear"]').classList.contains('active') && visible().length === 54,
+      '列表空白处左滑切换到下一个分类并保持显隐')
+    swipe('#partList', 90)
+    await until(() => atlas().state.filter === 'mouth', '右滑切回上一个分类')
+    check(find('[data-filter="mouth"]').classList.contains('active'), '列表空白处右滑切回上一个分类')
+    swipe(find('#partList .row'), 90)
+    await delay(120)
+    check(atlas().state.filter === 'mouth', '从分件行上起滑不触发分类切换')
     await click('[data-filter="bone"]')
   }
   await click('#sidebarClose')

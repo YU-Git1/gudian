@@ -36,6 +36,40 @@ function filter(category: Category) {
   nextTick(() => revealActive())
 }
 
+/** 在列表空白区域左右滑动，切换到上一个/下一个分类。 */
+const swipe = { id: -1, x: 0, y: 0, axis: '' as '' | 'x' | 'y' }
+function swipeStart(event: PointerEvent) {
+  if (event.pointerType === 'mouse' || !event.isPrimary) return
+  const target = event.target as HTMLElement
+  if (target.closest('.row, button, a, input, .section-head, .list-sec')) return
+  swipe.id = event.pointerId
+  swipe.x = event.clientX
+  swipe.y = event.clientY
+  swipe.axis = ''
+}
+function swipeMove(event: PointerEvent) {
+  if (event.pointerId !== swipe.id || swipe.axis) return
+  const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y
+  if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
+  swipe.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y'
+}
+function swipeEnd(event: PointerEvent) {
+  if (event.pointerId !== swipe.id) return
+  const dx = event.clientX - swipe.x
+  const horizontal = swipe.axis === 'x'
+  swipe.id = -1
+  swipe.axis = ''
+  if (!horizontal || Math.abs(dx) < 44) return
+  const index = categories.findIndex(category => category.id === state.filter)
+  const next = categories[index + (dx < 0 ? 1 : -1)]
+  if (next) filter(next.id)
+}
+function swipeCancel(event: PointerEvent) {
+  if (event.pointerId !== swipe.id) return
+  swipe.id = -1
+  swipe.axis = ''
+}
+
 /** 分类条超出宽度时在可滚动一侧显示渐隐提示。 */
 function updateFade() {
   const el = tabs.value
@@ -44,17 +78,29 @@ function updateFade() {
   fade.right = el.scrollLeft < el.scrollWidth - el.clientWidth - 1
 }
 
-/** 把选中的分类完整滚入分类条可视范围。 */
+/**
+ * 把选中的分类完整滚入分类条可视范围；若它靠边，再顺带把相邻的前/后一个分类露出来，
+ * 点最右的可见项时整条自动向前推一格，点最左的可见项时自动向后推一格。
+ */
 function revealActive(instant = false) {
   const el = tabs.value
-  const tab = el?.querySelector<HTMLElement>('.tab.active')
-  if (!el || !tab) return
+  const active = el?.querySelector<HTMLElement>('.tab.active')
+  if (!el || !active) return
+  const buttons = Array.from(el.querySelectorAll<HTMLElement>('.tab'))
+  const index = buttons.indexOf(active)
   const box = el.getBoundingClientRect()
-  const rect = tab.getBoundingClientRect()
+  const rect = active.getBoundingClientRect()
+  const prev = index > 0 ? buttons[index - 1].getBoundingClientRect() : null
+  const next = index < buttons.length - 1 ? buttons[index + 1].getBoundingClientRect() : null
   const pad = 12
+  const minLeft = box.left + pad, maxRight = box.right - pad
   let left = el.scrollLeft
-  if (rect.left < box.left + pad) left += rect.left - box.left - pad
-  else if (rect.right > box.right - pad) left += rect.right - box.right + pad
+  // 选中项贴边或相邻项被裁切时，多推一格把相邻项完整露出来，避免点到边缘项时分类条完全静止。
+  if (next && (rect.right > maxRight - 16 || next.right > maxRight)) left += next.right - maxRight
+  else if (prev && (rect.left < minLeft + 16 || prev.left < minLeft)) left += prev.left - minLeft
+  // 相邻项已完整可见时，只把选中项自身滚入视野。
+  else if (rect.left < minLeft) left -= minLeft - rect.left
+  else if (rect.right > maxRight) left += rect.right - maxRight
   const target = Math.max(0, Math.min(left, el.scrollWidth - el.clientWidth))
   if (Math.abs(target - el.scrollLeft) < 1) return
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -172,7 +218,8 @@ onBeforeUnmount(() => tabObserver?.disconnect())
     <div id="dentalActions" class="dental-actions" :hidden="searching || state.filter === 'bone'">
       <GroupActions v-if="state.filter !== 'bone'" :group="state.filter" />
     </div>
-    <div id="partList" ref="list" class="list" role="group" @pointerleave="hover(null)">
+    <div id="partList" ref="list" class="list" role="group" @pointerleave="hover(null)"
+      @pointerdown="swipeStart" @pointermove="swipeMove" @pointerup="swipeEnd" @pointercancel="swipeCancel">
       <template v-if="searching">
         <template v-for="section in results" :key="section.name">
           <div class="list-sec" role="presentation">{{ section.name }}<span>{{ section.parts.length }}</span></div>
