@@ -47,8 +47,9 @@
   .toast { top: calc(56px + env(safe-area-inset-top)); }
 
   .light-panel {
-    left: auto; right: calc(10px + var(--tool-lg) + 10px); top: calc(52px + env(safe-area-inset-top)); bottom: calc(10px + env(safe-area-inset-bottom));
-    width: min(304px, 46vw); padding: 12px 14px; overflow-y: auto; transform: translateX(calc(100% + 24px));
+    left: auto; right: var(--landscape-panel-right);
+    top: calc(52px + env(safe-area-inset-top)); bottom: calc(10px + env(safe-area-inset-bottom));
+    width: var(--landscape-panel-width); padding: 12px 14px; overflow-y: auto; transform: translateX(calc(100% + 24px));
   }
   .light-panel.open { transform: none; }
 

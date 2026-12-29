@@ -36,7 +36,11 @@
   #app .scrim { z-index: 65; }
 }
 @media (max-width: bp.$mobile) and (max-height: bp.$landscape-height) {
-  #app .light-panel { top: 58px; width: min(360px,48vw); bottom: auto; max-height: calc(100dvh - 66px); }
+  #app .light-panel {
+    top: calc(58px + env(safe-area-inset-top)); right: var(--landscape-panel-right);
+    width: var(--landscape-panel-width); bottom: auto;
+    max-height: calc(100dvh - 66px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
   .light-panel .lp-head { padding-block: 0 4px; }
   .light-panel .lp-main { margin-block: 8px; }
   .light-panel .lp-dial { width: 108px; }

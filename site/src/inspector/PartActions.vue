@@ -5,7 +5,7 @@ import { useAtlas } from '../atlas/useAtlas'
 defineProps<{ compact?: boolean; more?: boolean }>()
 const { selection, modes, state } = useAtlas()
 const { isolated } = selection
-const focused = computed(() => state.selected === state.focusId)
+const focused = computed(() => !!state.selected && state.selected === state.focusId)
 const hidden = computed(() => !!state.selected && state.hidden.has(state.selected))
 const actions = computed(() => [
   {

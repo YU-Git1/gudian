@@ -20,6 +20,7 @@ interface Snapshot {
   autoRotate: boolean
   selected: string | null
   xray: AtlasState['xray']
+  teethActive: DentalMode | null
 }
 
 export function createModes(
@@ -34,6 +35,7 @@ export function createModes(
     saved.set(group, {
       hidden: new Set(state.hidden), spread: state.spread, camera: snapshot(),
       autoRotate: state.autoRotate, selected: state.selected, xray: state.xray,
+      teethActive,
     })
   }
 
@@ -68,6 +70,9 @@ export function createModes(
     state.spread = previous?.spread ?? false
     state.autoRotate = previous?.autoRotate ?? false
     state.xray = previous?.xray ?? null
+    // 恢复分类时同步牙列模式标记，避免下次切换牙列覆盖最初保存的状态。
+    const dentalActive = group === 'teeth' ? null : previous?.teethActive ?? null
+    teethActive = dentalActive && dentalActive === dental.value ? dentalActive : null
     if (previous?.selected && !state.hidden.has(previous.selected)) selection.select(previous.selected, false)
     panels.cancelSettle()
     afterLayout(rig => previous?.camera ? rig.restore(previous.camera) : rig.preset('third', 520))

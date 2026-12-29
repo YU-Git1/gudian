@@ -3,6 +3,12 @@
 @media (max-width: bp.$mobile) and (max-height: bp.$landscape-height) {
   /* 横屏可用高度较短：工具与组织控制横向并排，保持 44px 工具圆钮与 36px 加减按钮，
      整体最高 200px，为底部详情栏、下颌开合条和安全区域留出独立空间。 */
+  /* 完整工具区为三列（工具列 + 五官/肌肉两列），光影面板按工具区总宽与安全区停靠在其左侧。 */
+  :root {
+    --landscape-tools: calc(var(--tool-lg) + 8px + var(--tool-lg) * 2 + 6px);
+    --landscape-panel-right: calc(max(12px, env(safe-area-inset-right)) + var(--landscape-tools) + 8px);
+    --landscape-panel-width: min(360px, calc(100vw - var(--landscape-panel-right) - 130px));
+  }
   .stage-tools { flex-direction: row; align-items: flex-start; gap: 8px; }
   .tissue-tools { flex-direction: row; align-items: flex-start; gap: 6px; }
   /* 横屏低高度：滑杆与操作栏合成同一条底栏，低频操作收进「更多」 */

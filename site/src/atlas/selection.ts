@@ -12,6 +12,7 @@ interface IsolateSnapshot {
   autoRotate: boolean
   xray: AtlasState['xray']
   selected: string | null
+  focusId: string | null
 }
 
 export function createSelection(
@@ -100,6 +101,7 @@ export function createSelection(
       isolatedSaved = {
         hidden: new Set(state.hidden), spread: state.spread, camera: snapshot?.(),
         autoRotate: state.autoRotate, xray: state.xray, selected: state.selected,
+        focusId: state.focusId,
       }
     }
     isolatedId = part.id
@@ -122,10 +124,12 @@ export function createSelection(
     state.hidden = new Set(previous.hidden)
     state.spread = previous.spread
     state.autoRotate = previous.autoRotate
-    state.focusId = null
     // 选中对象与详情面板回到进入前且与还原后的可见状态一致。
     const target = previous.selected && !state.hidden.has(previous.selected) ? previous.selected : null
     if (target !== state.selected) select(target, false)
+    // 按进入前的选中项与还原后的显隐同步聚焦标记，不额外触发取景动画。
+    state.focusId = previous.focusId && previous.focusId === target && !state.hidden.has(previous.focusId)
+      ? previous.focusId : null
     state.xray = previous.xray
     panels.cancelSettle()
     afterLayout(rig => previous.camera ? rig.restore(previous.camera) : rig.preset('third', 520))

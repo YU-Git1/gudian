@@ -4,7 +4,7 @@ import { createState } from '../src/atlas/state.ts'
 import { createSelection } from '../src/atlas/selection.ts'
 import { createModes } from '../src/atlas/modes.ts'
 import { matchingLayer, parts, viewLayers } from '../src/model/parts.ts'
-import { hideExcept, isOnlyGroup } from '../src/model/visibility.ts'
+import { dentalMode, hideExcept, isOnlyGroup } from '../src/model/visibility.ts'
 import { muscleSections, organSections } from '../src/model/tissue.ts'
 
 function setup() {
@@ -18,8 +18,8 @@ function setup() {
     snapshot: () => ({ position: actions.length }),
     restore: saved => actions.push(['restore', saved.position]),
     preset: view => actions.push(['preset', view]),
-    fit: () => actions.push(['fit']),
-    focus: id => actions.push(['focus', id]),
+    fit: () => { state.focusId = null; actions.push(['fit']) },
+    focus: id => { state.focusId = id; actions.push(['focus', id]) },
     offset: () => actions.push(['offset']),
   }
   const afterLayout = callback => callback(camera)
@@ -376,4 +376,99 @@ test('仅看某一分类时选择其它分类分件只补显目标，不显示�
   assert.equal(organ.state.selected, 'P01')
   assert.equal(organ.state.hidden.has('P01'), false)
   assert.equal(organ.state.hidden.has('P02'), true)
+})
+
+test('牙列与三分类嵌套切换保留最初进入牙列前的状态（仅看返回与分类恢复两种路径）', () => {
+  for (const entry of ['spread', 'arch']) {
+    for (const group of ['muscle', 'organ', 'soft']) {
+      for (const via of ['onlyGroup', 'allGroup']) {
+        const { state, selection, modes, actions } = setup()
+        selection.select('P22')
+        selection.togglePart('P01')
+        selection.toggleXray('others')
+        state.autoRotate = true
+        const before = [...state.hidden].sort()
+        const other = entry === 'spread' ? 'arch' : 'spread'
+
+        modes.teeth(entry)
+        modes.onlyGroup(group)
+        assert.equal(modes.canRestore(group), true)
+        if (via === 'onlyGroup') modes.onlyGroup(group)
+        else modes.allGroup(group)
+        // 分类返回后回到进入分类前的牙列摆位，且牙列原始快照仍在。
+        assert.equal(dentalMode(state.hidden, state.spread), entry)
+        assert.equal(state.spread, entry === 'spread')
+        assert.equal(modes.canRestore(group), false)
+        assert.equal(state.xray, null)
+        assert.equal(state.autoRotate, false)
+
+        // 在恢复后的牙列模式间切换再退出，仍回到最初进入牙列前的自定义状态。
+        modes.teeth(other)
+        modes.teeth(other)
+        assert.deepEqual([...state.hidden].sort(), before, `${entry}/${group}/${via} 退出牙列`)
+        assert.equal(state.spread, false)
+        assert.equal(state.selected, 'P22')
+        assert.equal(state.xray, 'others')
+        assert.equal(state.autoRotate, true)
+        assert.deepEqual(actions.at(-1), ['restore', 1])
+      }
+    }
+  }
+})
+
+test('牙列中添加非牙组织后退出牙列，下次恢复目标更新为混合显示', () => {
+  const count = state => parts.length - state.hidden.size
+  const { state, modes } = setup()
+  modes.teeth('spread')
+  modes.addOrgans()
+  assert.equal(state.spread, false)
+  const mixed = [...state.hidden].sort()
+  modes.teeth('spread')
+  modes.teeth('spread')
+  assert.deepEqual([...state.hidden].sort(), mixed)
+  assert.equal(count(state), 34)
+
+  modes.teeth('arch')
+  modes.addMuscle()
+  const mixedMuscle = [...state.hidden].sort()
+  modes.teeth('arch')
+  modes.teeth('arch')
+  assert.deepEqual([...state.hidden].sort(), mixedMuscle)
+})
+
+test('独立显示恢复同步进入前的聚焦状态，聚焦起点一次点击回全局且镜头不被覆盖', () => {
+  for (const focusedBefore of [true, false]) {
+    const { state, selection, modes, actions } = setup()
+    selection.select('P01')
+    if (focusedBefore) state.focusId = 'P01'
+    else {
+      selection.focus('P01')
+      state.focusId = null
+    }
+    const cameraIndex = actions.length
+    selection.isolate()
+    modes.choose('P02', true)
+    assert.equal(selection.restoreIsolated(), true)
+    assert.equal(state.selected, 'P01')
+    assert.equal(state.hidden.size, 121)
+    assert.equal(state.focusId, focusedBefore ? 'P01' : null)
+    assert.deepEqual(actions.at(-1), ['restore', cameraIndex])
+    const beforeToggle = actions.length
+    selection.toggleFocus()
+    if (focusedBefore) {
+      assert.equal(state.focusId, null)
+      assert.deepEqual(actions.slice(beforeToggle), [['fit']])
+    } else {
+      assert.equal(state.focusId, 'P01')
+      assert.deepEqual(actions.slice(beforeToggle), [['focus', 'P01']])
+    }
+  }
+})
+
+test('未选中分件时独立显示不记录快照，恢复返回 false', () => {
+  const { state, selection } = setup()
+  state.focusId = 'P01'
+  selection.isolate()
+  assert.equal(selection.restoreIsolated(), false)
+  assert.equal(state.focusId, 'P01')
 })
