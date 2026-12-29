@@ -44,7 +44,7 @@
   .peek-head { flex: 1; min-width: 0; }
   .peek-acts { flex: none; }
   .peek-act { flex: none; height: 36px; padding: 0 12px; font-size: 12.5px; }
-  .toast { top: calc(56px + env(safe-area-inset-top)); }
+  .toast { top: calc(56px + env(safe-area-inset-top)); bottom: auto; }
 
   .light-panel {
     left: auto; right: var(--landscape-panel-right);
@@ -67,7 +67,7 @@
   /* 三维视口：整屏铺满，面板以悬浮窗叠在上面 */
   .stage { position: absolute; inset: 0; border: 0; border-radius: 0; box-shadow: none; }
 
-  .toast { top: 66px; }
+  .toast { top: auto; }
   .tip { display: block; }
   .tag { height: 26px; padding: 0 10px 0 7px; font-size: 12px; }
 
