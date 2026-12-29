@@ -58,7 +58,8 @@ function apply(values: Partial<Light>) {
       <div class="lp-sliders">
         <LightSlider v-for="slider in sliders" :key="slider.id"
           :id="slider.id" :min="slider.min" :max="slider.max" :step="slider.step" :label="slider.label"
-          :value="light[slider.key]" :reset="defaults[slider.key]" @change="apply({ [slider.key]: $event })" />
+          :value="slider.key === 'ambient' && scope ? 0 : light[slider.key]" :reset="defaults[slider.key]"
+          :disabled="slider.key === 'ambient' && scope" @change="apply({ [slider.key]: $event })" />
       </div>
     </div>
     <div class="lp-presets" role="group" aria-label="光照预设">

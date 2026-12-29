@@ -96,14 +96,15 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
       shadow.radius = pro ? 10 : 6
       lastAz = NaN
     }
-    const ambient = light.ambient / 100
     const scope = pro && light.kind === 'scope'
+    // 内窥镜光源在封闭腔体内只有镜头自带光源，不存在外界环境光，环境系数强制归零。
+    const ambient = scope ? 0 : light.ambient / 100
     if (light.temp !== cachedTemp) {
       cachedTemp = light.temp
       keyLight.color.copy(lightColor(light.temp))
     }
     // 柔和摄影棚布光：略降主光、抬高补光与环境光，避免硬质高光与眼眶/鼻底/口角死黑。
-    // 内窥镜只保留镜头侧主光与环境底光，关掉补光、轮廓光和投影，避免从背侧垫亮。
+    // 内窥镜只保留镜头侧主光，关掉补光、轮廓光、投影与环境底光，避免从背侧垫亮。
     // 亮度按等倍率感受递增（每档约 ×1.259），避免低档变化过猛、高档几乎无感。
     keyLight.intensity = (pro ? 1.68 : 1.74) * brightnessScale(light.bright) * (scope ? 0.86 : 1)
     shadow.intensity = scope ? 0 : (pro ? 0.80 : 0.62)

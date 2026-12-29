@@ -81,7 +81,8 @@ test('专业模式内窥镜光源跟随镜头，关闭补光轮廓光与投影',
   assert.ok(position.distanceTo(towardCamera) < 1e-6, '主光位于镜头一侧')
   assert.ok(keyLight.intensity > 0)
   assert.deepEqual([fillLight.intensity, rimLight.intensity, keyLight.shadow.intensity], [0, 0, 0])
-  assert.ok(hemiLight.intensity > 0 && scene.environmentIntensity > 0)
+  // 内窥镜在封闭腔体内没有环境光：即使环境滑杆非零，半球光与环境贴图也归零。
+  assert.deepEqual([hemiLight.intensity, scene.environmentIntensity], [0, 0])
   // 切回常规光源完整恢复棚拍布光。
   lights.apply(studio, 'pro')
   assert.deepEqual([keyLight.position.toArray(), keyLight.intensity, keyLight.shadow.intensity], original)

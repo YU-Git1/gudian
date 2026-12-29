@@ -9,6 +9,7 @@ const props = defineProps<{
   max: number
   step: number
   reset: number
+  disabled?: boolean
 }>()
 const emit = defineEmits<{ change: [value: number] }>()
 const bubble = ref({ left: '', text: '', show: false })
@@ -35,7 +36,7 @@ onUnmounted(() => clearTimeout(timer))
 <template>
   <label class="lp-row">
     <span>{{ label }}</span>
-    <input :id="id" type="range" :min="min" :max="max" :step="step" :value="value"
+    <input :id="id" type="range" :min="min" :max="max" :step="step" :value="value" :disabled="disabled"
       :class="{ temp: id === 'lightTemp' }" :aria-label="label === '环境' ? '环境光' : label"
       @input="change($event)" @pointerdown="show($event.currentTarget as HTMLInputElement)" @dblclick="change($event, true)">
     <span class="lp-bub" :class="{ show: bubble.show }" :style="{ left: bubble.left }" aria-hidden="true">{{ bubble.text }}</span>
