@@ -4,7 +4,7 @@ import { PerspectiveCamera, Scene, Vector3 } from 'three'
 import { brightnessScale, defaultLight, lightMatches, presetLight, presets, renderModes } from '../src/lighting/light.ts'
 import { bundleSpan } from '../src/model/geometry.ts'
 import { parts } from '../src/model/parts.ts'
-import { createLights } from '../src/scene/lights.ts'
+import { createLights, scopeBeam, scopeExposure } from '../src/scene/lights.ts'
 
 test('三种模式共用五个光位，专业柔光可独立复位', () => {
   assert.deepEqual(Object.values(renderModes), ['原色模式', '彩色模式', '专业模式'])
@@ -65,37 +65,55 @@ test('环境光调到 0 时关闭全部环境光，只保留主光', () => {
   }
 })
 
-test('专业模式内窥镜光源跟随镜头，关闭补光轮廓光与投影', () => {
+test('专业模式内窥镜为镜头处聚光，随镜头移动、近亮远暗，关闭辅光投影与环境光', () => {
   const scene = new Scene(), camera = new PerspectiveCamera(), center = new Vector3(2, -3, 4)
   camera.position.set(120, 80, 600)
   camera.lookAt(center)
+  camera.updateMatrixWorld()
   const lights = createLights(scene, camera, center)
-  const { keyLight, fillLight, rimLight, hemiLight } = lights
+  const { keyLight, scopeLight, fillLight, rimLight, hemiLight } = lights
   const studio = presetLight('pro')
   lights.apply(studio, 'pro')
-  const original = [keyLight.position.toArray(), keyLight.intensity, keyLight.shadow.intensity]
-  const scopeLight = { ...studio, kind: 'scope' }
-  lights.apply(scopeLight, 'pro')
-  const towardCamera = new Vector3(0, 0, 1).applyQuaternion(camera.quaternion)
-  const position = keyLight.position.clone().sub(center).normalize()
-  assert.ok(position.distanceTo(towardCamera) < 1e-6, '主光位于镜头一侧')
-  assert.ok(keyLight.intensity > 0)
-  assert.deepEqual([fillLight.intensity, rimLight.intensity, keyLight.shadow.intensity], [0, 0, 0])
-  // 内窥镜在封闭腔体内没有环境光：即使环境滑杆非零，半球光与环境贴图也归零。
-  assert.deepEqual([hemiLight.intensity, scene.environmentIntensity], [0, 0])
+  const original = [keyLight.position.toArray(), keyLight.intensity, keyLight.shadow.intensity,
+    keyLight.castShadow, rimLight.castShadow]
+  const scopeState = { ...studio, kind: 'scope' }
+  lights.apply(scopeState, 'pro')
+  // 聚光悬在视线前方、距模型中心一个悬距处，光轴沿视线，带平方反比衰减与光锥。
+  assert.ok(camera.position.distanceTo(center) > scopeBeam.standoff)
+  assert.ok(Math.abs(scopeLight.position.distanceTo(center) - scopeBeam.standoff) < 1e-6)
+  const aim = scopeLight.target.position.clone().sub(scopeLight.position).normalize()
+  assert.ok(aim.distanceTo(new Vector3(0, 0, -1).applyQuaternion(camera.quaternion)) < 1e-6)
+  assert.equal(scopeLight.decay, 2)
+  assert.equal(scopeLight.angle, scopeBeam.angle)
+  assert.ok(scopeLight.penumbra > 0 && scopeLight.intensity > 0)
+  const front = scopeBeam.standoff - scopeBeam.front
+  assert.ok(Math.abs(scopeLight.intensity - scopeExposure * brightnessScale(studio.bright) * front * front) < 1e-3)
+  // 仅保留聚光：平行主光、补光、轮廓光、投影与环境光全部关闭。
+  assert.deepEqual([keyLight.intensity, fillLight.intensity, rimLight.intensity, hemiLight.intensity,
+    scene.environmentIntensity, keyLight.shadow.intensity], [0, 0, 0, 0, 0, 0])
+  assert.deepEqual([keyLight.castShadow, rimLight.castShadow], [false, false])
   // 切回常规光源完整恢复棚拍布光。
   lights.apply(studio, 'pro')
-  assert.deepEqual([keyLight.position.toArray(), keyLight.intensity, keyLight.shadow.intensity], original)
+  assert.deepEqual([keyLight.position.toArray(), keyLight.intensity, keyLight.shadow.intensity,
+    keyLight.castShadow, rimLight.castShadow], original)
+  assert.equal(scopeLight.intensity, 0)
   assert.ok(fillLight.intensity > 0 && rimLight.intensity > 0)
-  // 镜头转动后内窥镜主光继续跟随。
-  lights.apply(scopeLight, 'pro')
+  // 镜头移动/转动后聚光继续跟随：灯头始终在视线前方、距中心一个悬距处。
+  lights.apply(scopeState, 'pro')
   camera.position.set(-260, 40, 520)
   camera.lookAt(center)
   camera.updateMatrixWorld()
-  lights.orient(scopeLight)
-  const next = keyLight.position.clone().sub(center).normalize()
-  assert.ok(next.distanceTo(new Vector3(0, 0, 1).applyQuaternion(camera.quaternion)) < 1e-6)
-  assert.ok(next.distanceTo(position) > 0.1)
+  lights.orient(scopeState)
+  assert.ok(Math.abs(scopeLight.position.distanceTo(center) - scopeBeam.standoff) < 1e-6)
+  const moved = scopeLight.target.position.clone().sub(scopeLight.position).normalize()
+  assert.ok(moved.distanceTo(new Vector3(0, 0, -1).applyQuaternion(camera.quaternion)) < 1e-6)
+  assert.notDeepEqual(scopeLight.position.toArray(), [0, 0, 0])
+  // 相机深入内窥范围（距中心小于灯头悬距）时，灯头贴在相机位置避免钻进模型内部。
+  camera.position.set(60, 0, 50)
+  camera.lookAt(center)
+  camera.updateMatrixWorld()
+  lights.orient(scopeState)
+  assert.ok(scopeLight.position.distanceTo(camera.position) < 1e-6)
 })
 
 test('全部肌束都能归一化纵向坐标，轮匝肌保留负值起点', () => {

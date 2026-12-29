@@ -141,7 +141,7 @@ export function provideAtlas() {
       __atlas: {
         scene, camera: rig.camera, controls: rig.controls, VIEWS: views, state,
         viewRegion: viewport.region, layout: viewport.layout, viewLayers, entries: model.entries,
-        keyLight: lights.keyLight, hemiLight: lights.hemiLight, rimLight: lights.rimLight, fillLight: lights.fillLight,
+        keyLight: lights.keyLight, scopeLight: lights.scopeLight, hemiLight: lights.hemiLight, rimLight: lights.rimLight, fillLight: lights.fillLight,
         applyLight: () => setLight({}), setRenderMode, setLight, reframe: rig.reframe, layer: modes.layer,
         syncA11y: () => nextTick(), __perf: viewer.perf,
       },
