@@ -25,7 +25,7 @@
 ## 三、每次收工流程（改完必须做）
 
 1. 修改 `site/src/` 下的对应模块。在 `site/` 运行测试并验证界面。
-2. 有可见变化时递增 `site/package.json` 的版本号并同步锁文件、`site/src/dialogs/changes.json` 和 `更新日志.md`。运行 `npm run release` 生成两个入口，`npm run verify` 核验一致性。
+2. **版本号只在用户说「发布」时才递增**：日常小改动只改 `site/src/` 并跑测试、必要时重新 `npm run build` 本地预览，**不递增** `site/package.json` / 锁文件版本，也不写 `changes.json` 与 `更新日志.md`、不打包 `交付/`。等用户明确说「改发布」/「发布」后，再一次性递增版本号并同步锁文件、`site/src/dialogs/changes.json`、`更新日志.md`，运行 `npm run release` 生成两个入口、`npm run verify` 核验一致性、重新打包交付包与更新文档。
 3. 重新打包 `交付/骨点-v<版本>-分享版/骨点-v<版本>-分享版-发布包.zip`（旧版本包在本地保留作历史；当前版本的发布包上传到 GitHub Releases，不入库）。
 4. 在仓库根目录按 `master` 分步提交（单仓库，原 `site/` 独立仓库已停用）。只提交源码、脚本、文档与设计稿；`site/assets/`、`site/index.html`、`site/share/index.html`、`site/dist*/` 和 `交付/` 均为本地生成物，不提交。提交信息写清平台与改动。
 5. 需要线上展示时只发布两个 HTML 入口，保留 `/share/` 路径，不上传源码、依赖和 Git 元数据（链接以发布工具返回的 `shareLink` 为准）。
