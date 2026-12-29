@@ -100,6 +100,8 @@ export function createPanels(state: AtlasState, afterLayout: AfterLayout) {
   function selectionChanged(selected: boolean, openSheet = true) {
     if (!state.mobile) return desktopInspector(selected)
     if (!selected) return closeInspector()
+    // 手机端选中分件时收起左侧目录抽屉，只保留底部分件详情，避免两个面板同时显示。
+    if (state.sidebarOpen) state.sidebarOpen = false
     if (openSheet && !state.sheetOpen) {
       state.sheetOpen = true
       state.sheetExpanded = false

@@ -124,3 +124,17 @@ test('手机端未打开详情时展开目录保持原投影平移；桌面端�
   assert.equal(desktop.sideCollapsed, true)
   assert.deepEqual(second.calls, [])
 })
+
+test('手机端目录抽屉打开时选中分件，收起目录只保留底部详情', async t => {
+  const state = {
+    mobile: true, sidebarOpen: true, sideCollapsed: false, searchOpen: false,
+    sheetOpen: false, sheetExpanded: false,
+  }
+  const { panels, calls, settle } = setup(t, state)
+  panels.selectionChanged(true)
+  await settle()
+  assert.equal(state.sidebarOpen, false)
+  assert.equal(state.sheetOpen, true)
+  assert.equal(state.sheetExpanded, false)
+  assert.deepEqual(calls, [['fit', 340]])
+})
