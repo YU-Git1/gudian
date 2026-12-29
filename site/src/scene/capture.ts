@@ -33,15 +33,17 @@ function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
   ctx.closePath()
 }
 
-/** 按 420px 预览宽度对应到 1200×1600 输出：左上间距 8、整体 68×32、图标 32、间隔 4、文字 16。 */
+/** 按 420px 预览宽度对应到 1200×1600 输出：距左上 8，整体 68×32；图标 24×24 四周留 4，间隔 4，文字 16/24。 */
 function drawWatermark(ctx: CanvasRenderingContext2D, logo: HTMLImageElement, width: number) {
   const scale = width / 420
   const left = 8 * scale, top = 8 * scale
-  const icon = 32 * scale, gap = 4 * scale, fontSize = 16 * scale
+  const height = 32 * scale, pad = 4 * scale
+  const icon = 24 * scale, gap = 4 * scale, fontSize = 16 * scale
+  const iconX = left + pad, iconY = top + pad
   ctx.save()
-  roundedRect(ctx, left, top, icon, 8 * scale)
+  roundedRect(ctx, iconX, iconY, icon, 8 * scale)
   ctx.clip()
-  ctx.drawImage(logo, left, top, icon, icon)
+  ctx.drawImage(logo, iconX, iconY, icon, icon)
   ctx.restore()
   const family = getComputedStyle(document.documentElement).getPropertyValue('--font').trim() || 'sans-serif'
   ctx.save()
@@ -49,8 +51,8 @@ function drawWatermark(ctx: CanvasRenderingContext2D, logo: HTMLImageElement, wi
   ctx.fillStyle = '#fff'
   ctx.textBaseline = 'alphabetic'
   const metrics = ctx.measureText('骨点')
-  const baseline = top + icon / 2 + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2
-  ctx.fillText('骨点', left + icon + gap, baseline)
+  const baseline = top + height / 2 + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2
+  ctx.fillText('骨点', iconX + icon + gap, baseline)
   ctx.restore()
 }
 

@@ -111,7 +111,7 @@ function watermarkMetrics() {
         if (y < minY) minY = y
         if (y > maxY) maxY = y
       }
-      if (x >= 118 && y < 120 && r > 235 && g > 235 && b > 235) {
+      if (x >= 108 && y < 120 && r > 235 && g > 235 && b > 235) {
         textWhite++
         if (x < textMinX) textMinX = x
         if (x > textMaxX) textMaxX = x
@@ -772,13 +772,13 @@ async function run() {
     find('#shareImage').naturalWidth === 1200 && !find('#shareSave').disabled, '截图分享使用当前纹理生成预览')
   const mark = watermarkMetrics()
   const markScale = 1200 / 420
-  const markLeft = 8 * markScale, markIcon = 32 * markScale
-  check(Math.abs(mark.minX - markLeft) <= 3 && Math.abs(mark.minY - markLeft) <= 3 &&
-    Math.abs(mark.maxX - (markLeft + markIcon)) <= 4 && Math.abs(mark.maxY - (markLeft + markIcon)) <= 4 &&
-    Math.abs(mark.textMinX - (markLeft + markIcon + 4 * markScale)) <= 6 &&
-    Math.abs(mark.textMaxX - mark.minX - 68 * markScale) <= 8 && mark.textWhite > 400 &&
-    mark.textMinY >= mark.minY && mark.textMaxY <= markLeft + markIcon,
-    '截图左上角水印距左/上各 8，图标 32 与「骨点」合计 68×32')
+  const markLeft = 8 * markScale, markIconX = 12 * markScale, markIcon = 24 * markScale
+  check(Math.abs(mark.minX - markIconX) <= 3 && Math.abs(mark.minY - markIconX) <= 3 &&
+    Math.abs(mark.maxX - (markIconX + markIcon)) <= 4 && Math.abs(mark.maxY - (markIconX + markIcon)) <= 4 &&
+    Math.abs(mark.textMinX - (markLeft + 32 * markScale)) <= 6 &&
+    Math.abs(mark.textMaxX - (markLeft + 64 * markScale)) <= 8 && mark.textWhite > 400 &&
+    mark.textMinY >= mark.minY && mark.textMaxY <= mark.minY + markIcon,
+    '截图左上角水印距左/上各 8，整体 68×32，图标 24 四周留 4，「骨点」16/24')
   await click('#shareClose')
   await until(() => !find('#shareDialog')?.open, '关闭截图分享')
   // 手机端选中分件、放大查看局部后点底栏关闭，应退回完整全局视图而不是停在局部特写。
