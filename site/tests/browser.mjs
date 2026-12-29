@@ -780,27 +780,32 @@ async function run() {
     check(atlas().state.filter === 'ear' && visible().length === 54 &&
       [...win.document.querySelectorAll('.tabs .tab')].every(tab => tab.getBoundingClientRect().top === find('[data-filter="ear"]').getBoundingClientRect().top),
       '手机点选分类后完整可见、保持单行且不改变模型显隐')
-    // 目录卡片底部空白区域左右滑动：左滑下一个分类、右滑上一个分类；从分件行上起滑不切换。
+    // 整个列表区域左右滑动切换分类：从分件行上起滑同样生效，且不误选该分件；纵向拖动不切分类。
     await click('[data-filter="mouth"]')
     await until(() => atlas().state.filter === 'mouth', '切到口部')
-    const swipe = (target, dx) => {
+    const selectedBefore = atlas().state.selected
+    const swipe = (target, dx, dy = 0, clickAfter = false) => {
       const el = typeof target === 'string' ? find(target) : target
-      const box = find('#partList').getBoundingClientRect()
-      const x = box.left + box.width / 2, y = box.bottom - 12
-      for (const [type, px] of [['pointerdown', x], ['pointermove', x + dx], ['pointerup', x + dx]]) {
-        el.dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'touch', pointerId: 11, isPrimary: true, clientX: px, clientY: y }))
-      }
+      const rect = el.getBoundingClientRect()
+      const x = Math.round(rect.left + rect.width / 2), y = Math.round(rect.top + rect.height / 2)
+      const fire = (type, px, py) => el.dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'touch', pointerId: 11, isPrimary: true, clientX: px, clientY: py }))
+      fire('pointerdown', x, y)
+      fire('pointermove', x + dx, y + dy)
+      fire('pointerup', x + dx, y + dy)
+      // 真实触摸在滑动结束后原位还会补发一次 click，验证它不会误选分件。
+      if (clickAfter) el.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }))
     }
-    swipe('#partList', -90)
-    await until(() => atlas().state.filter === 'ear', '左滑切到下一个分类')
-    check(find('[data-filter="ear"]').classList.contains('active') && visible().length === 54,
-      '列表空白处左滑切换到下一个分类并保持显隐')
-    swipe('#partList', 90)
-    await until(() => atlas().state.filter === 'mouth', '右滑切回上一个分类')
-    check(find('[data-filter="mouth"]').classList.contains('active'), '列表空白处右滑切回上一个分类')
-    swipe(find('#partList .row'), 90)
-    await delay(120)
-    check(atlas().state.filter === 'mouth', '从分件行上起滑不触发分类切换')
+    swipe(find('#partList .row'), -90, 0, true)
+    await until(() => atlas().state.filter === 'ear', '在分件行上左滑切到下一个分类')
+    check(find('[data-filter="ear"]').classList.contains('active') && visible().length === 54 && atlas().state.selected === selectedBefore,
+      '分件行上左滑切换到下一个分类，且滑动补发的点击不误选分件')
+    swipe(find('#partList .row'), 90, 0, true)
+    await until(() => atlas().state.filter === 'mouth', '在分件行上右滑切回上一个分类')
+    check(find('[data-filter="mouth"]').classList.contains('active') && atlas().state.selected === selectedBefore,
+      '分件行上右滑切回上一个分类且不误选分件')
+    swipe(find('#partList .row'), 12, -80)
+    await delay(150)
+    check(atlas().state.filter === 'mouth', '纵向拖动不触发分类切换')
     await click('[data-filter="bone"]')
   }
   await click('#sidebarClose')

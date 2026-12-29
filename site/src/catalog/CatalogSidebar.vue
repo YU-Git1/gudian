@@ -36,22 +36,23 @@ function filter(category: Category) {
   nextTick(() => revealActive())
 }
 
-/** 在列表空白区域左右滑动，切换到上一个/下一个分类。 */
-const swipe = { id: -1, x: 0, y: 0, axis: '' as '' | 'x' | 'y' }
+/** 在整个列表区域内左右滑动切换上一个/下一个分类；从分件行、按钮或标题上起滑同样生效。 */
+const swipe = { id: -1, x: 0, y: 0, axis: '' as '' | 'x' | 'y', blockClick: false }
 function swipeStart(event: PointerEvent) {
   if (event.pointerType === 'mouse' || !event.isPrimary) return
-  const target = event.target as HTMLElement
-  if (target.closest('.row, button, a, input, .section-head, .list-sec')) return
   swipe.id = event.pointerId
   swipe.x = event.clientX
   swipe.y = event.clientY
   swipe.axis = ''
+  swipe.blockClick = false
 }
 function swipeMove(event: PointerEvent) {
   if (event.pointerId !== swipe.id || swipe.axis) return
   const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y
   if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
+  // 横向位移明确大于纵向时才认定为切换分类，否则交给列表原生纵向滚动。
   swipe.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y'
+  if (swipe.axis === 'x' && event.cancelable) event.preventDefault()
 }
 function swipeEnd(event: PointerEvent) {
   if (event.pointerId !== swipe.id) return
@@ -59,7 +60,10 @@ function swipeEnd(event: PointerEvent) {
   const horizontal = swipe.axis === 'x'
   swipe.id = -1
   swipe.axis = ''
-  if (!horizontal || Math.abs(dx) < 44) return
+  if (!horizontal || Math.abs(dx) < 8) return
+  // 滑动后浏览器仍可能在原位补发一次 click，拦掉它以免误选/误切换部位。
+  swipe.blockClick = true
+  if (Math.abs(dx) < 44) return
   const index = categories.findIndex(category => category.id === state.filter)
   const next = categories[index + (dx < 0 ? 1 : -1)]
   if (next) filter(next.id)
@@ -68,6 +72,12 @@ function swipeCancel(event: PointerEvent) {
   if (event.pointerId !== swipe.id) return
   swipe.id = -1
   swipe.axis = ''
+}
+function swipeClick(event: MouseEvent) {
+  if (!swipe.blockClick) return
+  swipe.blockClick = false
+  event.preventDefault()
+  event.stopPropagation()
 }
 
 /** 分类条超出宽度时在可滚动一侧显示渐隐提示。 */
@@ -219,7 +229,8 @@ onBeforeUnmount(() => tabObserver?.disconnect())
       <GroupActions v-if="state.filter !== 'bone'" :group="state.filter" />
     </div>
     <div id="partList" ref="list" class="list" role="group" @pointerleave="hover(null)"
-      @pointerdown="swipeStart" @pointermove="swipeMove" @pointerup="swipeEnd" @pointercancel="swipeCancel">
+      @pointerdown="swipeStart" @pointermove="swipeMove" @pointerup="swipeEnd" @pointercancel="swipeCancel"
+      @click.capture="swipeClick">
       <template v-if="searching">
         <template v-for="section in results" :key="section.name">
           <div class="list-sec" role="presentation">{{ section.name }}<span>{{ section.parts.length }}</span></div>
