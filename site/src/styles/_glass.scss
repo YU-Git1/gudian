@@ -49,7 +49,7 @@
 .section-eye:hover { background: rgba(255, 255, 255, .2); }
 /* 面板内按钮与浮卡 */
 .peek-close:hover { background: var(--ui-chip-hover); }
-.act-btn:hover, .xray-btn:hover, .pager button:hover, .data-btn:hover, .peek-act:hover, .peek-menu .peek-act:hover {
+.act-btn:hover, .pager button:hover, .data-btn:hover, .peek-act:hover, .peek-menu .peek-act:hover {
   background: rgba(224, 72, 123, .16); border-color: rgba(224, 72, 123, .4);
 }
 .act-btn.coral:hover, .peek-act.coral:hover { background: rgba(255, 173, 143, .2); border-color: rgba(255, 173, 143, .5); }

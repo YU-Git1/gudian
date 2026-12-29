@@ -14,15 +14,12 @@
   transition: transform .32s var(--ease), opacity .2s ease, visibility 0s;
 }
 .inspector.expanded { max-height: 66dvh; }
-.sheet-grip { display: none; align-items: center; justify-content: center; height: 26px; flex: none; padding-top: 10px; }
-.inspector.expanded .sheet-grip { display: flex; }
-.sheet-grip span { width: 40px; height: 4px; border-radius: 99px; background: #777; }
 #inspBody {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: 10px 12px 12px;
   scrollbar-width: thin; scrollbar-color: #555 transparent;
 }
-.inspector.expanded #inspBody { padding: 2px 18px calc(20px + env(safe-area-inset-bottom)); }
+.inspector.expanded #inspBody { padding: 12px 18px calc(20px + env(safe-area-inset-bottom)); }
 
 /* 信息条：选中骨块即可继续旋转 / 点选其他骨块，不遮挡画面 */
 .peek { display: flex; flex-direction: column; gap: 8px; }

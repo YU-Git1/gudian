@@ -396,6 +396,12 @@ async function run() {
   await click('.row[data-id="P01"]')
   await until(() => atlas().state.focusId === 'P01' && find('.tag.sel')?.style.display === 'inline-flex', '聚焦引线')
   check(find('.part-name').textContent.trim() === '额骨', '目录、选中标签和分件详情联动')
+  const actionButtons = [...win.document.querySelectorAll('#inspBody .actions [data-act]')]
+  check(actionButtons.length === 5 &&
+    actionButtons.every(button => button.getBoundingClientRect().top === actionButtons[0].getBoundingClientRect().top) &&
+    actionButtons.map(button => button.dataset.act).join() === 'focus,xray-self,xray-others,hide,solo' &&
+    actionButtons.every(button => button.scrollWidth <= button.clientWidth),
+    '展开详情五个操作按钮保持一行且不溢出')
   const shownBefore = visible().length
   await click('[data-act="solo"]')
   check(visible().length === 1 && find('[data-act="solo"]').textContent.trim() === '恢复', '独立显示后按钮变为恢复')
@@ -531,6 +537,14 @@ async function run() {
   await click('[data-section="bone-0"] .section-fold')
   await click('.row[data-id="P01"]')
   await until(() => atlas().state.selected === 'P01' && atlas().state.focusId === 'P01', '手机选中额骨并聚焦')
+  await click('[data-act="expand"]')
+  await until(() => atlas().state.sheetExpanded, '手机展开完整详情')
+  check(!find('#sheetGrip') && !find('.sheet-grip') &&
+    find('#inspBody [data-act="collapse"]').getClientRects().length > 0 &&
+    find('#inspBody [data-act="close"]').getClientRects().length > 0 &&
+    find('#inspBody [data-act="foldinsp"]').getClientRects().length === 0 &&
+    find('.detail-top').lastElementChild.getBoundingClientRect().right > win.innerWidth * 0.8,
+    '手机展开详情只在右上角固定折叠与关闭，不再有顶部横条')
   await delay(900)
   atlas().camera.position.sub(atlas().controls.target).multiplyScalar(0.45).add(atlas().controls.target)
   await painted()

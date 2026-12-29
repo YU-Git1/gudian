@@ -16,16 +16,17 @@
 @media (max-width: 480px) {
   .peek-acts { gap: 3px; }
   .peek-act { font-size: 12.5px; letter-spacing: -.01em; }
+  .actions { gap: 3px; }
+  .act-btn { font-size: 12px; letter-spacing: -.02em; }
 }
 
 @media (max-width: 380px) {
 
   .part-name { font-size: 24px; }
-  .actions { gap: 6px; }
-  .act-btn { font-size: 13.5px; gap: 5px; }
   .data-grid { gap: 6px; }
   .data-btn { font-size: 13px; gap: 5px; }
   .peek-act { font-size: 12px; letter-spacing: -.02em; }
+  .act-btn { font-size: 11.5px; padding: 0; }
   .inspector.expanded #inspBody { padding-left: 14px; padding-right: 14px; }
 }
 
