@@ -27,7 +27,8 @@ function toggle(id: string) {
   else expanded.add(id)
 }
 function openSettings(version: boolean) {
-  panels.closeSidebar()
+  // 手机端保留目录抽屉，关闭设置弹窗后仍停在目录；桌面端收起侧栏，弹窗背景不露出目录。
+  if (!state.mobile) panels.closeSidebar()
   emit('settings', version)
 }
 

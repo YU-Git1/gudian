@@ -658,7 +658,8 @@ async function run() {
   await click('#menuBtn')
   await click('#openSettings')
   await until(() => find('#btnHelp').getClientRects().length, '手机打开设置')
-  check(!atlas().state.sidebarOpen && !find('#sidebar').classList.contains('open'), '手机点侧栏设置后侧栏自动收起')
+  check(atlas().state.sidebarOpen && find('#sidebar').classList.contains('open') && !find('#sidebar').inert,
+    '手机点侧栏设置后侧栏保持展开')
   check(!find('#layerSelect') && !find('#prefOverview') && !find('.pref-section') &&
     !find('#settingsPane').textContent.includes('视图层') &&
     [...win.document.querySelectorAll('#settingsPane .pref-row')].map(row => row.id).join() === 'btnHelp,dataSource,prefVersion',
@@ -676,10 +677,9 @@ async function run() {
   '操作说明不再保留复位视角与全屏按钮，只列 8 条说明')
   await click('#helpClose')
   await until(() => !find('#helpModal').open, '关闭操作说明')
-  await click('#menuBtn')
-  await until(() => atlas().state.sidebarOpen && find('#openSettings').getClientRects().length, '重新打开手机侧栏')
+  check(atlas().state.sidebarOpen && find('#openSettings').getClientRects().length, '关闭操作说明后仍停在目录')
   await click('#openSettings')
-  await until(() => find('#dataSource').getClientRects().length && !atlas().state.sidebarOpen, '重新打开设置并收起侧栏')
+  await until(() => find('#dataSource').getClientRects().length, '重新打开设置')
   await click('#dataSource')
   await until(() => find('#sourceTitle').getClientRects().length && find('#sourceTitle').textContent.trim() === '数据来源', '打开数据来源')
   check(find('#sourceModal').textContent.includes('BodyParts3D') && !find('#sourceModal').querySelector('.help-list') &&
@@ -690,11 +690,10 @@ async function run() {
   '数据来源为与版本信息一致的居中对话框，不再从底部弹出')
   await click('#sourceClose')
   await until(() => !find('#sourceModal').open, '关闭数据来源')
-  await click('#menuBtn')
-  await until(() => atlas().state.sidebarOpen, '再次打开手机侧栏')
   await click('#openVersion')
-  await until(() => find('#versionLog').getClientRects().length && !atlas().state.sidebarOpen, '版本信息打开且侧栏收起')
-  check(find('#preferences').open && find('#dialogTitle').textContent.trim() === '版本信息', '点侧栏版本号直接打开版本信息并隐藏侧栏')
+  await until(() => find('#versionLog').getClientRects().length, '版本信息打开')
+  check(find('#preferences').open && find('#dialogTitle').textContent.trim() === '版本信息' && atlas().state.sidebarOpen,
+    '点侧栏版本号直接打开版本信息并保留侧栏')
   await click('#versionLog')
   await until(() => find('#clTitle').getClientRects().length && find('#clTitle').textContent.trim() === '更新日志', '打开更新日志')
   const page = find('#changelogModal').getBoundingClientRect()
