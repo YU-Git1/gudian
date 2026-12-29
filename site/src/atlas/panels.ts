@@ -12,11 +12,17 @@ export function createPanels(state: AtlasState, afterLayout: AfterLayout) {
   const adjust = () => afterLayout(rig => rig.reframe(280, state.mobile))
 
   function openSidebar() {
+    const closedSheet = state.mobile && (state.sheetOpen || state.sheetExpanded)
     state.sidebarOpen = state.mobile
     state.sideCollapsed = false
-    // 手机抽屉覆盖在画布上，打开时只平移投影，保留原有取景比例。
-    if (state.mobile) afterLayout(rig => rig.offset())
-    else adjust()
+    if (closedSheet) {
+      // 手机端目录抽屉与底部总览/详情互斥：展开目录时收起已打开的右栏面板。
+      state.sheetOpen = state.sheetExpanded = false
+      afterLayout(rig => rig.fit(360))
+    } else if (state.mobile) {
+      // 手机抽屉覆盖在画布上，打开时只平移投影，保留原有取景比例。
+      afterLayout(rig => rig.offset())
+    } else adjust()
     focus(state.searchOpen ? '#searchInput' : '.tab.active')
   }
 

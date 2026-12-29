@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { nextTick } from 'vue'
+import { createPanels } from '../src/atlas/panels.ts'
+
+function setup(t, state) {
+  const { document } = globalThis
+  const warns = console.warn
+  globalThis.document = { querySelector: () => ({ focus() {} }) }
+  console.warn = () => {}
+  t.after(() => {
+    globalThis.document = document
+    console.warn = warns
+  })
+  const tasks = []
+  const panels = createPanels(state, task => tasks.push(task))
+  const calls = []
+  const rig = {
+    fit: (...args) => calls.push(['fit', ...args]),
+    offset: () => calls.push(['offset']),
+    reframe: (...args) => calls.push(['reframe', ...args]),
+  }
+  async function settle() {
+    await nextTick()
+    for (const task of tasks.splice(0)) task(rig)
+  }
+  return { panels, calls, settle }
+}
+
+test('手机端展开目录时收起已打开的图谱总览/详情面板，不与其同时出现', async t => {
+  const state = {
+    mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false,
+    sheetOpen: true, sheetExpanded: true,
+  }
+  const { panels, calls, settle } = setup(t, state)
+  panels.openSidebar()
+  await settle()
+  assert.equal(state.sidebarOpen, true)
+  assert.equal(state.sheetOpen, false)
+  assert.equal(state.sheetExpanded, false)
+  assert.deepEqual(calls, [['fit', 360]])
+})
+
+test('手机端未打开总览时展开目录保持原投影平移；桌面端仍可同时显示目录与详情', async t => {
+  const mobile = {
+    mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false,
+    sheetOpen: false, sheetExpanded: false,
+  }
+  const first = setup(t, mobile)
+  first.panels.openSidebar()
+  await first.settle()
+  assert.equal(mobile.sidebarOpen, true)
+  assert.deepEqual(first.calls, [['offset']])
+
+  const desktop = {
+    mobile: false, sidebarOpen: false, sideCollapsed: true, searchOpen: false,
+    sheetOpen: false, sheetExpanded: false,
+  }
+  const second = setup(t, desktop)
+  second.panels.openSidebar()
+  await second.settle()
+  assert.equal(desktop.sideCollapsed, false)
+  assert.equal(desktop.sidebarOpen, false)
+  assert.deepEqual(second.calls, [['reframe', 280, false]])
+})
