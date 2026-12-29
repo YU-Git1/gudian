@@ -3,7 +3,7 @@ import { categoryOf, partById, parts, toothPosition, type Category, type Part } 
 import { muscleSectionParts, muscleSections } from './tissue.ts'
 
 const tabs = [
-  ['bone', '骨骼'], ['muscle', '肌肉'], ['teeth', '牙齿'], ['organ', '器官'], ['soft', '软组织'],
+  ['bone', '骨骼'], ['teeth', '牙齿'], ['organ', '五官'], ['muscle', '肌肉'], ['soft', '其他'],
 ] as const
 
 export const categories = tabs.map(([id, name]) => ({
@@ -20,7 +20,7 @@ const tissues: Record<string, string> = {
   aponeurosis: '帽状腱膜', fascia: '筋膜', parotid: '腮腺', deepFat: '深层脂肪', superficialFat: '浅层脂肪',
   eye: '眼球', gum: '牙龈', nose: '鼻软骨', ear: '外耳', eyelid: '眼睑', tarsus: '睑板', nosesoft: '外鼻软组织', lip: '口唇',
 }
-/** 软组织页（不含器官）的分组：帽状腱膜、筋膜、腮腺与深浅层脂肪。 */
+/** 其他页（不含五官）的分组：帽状腱膜、筋膜、腮腺与深浅层脂肪。 */
 const softGroups = ['aponeurosis', 'fascia', 'parotid', 'deepFat', 'superficialFat'] as const
 export const sideLabels = { M: '中线', L: '左侧', R: '右侧' }
 const tissueGroup = (part: Part) => part.sgroup ?? (part.kind === 'cartilage' ? 'nose' : part.kind ?? '')
@@ -74,7 +74,7 @@ export function searchCatalog(text: string): Section[] {
     .filter(section => section.parts.length > 0)
 }
 
-/** 详情页翻页范围：脑颅、面颅各自成组，肌肉、牙齿、器官与其余软组织分别成组。 */
+/** 详情页翻页范围：脑颅、面颅各自成组，五官、肌肉、牙齿与其余组织分别成组。 */
 function adjacentKey(part: Part) {
   const category = categoryOf(part)
   return category === 'bone' ? part.group : category

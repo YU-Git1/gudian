@@ -12,7 +12,7 @@ import type { AfterLayout, Panels } from './panels'
 import type { Selection } from './selection'
 
 type Group = SoloGroup | 'teeth'
-const soloNames: Record<SoloGroup, string> = { muscle: '肌肉', organ: '器官', soft: '软组织' }
+const soloNames: Record<SoloGroup, string> = { muscle: '肌肉', organ: '五官', soft: '其他' }
 interface Snapshot {
   hidden: Set<string>
   spread: boolean
@@ -68,7 +68,7 @@ export function createModes(
     clear()
     state.hidden = new Set()
     afterLayout(rig => rig.fit(520, true))
-    if (notify) toast(`已恢复全部 ${parts.length} 件（骨骼 · 肌肉 · 牙齿 · 器官 · 软组织）`)
+    if (notify) toast(`已恢复全部 ${parts.length} 件（骨骼 · 牙齿 · 五官 · 肌肉 · 其他）`)
   }
 
   function onlyGroup(group: SoloGroup) {
@@ -179,11 +179,11 @@ export function createModes(
     toast(`已移除「${group.name}」：${names.join('、')}（${muscleLevel(next)}/${muscleSections.length} 组 · ${musclesShownCount(next)}/${muscleCount} 件）`)
   }
 
-  /** 器官 +：按由深到浅的顺序一次添加一组器官（对称结构左右一起添加）。 */
+  /** 五官 +：按由深到浅的顺序一次添加一组五官（对称结构左右一起添加）。 */
   function addOrgans() {
     const group = nextOrganGroup(state.hidden)
     if (!group) {
-      toast(`全部 ${organSections.length} 组（${organCount} 件）器官已显示`)
+      toast(`全部 ${organSections.length} 组（${organCount} 件）五官已显示`)
       return
     }
     const names = group.ids.filter(id => state.hidden.has(id)).map(id => partById.get(id)!.zh)
@@ -192,11 +192,11 @@ export function createModes(
     toast(`已添加「${group.name}」：${names.join('、')}（${organLevel(next)}/${organSections.length} 组 · ${organsShownCount(next)}/${organCount} 件）`)
   }
 
-  /** 器官 −：按添加的逆序整组收回器官（对称结构左右一起收回）。 */
+  /** 五官 −：按添加的逆序整组收回五官（对称结构左右一起收回）。 */
   function removeOrgans() {
     const group = lastShownOrganGroup(state.hidden)
     if (!group) {
-      toast('器官目前未显示，点 + 添加')
+      toast('五官目前未显示，点 + 添加')
       return
     }
     const names = group.ids.filter(id => !state.hidden.has(id)).map(id => partById.get(id)!.zh)

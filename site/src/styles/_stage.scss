@@ -52,7 +52,7 @@
 .tool-btn [data-ico] { width: 24px; height: 24px; }
 .tool-btn svg, .menu-btn svg { stroke-width: 1.7; }
 
-/* 第二组：肌肉逐层叠加与器官显隐（+ / 名称 / −） */
+/* 第二组：五官显隐与肌肉逐层叠加（+ / 名称 / −） */
 .tissue-step {
   display: flex; flex-direction: column; align-items: center; flex: none;
   width: var(--tool-lg); height: 118px; padding: 4px 0; gap: 8px;

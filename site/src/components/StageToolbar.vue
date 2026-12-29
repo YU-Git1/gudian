@@ -25,8 +25,8 @@ const muscleHint = computed(() => {
   return `${level.value ? `已叠加 ${level.value}/${muscleSections.length} 组（${shownMuscles.value}/${muscleCount} 件）` : '从深层肌肉开始逐组添加，左右成对同步'}；点 + 添加「${nextMuscle.value.name}」`
 })
 const organHint = computed(() => {
-  if (!nextOrgan.value) return `全部 ${organSections.length} 组（${organCount} 件）器官已显示`
-  return `${organShownLevel.value ? `已显示 ${organShownLevel.value}/${organSections.length} 组（${organShownCount.value}/${organCount} 件）` : '从深层器官开始逐组添加，左右成对同步'}；点 + 添加「${nextOrgan.value.name}」`
+  if (!nextOrgan.value) return `全部 ${organSections.length} 组（${organCount} 件）五官已显示`
+  return `${organShownLevel.value ? `已显示 ${organShownLevel.value}/${organSections.length} 组（${organShownCount.value}/${organCount} 件）` : '从深层五官开始逐组添加，左右成对同步'}；点 + 添加「${nextOrgan.value.name}」`
 })
 </script>
 
@@ -56,19 +56,19 @@ const organHint = computed(() => {
           @click="$emit('share', !$event.detail)"><i data-ico="clip"><Icon name="clip" /></i></button>
       </div>
       <div class="tissue-tools" role="group" aria-label="组织叠加">
+        <div class="tissue-step organ-step" :title="organHint" :data-count="organShownLevel">
+          <button id="btnOrgansUp" class="step-btn plus" type="button" aria-label="添加一组五官（左右成对）"
+            :disabled="!canAddOrgans" @click="modes.addOrgans()"><i data-ico="plus"><Icon name="plus" /></i></button>
+          <span class="step-label" aria-hidden="true">五官</span>
+          <button id="btnOrgansDown" class="step-btn minus" type="button" aria-label="移除一组五官（左右成对）"
+            :disabled="!canRemoveOrgans" @click="modes.removeOrgans()"><i data-ico="minus"><Icon name="minus" /></i></button>
+        </div>
         <div class="tissue-step muscle-step" :title="muscleHint" :data-level="level">
           <button id="btnMuscleUp" class="step-btn plus" type="button" aria-label="添加一组肌肉（由深到浅，左右成对）"
             :disabled="!canAddMuscle" @click="modes.addMuscle()"><i data-ico="plus"><Icon name="plus" /></i></button>
           <span class="step-label" aria-hidden="true">肌肉</span>
           <button id="btnMuscleDown" class="step-btn minus" type="button" aria-label="减少一组肌肉（左右成对）"
             :disabled="!canRemoveMuscle" @click="modes.removeMuscle()"><i data-ico="minus"><Icon name="minus" /></i></button>
-        </div>
-        <div class="tissue-step organ-step" :title="organHint" :data-count="organShownLevel">
-          <button id="btnOrgansUp" class="step-btn plus" type="button" aria-label="添加一组器官（左右成对）"
-            :disabled="!canAddOrgans" @click="modes.addOrgans()"><i data-ico="plus"><Icon name="plus" /></i></button>
-          <span class="step-label" aria-hidden="true">器官</span>
-          <button id="btnOrgansDown" class="step-btn minus" type="button" aria-label="移除一组器官（左右成对）"
-            :disabled="!canRemoveOrgans" @click="modes.removeOrgans()"><i data-ico="minus"><Icon name="minus" /></i></button>
         </div>
       </div>
     </div>

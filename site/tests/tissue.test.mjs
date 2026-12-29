@@ -51,7 +51,7 @@ test('目录肌肉分组与组内顺序同肌肉加减完全一致', () => {
   assert.equal(sections.muscle.reduce((sum, section) => sum + section.parts.length, 0), 70)
 })
 
-test('器官分为 8 组共 28 件，每组覆盖眼球、牙龈等五官软组织且左右对称', () => {
+test('五官分为 8 组共 28 件，每组覆盖眼球、牙龈等五官软组织且左右对称', () => {
   assert.deepEqual(organSections.map(group => group.name), organNames)
   assert.equal(organSections.length, 8)
   assert.equal(organCount, 28)
@@ -79,7 +79,7 @@ test('器官分为 8 组共 28 件，每组覆盖眼球、牙龈等五官软组�
   assert.deepEqual(organSections.find(group => group.name === '鼻软骨').ids, ['N02', 'N01', 'N03', 'N05', 'N04'])
   assert.deepEqual(organSections.at(-1).ids, ['L01', 'L02'])
   for (const id of ['H01', 'H02.L', 'J01.L', 'B01.L', 'B04.R']) {
-    assert.ok(!ids.has(id), id + ' 不属于器官')
+    assert.ok(!ids.has(id), id + ' 不属于五官')
   }
 })
 
@@ -135,7 +135,7 @@ test('手动显示个别肌肉后，加减仍按组找到下一组与最浅已�
   assert.equal(lastShownMuscleGroup(removed), muscleSections[0])
 })
 
-test('器官按组整组添加、逆序整组收回，每次左右成对一起变动且不影响肌肉', () => {
+test('五官按组整组添加、逆序整组收回，每次左右成对一起变动且不影响肌肉', () => {
   const base = new Set(parts.map(part => part.id))
   assert.equal(nextOrganGroup(base), organSections[0])
   assert.equal(lastShownOrganGroup(base), null)
@@ -169,7 +169,7 @@ test('器官按组整组添加、逆序整组收回，每次左右成对一起�
   assert.deepEqual([...current].sort(), [...base].sort())
 })
 
-test('手动显示个别器官后，加减仍按组找到下一组与最浅已显示组', () => {
+test('手动显示个别五官后，加减仍按组找到下一组与最浅已显示组', () => {
   const base = new Set(parts.map(part => part.id))
   const shallow = organSections[6]
   const lone = shallow.ids[1]
@@ -200,7 +200,7 @@ function setup() {
   return { state, modes, messages }
 }
 
-test('右侧肌肉按组加减与器官按组加减的提示和状态联动', () => {
+test('右侧肌肉按组加减与五官按组加减的提示和状态联动', () => {
   const { state, modes, messages } = setup()
   const initial = state.hidden.size
   assert.equal(organsShownCount(state.hidden), 0)
@@ -208,7 +208,7 @@ test('右侧肌肉按组加减与器官按组加减的提示和状态联动', ()
   assert.match(messages.at(-1), /骨骼底层/)
   assert.equal(state.hidden.size, initial)
   modes.removeOrgans()
-  assert.match(messages.at(-1), /器官目前未显示/)
+  assert.match(messages.at(-1), /五官目前未显示/)
   assert.equal(state.hidden.size, initial)
 
   modes.addMuscle()
@@ -243,33 +243,33 @@ test('右侧肌肉按组加减与器官按组加减的提示和状态联动', ()
   assert.equal(muscleLevel(state.hidden), 11)
   assert.equal(messages.at(-1), '已移除「耳周肌」：耳前肌（左右）、耳上肌（左右）、耳后肌（左右）（11/12 组 · 64/70 件）')
 
-  // 补齐肌肉后，再按组补齐器官
+  // 补齐肌肉后，再按组补齐五官
   modes.showAll()
   assert.equal(muscleLevel(state.hidden), 12)
   assert.equal(organsShown(state.hidden), true)
-  assert.equal(messages.at(-1), '已恢复全部 175 件（骨骼 · 肌肉 · 牙齿 · 器官 · 软组织）')
+  assert.equal(messages.at(-1), '已恢复全部 175 件（骨骼 · 牙齿 · 五官 · 肌肉 · 其他）')
   modes.addMuscle()
   assert.match(messages.at(-1), /全部 12 组（70 件）肌肉已显示/)
   modes.addOrgans()
-  assert.match(messages.at(-1), /全部 8 组（28 件）器官已显示/)
+  assert.match(messages.at(-1), /全部 8 组（28 件）五官已显示/)
 
   modes.onlyGroup('muscle')
   assert.equal(muscleLevel(state.hidden), 12)
   assert.equal(organsShown(state.hidden), false)
   assert.equal(organsShownCount(state.hidden), 0)
   modes.removeOrgans()
-  assert.match(messages.at(-1), /器官目前未显示/)
+  assert.match(messages.at(-1), /五官目前未显示/)
   modes.onlyGroup('muscle')
   assert.equal(muscleLevel(state.hidden), 12)
   assert.equal(organsShown(state.hidden), true)
 
-  // 从默认状态按组添加全部器官并按组移除
+  // 从默认状态按组添加全部五官并按组移除
   const fresh = setup()
   for (let index = 0; index < organSections.length; index++) fresh.modes.addOrgans()
   assert.equal(organsShown(fresh.state.hidden), true)
   assert.equal(fresh.messages.at(-1), '已添加「口唇」：上唇、下唇（8/8 组 · 28/28 件）')
   fresh.modes.addOrgans()
-  assert.match(fresh.messages.at(-1), /全部 8 组（28 件）器官已显示/)
+  assert.match(fresh.messages.at(-1), /全部 8 组（28 件）五官已显示/)
   fresh.modes.removeOrgans()
   assert.equal(organLevel(fresh.state.hidden), 7)
   assert.equal(organsShownCount(fresh.state.hidden), 26)

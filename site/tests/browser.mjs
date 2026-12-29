@@ -301,12 +301,12 @@ async function run() {
   const stepButtons = ['#btnMuscleUp', '#btnMuscleDown', '#btnOrgansUp', '#btnOrgansDown']
     .map(selector => find(selector).getBoundingClientRect())
   check(!find('#btnResetView') && toolStack.height === 200 && tissueTools.top - toolStack.bottom === 24 &&
-    organStep.top - muscleStep.bottom === 8 &&
+    muscleStep.top - organStep.bottom === 8 &&
     [muscleStep, organStep].every(box => box.width === 44 && box.height === 118) &&
     stepButtons.every(box => box.width === 36 && box.height === 36) &&
     !find('#btnMuscleUp').disabled && !find('#btnOrgansUp').disabled &&
     find('#btnMuscleDown').disabled && find('#btnOrgansDown').disabled,
-    '右侧工具栏 4 个工具 44px，肌肉/器官面板 44×118，组间 24、组内 8、按钮 36px，无内容可减时禁用')
+    '右侧工具栏 4 个工具 44px，五官/肌肉面板 44×118，组间 24、组内 8、按钮 36px，无内容可减时禁用')
   // 加减按钮的悬停底色只在精确指针设备生效，触屏点击后不残留；按下瞬间由 :active 反馈。
   const sheetRules = [...win.document.styleSheets].flatMap(sheet => [...sheet.cssRules])
   const compact = text => text.replace(/\s+/g, '')
@@ -317,8 +317,8 @@ async function run() {
   check(stepHover && compact(stepHover.conditionText) === '(hover:hover)and(pointer:fine)' &&
     /rgba\(255,\s*255,\s*255,\s*0?\.12\)/.test(stepActive?.style.background ?? '') &&
     background('#btnMuscleUp') === 'rgba(0, 0, 0, 0)',
-    '肌肉/器官加减按钮仅悬停时显示底色，触屏点击后不保留，按下时由 active 高亮')
-  // 肌肉按组添加与收回、器官按组添加与收回（左右对称一起）；达到上限后加号禁用，提示条列出具体内容。
+    '肌肉/五官加减按钮仅悬停时显示底色，触屏点击后不保留，按下时由 active 高亮')
+  // 肌肉按组添加与收回、五官按组添加与收回（左右对称一起）；达到上限后加号禁用，提示条列出具体内容。
   const toastText = () => find('#toast').textContent.trim()
   const muscleShown = () => visible().filter(entry => entry.part.group === 'muscle').length
   const organLevel = () => Number(find('.organ-step').dataset.count)
@@ -333,26 +333,26 @@ async function run() {
   check(toastText() === '已移除「直肌」：上直肌（左右）、下直肌（左右）、内直肌（左右）、外直肌（左右）（0/12 组 · 0/70 件）' &&
     find('#btnMuscleDown').disabled, '点一次肌肉 − 整组收回并提示具体移除内容')
   await click('#btnOrgansUp')
-  await until(() => visible().length === 56, '添加第一组器官（左右眼球）')
+  await until(() => visible().length === 56, '添加第一组五官（左右眼球）')
   check(toastText() === '已添加「眼球」：左眼球、右眼球（1/8 组 · 2/28 件）' && organLevel() === 1 &&
     isVisible('E01') && isVisible('E02') && !find('#btnOrgansDown').disabled,
-    '点一次器官 + 同时添加左右眼球，提示条列出两只眼球')
+    '点一次五官 + 同时添加左右眼球，提示条列出两只眼球')
   await click('#btnOrgansDown')
-  await until(() => visible().length === 54, '收回第一组器官')
+  await until(() => visible().length === 54, '收回第一组五官')
   check(toastText() === '已移除「眼球」：左眼球、右眼球（0/8 组 · 0/28 件）' && organLevel() === 0 &&
-    find('#btnOrgansDown').disabled, '点一次器官 − 同时收回左右眼球并提示具体内容')
+    find('#btnOrgansDown').disabled, '点一次五官 − 同时收回左右眼球并提示具体内容')
   for (let index = 0; index < 12; index++) await click('#btnMuscleUp')
   await until(() => muscleShown() === 70 && find('#btnMuscleUp').disabled, '12 组肌肉全部添加')
   check(!find('#btnMuscleDown').disabled && toastText().includes('12/12 组 · 70/70 件'),
     '12 组肌肉全部添加后加号禁用')
   for (let index = 0; index < 8; index++) await click('#btnOrgansUp')
-  await until(() => organLevel() === 8 && find('#btnOrgansUp').disabled, '8 组器官全部添加')
+  await until(() => organLevel() === 8 && find('#btnOrgansUp').disabled, '8 组五官全部添加')
   check(!find('#btnOrgansDown').disabled && toastText() === '已添加「口唇」：上唇、下唇（8/8 组 · 28/28 件）' && visible().length === 152,
-    '8 组器官按组添加完成后加号禁用并提示最后一组')
+    '8 组五官按组添加完成后加号禁用并提示最后一组')
   for (let index = 0; index < 8; index++) await click('#btnOrgansDown')
-  await until(() => organLevel() === 0, '按组收回全部器官')
+  await until(() => organLevel() === 0, '按组收回全部五官')
   check(find('#btnOrgansDown').disabled && !find('#btnOrgansUp').disabled &&
-    visible().length === 124 && !isVisible('E01') && !isVisible('E02'), '器官全部收回后减号禁用、加号恢复，左右眼球一起收回')
+    visible().length === 124 && !isVisible('E01') && !isVisible('E02'), '五官全部收回后减号禁用、加号恢复，左右眼球一起收回')
   for (let index = 0; index < 12; index++) await click('#btnMuscleDown')
   await until(() => muscleShown() === 0 && visible().length === 54, '逐组收回全部肌肉')
   check(find('#btnMuscleDown').disabled && !find('#btnMuscleUp').disabled && organLevel() === 0,

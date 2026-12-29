@@ -49,7 +49,7 @@ test('牙列原位切换至拆开再退出，恢复最初显隐、选中、透�
   assert.deepEqual(actions, [['fit'], ['preset', 'oblique'], ['preset', 'front'], ['restore', 1]])
 })
 
-test('肌肉、器官与软组织独立恢复，互不覆盖上次摆位', () => {
+test('肌肉、五官与其他独立恢复，互不覆盖上次摆位', () => {
   const { state, modes } = setup()
   modes.onlyGroup('muscle')
   assert.equal(state.hidden.size, 105)
@@ -84,7 +84,7 @@ test('全部肌肉显示后切换为隐藏全部，保留其它分件且不改�
   assert.equal(hiddenMuscles.length, 70)
 })
 
-test('软组织显示全部后切换为隐藏全部，仅看软组织再次点击仍恢复进入前状态', () => {
+test('其他显示全部后切换为隐藏全部，仅看其他再次点击仍恢复进入前状态', () => {
   const { state, modes, selection } = setup()
   selection.select('P22')
   const initial = [...state.hidden].sort()
@@ -99,7 +99,7 @@ test('软组织显示全部后切换为隐藏全部，仅看软组织再次点�
   assert.deepEqual([...state.hidden].sort(), initial)
 })
 
-test('器官单独显示全部与仅看器官不牵动筋膜、腮腺和脂肪', () => {
+test('五官单独显示全部与仅看五官不牵动筋膜、腮腺和脂肪', () => {
   const { state, modes, selection } = setup()
   selection.select('P22')
   const initial = [...state.hidden].sort()

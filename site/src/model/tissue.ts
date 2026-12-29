@@ -117,7 +117,7 @@ export function muscleStepLabel(step: MuscleStep) {
   return left && right ? `${step.name}（左右）` : step.name
 }
 
-/** 器官：五官与黏膜类软组织（眼球、牙龈、鼻软骨、外耳、睑板、眼睑、外鼻、口唇），不含筋膜、腮腺与脂肪。 */
+/** 五官：五官与黏膜类软组织（眼球、牙龈、鼻软骨、外耳、睑板、眼睑、外鼻、口唇），不含筋膜、腮腺与脂肪。 */
 export const organParts: readonly Part[] = organSections.flatMap(section =>
   section.ids.map(id => partById.get(id)!))
 
@@ -179,7 +179,7 @@ export function anyOrgansShown(hidden: ReadonlySet<string>) {
   return organParts.some(part => !hidden.has(part.id))
 }
 
-/** 已完整显示到第几组器官（0 表示尚未添加器官）。 */
+/** 已完整显示到第几组五官（0 表示尚未添加五官）。 */
 export function organLevel(hidden: ReadonlySet<string>) {
   let level = 0
   for (const group of organSections) {
@@ -189,12 +189,12 @@ export function organLevel(hidden: ReadonlySet<string>) {
   return level
 }
 
-/** 下一组待添加的器官：由深到浅第一组尚未完整显示的器官（左右成对一起添加）。 */
+/** 下一组待添加的五官：由深到浅第一组尚未完整显示的五官（左右成对一起添加）。 */
 export function nextOrganGroup(hidden: ReadonlySet<string>): OrganSection | null {
   return organSections.find(group => group.ids.some(id => hidden.has(id))) ?? null
 }
 
-/** 最浅的一组已显示器官，用于「器官 −」整组收回。 */
+/** 最浅的一组已显示五官，用于「五官 −」整组收回。 */
 export function lastShownOrganGroup(hidden: ReadonlySet<string>): OrganSection | null {
   for (let index = organSections.length - 1; index >= 0; index--) {
     const group = organSections[index]

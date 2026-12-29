@@ -12,7 +12,7 @@ const choices = [
   { id: 'spread', icon: 'layers', label: '展开牙列' },
 ] as const
 const dental = modes.dental
-const names: Record<SoloGroup, string> = { muscle: '肌肉', organ: '器官', soft: '软组织' }
+const names: Record<SoloGroup, string> = { muscle: '肌肉', organ: '五官', soft: '其他' }
 const name = computed(() => props.group === 'teeth' ? '' : names[props.group])
 const count = computed(() => props.group === 'teeth' ? 0 : parts.filter(part => categoryOf(part) === props.group).length)
 const label = computed(() => `仅看${name.value}`)

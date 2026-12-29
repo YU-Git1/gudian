@@ -40,7 +40,7 @@ export const parts: readonly Part[] = catalog as Part[]
 export const viewLayers = layers
 export const partById = new Map(parts.map(part => [part.id, part]))
 
-/** 目录与统计使用的分类：器官从软组织中单列，其余软组织为腱膜、筋膜、腮腺与脂肪。 */
+/** 目录与统计使用的分类：五官从软组织中单列（显示为「五官」），其余软组织显示为「其他」（腱膜、筋膜、腮腺与脂肪）。 */
 export function categoryOf(part: Part): Category {
   if (part.group === 'cranium' || part.group === 'facial') return 'bone'
   if (part.group === 'soft' && organIdSet.has(part.id)) return 'organ'
