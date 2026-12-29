@@ -54,21 +54,9 @@ function drawWatermark(ctx: CanvasRenderingContext2D, logo: HTMLImageElement, wi
   ctx.restore()
 }
 
-/** 与舞台上 .scope-vignette 的径向渐变保持一致，导出图同样带内窥镜暗角。 */
-function drawVignette(ctx: CanvasRenderingContext2D, width: number, height: number) {
-  const radius = Math.hypot(width / 2, height / 2)
-  const gradient = ctx.createRadialGradient(width / 2, height / 2, radius * 0.34, width / 2, height / 2, radius)
-  gradient.addColorStop(0, 'rgba(0, 0, 0, 0)')
-  gradient.addColorStop(0.62, 'rgba(0, 0, 0, .22)')
-  gradient.addColorStop(0.9, 'rgba(0, 0, 0, .68)')
-  gradient.addColorStop(1, 'rgba(0, 0, 0, .9)')
-  ctx.fillStyle = gradient
-  ctx.fillRect(0, 0, width, height)
-}
-
 export async function capturePortrait(
   renderer: WebGLRenderer, render: (camera: PerspectiveCamera) => void, rig: CameraRig, viewport: Viewport,
-  entries: Entry[], focused: boolean, format: ImageFormat, background: string, vignette = false,
+  entries: Entry[], focused: boolean, format: ImageFormat, background: string,
 ) {
   const width = 1200, height = 1600
   const logo = await loadLogo()
@@ -119,7 +107,6 @@ export async function capturePortrait(
     renderer.setDrawingBufferSize(width, height, 1)
     render(camera)
     ctx.drawImage(renderer.domElement, 0, 0, width, height)
-    if (vignette) drawVignette(ctx, width, height)
     drawWatermark(ctx, logo, width)
   } finally {
     renderer.setDrawingBufferSize(size.width, size.height, ratio)

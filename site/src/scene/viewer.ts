@@ -255,7 +255,7 @@ export function createViewer(
     lights.invalidateShadows()
     contact.invalidate()
     return capturePortrait(renderer, contact.render, rig, viewport, model.entries, !!state.focusId, format,
-      getComputedStyle(stage).backgroundColor, state.renderMode === 'pro' && state.light.kind === 'scope')
+      getComputedStyle(stage).backgroundColor)
   }
 
   function touch() {

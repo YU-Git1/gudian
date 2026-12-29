@@ -1,13 +1,5 @@
-import { DirectionalLight, Euler, HemisphereLight, Quaternion, SpotLight, Vector3, type PerspectiveCamera, type Scene } from 'three'
+import { DirectionalLight, Euler, HemisphereLight, Quaternion, Vector3, type PerspectiveCamera, type Scene } from 'three'
 import { brightnessScale, lightColor, lightVector, type Light, type RenderMode } from '../lighting/light.ts'
-
-/**
- * 内窥镜聚光：半角约 31.5°、65% 半影、平方反比衰减。
- * 灯头悬在模型前方 240mm，front 为面部表面距中心的近似半径，用于按前表面照度标定发光强度。
- */
-export const scopeBeam = { standoff: 240, front: 82, angle: 0.55, penumbra: 0.65, decay: 2 }
-/** 前表面照度系数：默认亮度（倍率 1.589）下约 2.6，中心略亮于旧版以补偿四周变暗。 */
-export const scopeExposure = 1.65
 
 export function createLights(scene: Scene, camera: PerspectiveCamera, center: Vector3) {
   const hemiLight = new HemisphereLight(0xfff7ed, 0xead0ba, 0.50)
@@ -25,9 +17,6 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
   shadow.intensity = 0.72
   const fillLight = new DirectionalLight(0xd9eaff, 0.58)
   const rimLight = new DirectionalLight(0xffffff, 0.95)
-  // 内窥镜专用聚光：只有切到内窥镜时点亮，灯头贴在视线前方，近亮远暗并收束在视野中心。
-  const scopeLight = new SpotLight(0xfff1df, 0, 0, scopeBeam.angle, scopeBeam.penumbra, scopeBeam.decay)
-  scopeLight.castShadow = false
   // 左后方的轮廓光也要被骨面挡住，避免穿过颅骨照亮眶内和鼻腔。
   const rimShadow = rimLight.shadow
   rimShadow.camera.copy(shadow.camera)
@@ -42,20 +31,16 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
     light.layers.enable(1)
     light.shadow.autoUpdate = false
   }
-  scene.add(hemiLight, scopeLight, scopeLight.target)
+  scene.add(hemiLight)
   for (const light of [keyLight, fillLight, rimLight]) {
     scene.add(light, light.target)
     light.target.position.copy(center)
     light.target.updateMatrixWorld()
   }
-  scopeLight.target.position.copy(center)
-  scopeLight.target.updateMatrixWorld()
 
   const fill = new Vector3(-340, 90, 250), rim = new Vector3(-150, 260, -400)
-  const key = new Vector3(), forward = new Vector3(), rotation = new Euler(), lastRotation = new Quaternion()
+  const key = new Vector3(), rotation = new Euler(), lastRotation = new Quaternion()
   let lastAz = NaN, lastEl = NaN, lastKind: boolean | null = null, professional: boolean | null = null, cachedTemp = NaN
-  // 内窥镜聚光前表面的目标照度（由亮度滑杆缩放）。
-  let scopeBase = 0
 
   // 只改变色温、亮度或悬停高亮时，专业模式可沿用两盏定向光的投影。
   function invalidateShadows() {
@@ -66,21 +51,9 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
   let frameTick = 0
   // deferRim：交互旋转时轮廓光投影每两帧更新一次；静止后由 invalidateShadows 补齐。
   function orient(light: Light, deferRim = false) {
-    const { quaternion, position } = camera
+    const { quaternion } = camera
     const rotated = !lastRotation.equals(quaternion)
-    const scope = professional === true && light.kind === 'scope'
-    // 内窥镜光源悬在视线前方、距模型中心 240mm 处（相机更近时贴在镜头上）：
-    // 贴近组织的灯头才能形成近亮远暗的平方反比衰减；强度按灯到前表面的距离标定，缩放时曝光稳定。
-    if (scope) {
-      const d = position.distanceTo(center)
-      camera.getWorldDirection(forward)
-      scopeLight.position.copy(position)
-      if (d > scopeBeam.standoff) scopeLight.position.addScaledVector(forward, d - scopeBeam.standoff)
-      scopeLight.target.position.copy(position).addScaledVector(forward, d)
-      scopeLight.target.updateMatrixWorld()
-      const r = Math.max(50, scopeLight.position.distanceTo(center) - scopeBeam.front)
-      scopeLight.intensity = scopeBase * r * r
-    }
+    const scope = light.kind === 'scope'
     if (lastKind === scope && lastAz === light.az && lastEl === light.el && !rotated) return
     shadow.needsUpdate = true
     if (rotated && (!deferRim || (frameTick++ & 1) === 0)) rimShadow.needsUpdate = true
@@ -129,18 +102,11 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
     if (light.temp !== cachedTemp) {
       cachedTemp = light.temp
       keyLight.color.copy(lightColor(light.temp))
-      scopeLight.color.copy(keyLight.color)
     }
     // 柔和摄影棚布光：略降主光、抬高补光与环境光，避免硬质高光与眼眶/鼻底/口角死黑。
-    // 内窥镜改用镜头处聚光：关掉平行主光、补光、轮廓光、投影与环境底光，避免从背侧垫亮。
+    // 内窥镜只保留镜头侧主光，关掉补光、轮廓光、投影与环境底光，避免从背侧垫亮。
     // 亮度按等倍率感受递增（每档约 ×1.259），避免低档变化过猛、高档几乎无感。
-    const base = (pro ? 1.68 : 1.74) * brightnessScale(light.bright)
-    keyLight.intensity = scope ? 0 : base
-    scopeBase = scope ? scopeExposure * brightnessScale(light.bright) : 0
-    scopeLight.intensity = 0
-    // 内窥镜不需要投影，关掉两盏定向光的投影通道，交互旋转时省掉阴影绘制。
-    keyLight.castShadow = !scope
-    rimLight.castShadow = pro && !scope
+    keyLight.intensity = (pro ? 1.68 : 1.74) * brightnessScale(light.bright) * (scope ? 0.86 : 1)
     shadow.intensity = scope ? 0 : (pro ? 0.80 : 0.62)
     hemiLight.intensity = (pro ? 0.50 : 0.66) * ambient
     fillLight.intensity = scope ? 0 : (pro ? 1.30 : 0.84) * ambient
@@ -148,7 +114,7 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
     scene.environmentIntensity = (pro ? 0.26 : 0.52) * ambient
     orient(light)
   }
-  return { keyLight, scopeLight, hemiLight, fillLight, rimLight, orient, apply, invalidateShadows }
+  return { keyLight, hemiLight, fillLight, rimLight, orient, apply, invalidateShadows }
 }
 
 export type Lights = ReturnType<typeof createLights>

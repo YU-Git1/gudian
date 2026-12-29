@@ -20,11 +20,6 @@
 #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; cursor: grab; }
 #gl.dragging { cursor: grabbing; }
 #gl.pick { cursor: pointer; }
-// 内窥镜画面边缘收束：中心保持通透，四周渐进压黑，模拟镜筒视场暗角。
-.scope-vignette {
-  position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, transparent 34%, rgba(0, 0, 0, .22) 62%, rgba(0, 0, 0, .68) 90%, rgba(0, 0, 0, .9) 100%);
-}
 
 /* 顶栏与预设视角 */
 .stage-top {

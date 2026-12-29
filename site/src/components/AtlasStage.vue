@@ -13,7 +13,6 @@ const { state, selection, message, pointer, tooltip } = atlas
 <template>
   <main id="stage" class="stage" :class="state.renderMode">
     <canvas id="gl" aria-label="颅骨三维模型" style="background-color: transparent" :class="{ pick: tooltip }"></canvas>
-    <div v-if="state.renderMode === 'pro' && state.light.kind === 'scope'" class="scope-vignette" aria-hidden="true"></div>
     <StageToolbar @share="$emit('share', $event)" />
     <PartLabels @select="selection.pick" />
     <div id="tip" class="tip" :hidden="!tooltip" :style="{ transform: `translate(${pointer.x}px, ${pointer.y}px)` }">
