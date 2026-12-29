@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useAtlas } from '../atlas/useAtlas'
+import { parts } from '../model/parts'
 import {
-  anyMuscleShown, anyOrgansShown, muscleCount, muscleLevel, muscleSections, musclesShownCount, nextMuscleGroup,
-  nextOrganGroup, organCount, organLevel, organSections, organsShownCount,
+  lastShownMuscleGroup, lastShownOrganGroup, muscleCount, muscleLevel, muscleSections, musclesShownCount,
+  nextMuscleGroup, nextOrganGroup, organCount, organLevel, organSections, organsShownCount, setMuscleGroup,
+  setOrganGroup,
 } from '../model/tissue'
 import Icon from './Icon.vue'
 import ViewPicker from './ViewPicker.vue'
@@ -17,14 +19,26 @@ const organShownLevel = computed(() => organLevel(state.hidden))
 const organShownCount = computed(() => organsShownCount(state.hidden))
 const nextOrgan = computed(() => nextOrganGroup(state.hidden))
 const canAddMuscle = computed(() => nextMuscle.value !== null)
-const canRemoveMuscle = computed(() => anyMuscleShown(state.hidden))
+const muscleRemoval = computed(() => {
+  const group = lastShownMuscleGroup(state.hidden)
+  if (!group) return 'empty'
+  return setMuscleGroup(state.hidden, muscleSections.indexOf(group), false).size === parts.length ? 'last' : 'ok'
+})
+const canRemoveMuscle = computed(() => muscleRemoval.value === 'ok')
 const canAddOrgans = computed(() => nextOrgan.value !== null)
-const canRemoveOrgans = computed(() => anyOrgansShown(state.hidden))
+const organRemoval = computed(() => {
+  const group = lastShownOrganGroup(state.hidden)
+  if (!group) return 'empty'
+  return setOrganGroup(state.hidden, organSections.indexOf(group), false).size === parts.length ? 'last' : 'ok'
+})
+const canRemoveOrgans = computed(() => organRemoval.value === 'ok')
 const muscleHint = computed(() => {
+  if (muscleRemoval.value === 'last') return '当前仅剩最后一组肌肉可见，至少保留一个可见分件'
   if (!nextMuscle.value) return `全部 ${muscleSections.length} 组（${muscleCount} 件）肌肉已显示`
   return `${level.value ? `已叠加 ${level.value}/${muscleSections.length} 组（${shownMuscles.value}/${muscleCount} 件）` : '从深层肌肉开始逐组添加，左右成对同步'}；点 + 添加「${nextMuscle.value.name}」`
 })
 const organHint = computed(() => {
+  if (organRemoval.value === 'last') return '当前仅剩最后一组五官可见，至少保留一个可见分件'
   if (!nextOrgan.value) return `全部 ${organSections.length} 组（${organCount} 件）五官已显示`
   return `${organShownLevel.value ? `已显示 ${organShownLevel.value}/${organSections.length} 组（${organShownCount.value}/${organCount} 件）` : '从深层五官开始逐组添加，左右成对同步'}；点 + 添加「${nextOrgan.value.name}」`
 })

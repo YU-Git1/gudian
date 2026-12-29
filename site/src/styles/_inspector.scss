@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 /* ============================================================
    详情 / 总览（手机：拆解台上方的轻量信息条，可展开为完整卡片）
    ============================================================ */
@@ -20,6 +22,25 @@
   scrollbar-width: thin; scrollbar-color: #555 transparent;
 }
 .inspector.expanded #inspBody { padding: 12px 18px calc(20px + env(safe-area-inset-bottom)); }
+/* 手机展开详情：顶部操作区吸顶固定，正文在其下方独立滚动。
+   展开态取消滚动容器的顶部内边距，由操作区自身提供 12px 留白，避免吸顶时顶部露出滚动内容；
+   背景用与卡片在深色舞台上合成后的实色一致，避免正文从固定区域透出。 */
+@media (max-width: bp.$mobile) {
+  .inspector.expanded #inspBody { padding-top: 0; }
+  .inspector.expanded .detail-top {
+    position: sticky; top: 0; z-index: 3;
+    margin: 0 -18px; padding: 12px 18px 0;
+    background: #2c2c2c;
+  }
+}
+@media (max-width: 380px) {
+  .inspector.expanded .detail-top {
+    margin-left: -14px; margin-right: -14px; padding-left: 14px; padding-right: 14px;
+  }
+}
+@media (max-width: bp.$mobile) and (max-height: bp.$landscape-height) {
+  .inspector.expanded .detail-top { margin-left: -16px; margin-right: -16px; padding: 0 16px; }
+}
 
 /* 信息条：选中骨块即可继续旋转 / 点选其他骨块，不遮挡画面 */
 .peek { display: flex; flex-direction: column; gap: 8px; }

@@ -287,6 +287,150 @@ async function checkProJaw() {
     find('#gl').getContext('webgl2').getError() === 0, '闭口后咬肌和下唇逐点复位，渲染正常')
 }
 
+// 手机横屏：工具按钮与五官/肌肉加减并排，按钮保持 44px / 36px，不被底部详情条与下颌条遮挡。
+async function checkLandscapeToolbar() {
+  const hit = selector => {
+    const target = find(selector)
+    const { x, y, width, height } = target.getBoundingClientRect()
+    const top = win.document.elementFromPoint(x + width / 2, y + height / 2)
+    return Boolean(top && (top === target || target.contains(top)))
+  }
+  for (const [width, height] of [[568, 320], [740, 360], [812, 375], [844, 390], [932, 430]]) {
+    await viewport(width, height)
+    await painted()
+    const tools = find('.stage-tools').getBoundingClientRect()
+    const stack = find('.tool-stack').getBoundingClientRect()
+    const tissue = find('.tissue-tools').getBoundingClientRect()
+    const inspector = find('#inspector').getBoundingClientRect()
+    const dock = find('#jawDock').getBoundingClientRect()
+    const tool = find('#btnLight').getBoundingClientRect()
+    const muscle = find('.muscle-step').getBoundingClientRect()
+    const organ = find('.organ-step').getBoundingClientRect()
+    check(tools.left >= 0 && tools.right <= width - 11.5 && tools.bottom < height &&
+      stack.right <= tissue.left && Math.abs(tissue.top - stack.top) < 1 &&
+      tool.width === 44 && tool.height === 44 &&
+      muscle.width === 44 && muscle.height === 118 && organ.width === 44 && organ.height === 118 &&
+      tools.bottom <= Math.min(inspector.top, dock.top) - 4 &&
+      hit('#btnMuscleUp') && hit('#btnOrgansUp') && hit('#btnShot') && hit('#btnLight'),
+      `${width}×${height} 横屏工具与加减并排，不超屏且不被底栏与下颌条遮挡`)
+  }
+  await viewport(844, 390)
+  await painted()
+}
+
+// 手机展开详情滚动到底部后，顶部折叠与关闭操作区仍吸顶可见、可点，背景与卡片一致且不溢出。
+async function checkStickyDetail() {
+  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 844], [430, 760], [844, 390]]) {
+    await viewport(width, height)
+    await painted()
+    const body = find('#inspBody')
+    const top = find('#inspBody .detail-top')
+    body.scrollTop = body.scrollHeight
+    await painted()
+    const box = body.getBoundingClientRect()
+    const head = top.getBoundingClientRect()
+    const hits = ['collapse', 'close'].every(action => {
+      const button = find(`#inspBody [data-act="${action}"]`)
+      const rect = button.getBoundingClientRect()
+      const hit = win.document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+      return rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1 &&
+        rect.left >= box.left && rect.right <= box.right &&
+        Boolean(hit && (hit === button || button.contains(hit)))
+    })
+    check(body.scrollTop > 0 && Math.abs(head.top - box.top) <= 1 && head.bottom >= box.top + 34 &&
+      background('.detail-top') === 'rgb(44, 44, 44)' && hits &&
+      top.scrollWidth <= top.clientWidth + 1,
+      `${width}×${height} 展开详情滚动到底部后顶部操作区吸顶、按钮可点且背景与卡片一致`)
+  }
+  await click('#inspBody [data-act="collapse"]')
+  await until(() => !atlas().state.sheetExpanded, '吸顶折叠按钮收起详情')
+  check(true, '滚动到底部后吸顶折叠按钮可点击并收起详情')
+}
+
+// 桌面 1366×850 新页面：独立显示换件恢复、仅看分类的恢复/禁用、展开牙列叠加其它分类与仅看分类补显。
+async function checkInteractionFixes() {
+  const toastText = () => find('#toast').textContent.trim()
+  const rows = () => new Set(visible().map(e => (e.mesh.position.y + e.center.y).toFixed(2))).size
+  const isVisible = id => visible().some(entry => entry.part.id === id)
+
+  await click('[data-section="bone-0"] .section-fold')
+  await click('.row[data-id="P01"]')
+  await until(() => atlas().state.selected === 'P01' && atlas().state.focusId === 'P01', '选中额骨并聚焦')
+  await delay(900)
+  const homePosition = atlas().camera.position.clone()
+  const homeTarget = atlas().controls.target.clone()
+  const baseCount = visible().length
+  await click('#inspBody [data-act="solo"]')
+  await until(() => visible().length === 1 && find('#inspBody [data-act="solo"]').textContent.trim() === '恢复', '独立显示额骨')
+  await click('#inspBody [data-act="hide"]')
+  check(visible().length === 1 && toastText().includes('至少保留一个可见分件'), '独立显示时隐藏最后一件被拒绝并提示')
+  await click('#inspBody [data-act="next"]')
+  await until(() => atlas().state.selected !== 'P01' && visible().length === 1, '独立显示中切换到下一件')
+  check(find('#inspBody [data-act="solo"]').textContent.trim() === '恢复', '独立显示切换分件后仍提供恢复')
+  await click('#inspBody [data-act="solo"]')
+  await until(() => visible().length === baseCount && atlas().state.selected === 'P01', '恢复首次独立显示前的显示与选中')
+  await until(() => atlas().camera.position.distanceTo(homePosition) < 0.05 &&
+    atlas().controls.target.distanceTo(homeTarget) < 0.05, '恢复首次独立显示前的镜头')
+  check(find('#inspBody [data-act="solo"]').textContent.trim() === '独立显示', '恢复后回到进入前的显隐、选中与镜头')
+
+  await click('#atlasOverview')
+  await until(() => find('.ov-title')?.textContent === '图谱总览', '打开图谱总览')
+  await click('[data-muscle="solo"]')
+  await until(() => visible().length === 70, '仅看肌肉')
+  check(find('[data-muscle="all"]').textContent.trim() === '恢复' &&
+    find('[data-muscle="all"]').getAttribute('aria-pressed') === 'false' &&
+    !find('[data-muscle="all"]').disabled, '仅看肌肉时隐藏全部改为恢复')
+  await click('[data-muscle="all"]')
+  await until(() => visible().length === 54, '仅看肌肉后恢复进入前显示')
+  check(find('[data-muscle="all"]').textContent.trim() === '显示全部' &&
+    find('[data-organ="solo"]').textContent.trim() === '仅看五官', '恢复后分类按钮回到常态')
+
+  await click('[data-organ="solo"]')
+  await until(() => visible().length === 28, '仅看五官')
+  for (let index = 0; index < 7; index++) await click('#btnOrgansDown')
+  check(find('#btnOrgansDown').disabled && visible().length === 2 &&
+    find('.organ-step').title.includes('至少保留一个可见分件'), '仅看五官逐组收回至最后一组时减号禁用并提示')
+  await click('[data-organ="all"]')
+  await until(() => visible().length === 28, '重新显示全部五官')
+  await click('[data-organ="all"]')
+  await until(() => visible().length === 54, '仅看五官后恢复进入前显示')
+
+  await click('[data-filter="teeth"]')
+  await click('#dentalActions [data-dental="spread"]')
+  await until(() => atlas().state.spread && visible().length === 32, '展开牙列')
+  check(rows() === 2, '展开牙列为两排')
+  await click('#btnOrgansUp')
+  await until(() => !atlas().state.spread && visible().length === 34, '展开牙列添加眼球后牙齿归位')
+  check(rows() > 2 && isVisible('E01') && isVisible('E02') &&
+    visible().filter(entry => entry.part.fdi).length === 32, '添加眼球后 32 颗牙归位并保留眼球')
+  await click('#dentalActions [data-dental="spread"]')
+  await until(() => atlas().state.spread && visible().length === 32, '再次展开牙列')
+  await click('#atlasOverview')
+  await until(() => find('.ov-title')?.textContent === '图谱总览', '打开图谱总览')
+  await click('[data-muscle="all"]')
+  await until(() => !atlas().state.spread && visible().length === 102, '展开牙列显示全部肌肉后牙齿归位')
+  check(rows() > 2 && visible().filter(entry => entry.part.fdi).length === 32 &&
+    visible().filter(entry => entry.part.group === 'muscle').length === 70, '显示全部肌肉后 32 颗牙归位并保留 70 件肌肉')
+
+  await click('[data-muscle="solo"]')
+  await until(() => visible().length === 70 && atlas().state.selected === null, '仅看肌肉')
+  await click('[data-filter="bone"]')
+  await click('[data-section="bone-1"] .section-fold')
+  await click('.row[data-id="P22"]')
+  await until(() => visible().length === 71 && atlas().state.selected === 'P22', '仅看肌肉时选择下颌骨')
+  check(visible().filter(entry => entry.part.group === 'muscle').length === 70 && isVisible('P22') &&
+    atlas().state.hidden.has('P01'), '仅看肌肉时选择下颌骨显示 71 件，不显示全部 175 件')
+
+  await click('#atlasOverview')
+  await until(() => find('.ov-title')?.textContent === '图谱总览', '打开图谱总览')
+  await click('[data-organ="solo"]')
+  await until(() => visible().length === 28, '仅看五官')
+  await click('.row[data-id="P01"]')
+  await until(() => visible().length === 29 && atlas().state.selected === 'P01', '仅看五官时选择额骨')
+  check(isVisible('P01') && atlas().state.hidden.has('P02') && atlas().state.hidden.has('H01') &&
+    visible().length === 29, '仅看五官时选择额骨显示 29 件，不显示全部 175 件')
+}
+
 async function run() {
   await viewport(1366, 850)
   const resources = await load('/')
@@ -476,6 +620,18 @@ async function run() {
     const panel = find('#inspector')
     return win.getComputedStyle(panel).transform === 'none' && !panel.getAnimations().length
   }, '底栏滑入')
+  await checkLandscapeToolbar()
+  await click('#btnMuscleUp')
+  await until(() => muscleShown() === 8, '横屏添加一组肌肉')
+  const muscleMinus = find('#btnMuscleDown')
+  const minusRect = muscleMinus.getBoundingClientRect()
+  const minusHit = win.document.elementFromPoint(minusRect.x + minusRect.width / 2, minusRect.y + minusRect.height / 2)
+  check(Boolean(minusHit && (minusHit === muscleMinus || muscleMinus.contains(minusHit))),
+    '横屏选中下颌骨时肌肉减号命中目标正确，不被更多按钮或底栏遮挡')
+  await click('#btnMuscleDown')
+  await until(() => muscleShown() === 0 && visible().length === 54, '横屏肌肉减号收回肌肉')
+  check(toastText().includes('已移除「直肌」') && atlas().state.selected === 'P22',
+    '横屏点肌肉减号直接移除整组肌肉并保留下颌选中')
   // 下颌播放与平滑闭合期间持续调度，暂停、闭口及镜头校准结束后停止。
   const beforeJaw = frames.requested
   await click('#jawPlay')
@@ -555,6 +711,23 @@ async function run() {
   await until(globalView, '手机取消选中后回到完整全局视图')
   await until(() => !find('#inspector').classList.contains('open'), '手机底栏收起')
   check(globalView(), '手机取消选中后退回完整全局视图，不保留聚焦时的局部放大')
+  await viewport(1366, 850)
+  await load('/?fix=1')
+  await checkInteractionFixes()
+  await viewport(390, 844)
+  await load('/?sticky=1')
+  await click('#menuBtn')
+  await click('[data-section="bone-1"] .section-fold')
+  await click('.row[data-id="P22"]')
+  await until(() => atlas().state.selected === 'P22' && find('#inspector').classList.contains('open'), '手机选中下颌骨')
+  await until(() => {
+    const panel = find('#inspector')
+    return win.getComputedStyle(panel).transform === 'none' && !panel.getAnimations().length
+  }, '下颌详情底栏滑入')
+  await click('#inspBody [data-act="expand"]')
+  await until(() => atlas().state.sheetExpanded && find('.detail-top'), '手机展开下颌详情')
+  await checkStickyDetail()
+  await viewport(390, 844)
   if (!offline) {
     await fetch('/fail-model', { method: 'POST' })
     await load('/share/', true)

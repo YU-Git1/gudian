@@ -11,16 +11,19 @@ interface IsolateSnapshot {
   camera?: CameraSnapshot
   autoRotate: boolean
   xray: AtlasState['xray']
+  selected: string | null
 }
 
 export function createSelection(
   state: AtlasState, panels: Panels, afterLayout: AfterLayout, toast: (message: string) => void,
-  snapshot?: () => CameraSnapshot | undefined,
+  snapshot?: () => CameraSnapshot | undefined, leaveDental?: () => boolean,
 ) {
   const selected = computed(() => state.selected && partById.get(state.selected) || null)
-  const isolated = computed(() => Boolean(state.selected && !state.hidden.has(state.selected) &&
-    state.hidden.size === parts.length - 1))
   let isolatedSaved: IsolateSnapshot | null = null
+  let isolatedId: string | null = null
+  // 先读取响应式状态，确保独立显示开始或恢复时都会重新计算（快照本身不是响应式对象）。
+  const isolated = computed(() => Boolean(state.selected && !state.hidden.has(state.selected) &&
+    state.hidden.size === parts.length - 1 && isolatedSaved))
 
   function select(id: string | null, openSheet = true) {
     if (id && !partById.has(id)) return
@@ -63,8 +66,12 @@ export function createSelection(
     const ids = items.map(p => p.id)
     const hide = ids.every(id => !state.hidden.has(id))
     const next = changeVisibility(state.hidden, ids, hide)
-    if (!next) return toast(`当前仅剩这一${group ? '组' : '件'}，可点「显示全部」`)
-    if (!hide && items.some(p => !p.fdi)) state.spread = false
+    if (!next) return toast(`当前仅剩这一${group ? '组' : '件'}，至少保留一个可见分件`)
+    // 展开牙列期间显示任意非牙齿分件时先退出牙列展开，牙齿回到原位。
+    if (!hide && items.some(p => !p.fdi)) {
+      if (leaveDental) leaveDental()
+      else state.spread = false
+    }
     state.hidden = next
     if (state.hover && next.has(state.hover)) state.hover = null
     const keepZoom = !group && items[0].fdi && !state.spread &&
@@ -86,14 +93,16 @@ export function createSelection(
   function isolate() {
     const part = selected.value
     if (!part) return
-    // 留住进入独立显示前的显隐、牙列摆位、旋转、透明与镜头，供「恢复」原样返回；
-    // 反复按快捷键进入时保留最初那份快照。
-    if (!isolated.value || !isolatedSaved) {
+    // 独立显示期间切换分件时沿用首次保存的快照；只有在其它显隐状态下重新进入时才重新记录。
+    const continuing = Boolean(isolatedSaved && isolatedId && state.hidden.size === parts.length - 1 &&
+      !state.hidden.has(isolatedId))
+    if (!continuing) {
       isolatedSaved = {
         hidden: new Set(state.hidden), spread: state.spread, camera: snapshot?.(),
-        autoRotate: state.autoRotate, xray: state.xray,
+        autoRotate: state.autoRotate, xray: state.xray, selected: state.selected,
       }
     }
+    isolatedId = part.id
     state.spread = false
     state.hintGone = true
     state.hidden = hideExcept([part.id])
@@ -102,18 +111,22 @@ export function createSelection(
     toast(`已独立显示「${part.zh}」`)
   }
 
-  /** 退出独立显示并回到进入前的显示状态与镜头；没有进入记录时返回 false。 */
+  /** 退出独立显示并回到进入前的显示状态、选中与镜头；没有进入记录时返回 false。 */
   function restoreIsolated() {
     const previous = isolatedSaved
     if (!previous) return false
     isolatedSaved = null
+    isolatedId = null
     state.hintGone = true
     state.hover = null
     state.hidden = new Set(previous.hidden)
     state.spread = previous.spread
     state.autoRotate = previous.autoRotate
-    state.xray = previous.xray
     state.focusId = null
+    // 选中对象与详情面板回到进入前且与还原后的可见状态一致。
+    const target = previous.selected && !state.hidden.has(previous.selected) ? previous.selected : null
+    if (target !== state.selected) select(target, false)
+    state.xray = previous.xray
     panels.cancelSettle()
     afterLayout(rig => previous.camera ? rig.restore(previous.camera) : rig.preset('third', 520))
     toast('已恢复独立显示前的显示')

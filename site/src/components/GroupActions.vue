@@ -16,15 +16,21 @@ const names: Record<SoloGroup, string> = { muscle: '肌肉', organ: '五官', so
 const name = computed(() => props.group === 'teeth' ? '' : names[props.group])
 const count = computed(() => props.group === 'teeth' ? 0 : parts.filter(part => categoryOf(part) === props.group).length)
 const label = computed(() => `仅看${name.value}`)
+const active = computed(() => props.group !== 'teeth' && isOnlyGroup(state.hidden, props.group))
 const allShown = computed(() => props.group !== 'teeth' && isAllGroup(state.hidden, props.group))
-const allLabel = computed(() => allShown.value ? '隐藏全部' : '显示全部')
+// 仅看当前分类且留下了进入前的快照时，批量隐藏改为恢复；无快照时禁用避免清空画布。
+const restorable = computed(() => active.value && props.group !== 'teeth' && modes.canRestore(props.group))
+const blocked = computed(() => active.value && !restorable.value)
+const allLabel = computed(() => restorable.value ? '恢复' : allShown.value ? '隐藏全部' : '显示全部')
 const allTitle = computed(() => {
   if (props.group === 'teeth') return ''
+  if (restorable.value) return `恢复进入仅看${name.value}之前的显示`
+  if (blocked.value) return `当前仅显示${name.value}，至少保留一个可见分件`
   return allShown.value
     ? `隐藏全部 ${count.value} 件${name.value}（保留其他分件）`
     : `在当前显示的基础上显示全部 ${count.value} 件${name.value}`
 })
-const active = computed(() => props.group !== 'teeth' && isOnlyGroup(state.hidden, props.group))
+const allIcon = computed<'undo' | 'eyeOff' | 'layers'>(() => restorable.value ? 'undo' : allShown.value ? 'eyeOff' : 'layers')
 const attr = (action: 'solo' | 'all') => props.group === 'teeth' ? {} : { [`data-${props.group}`]: action }
 const restore = '再次点击恢复之前的显示'
 </script>
@@ -44,8 +50,8 @@ const restore = '再次点击恢复之前的显示'
       <Icon name="eye" />{{ label }}
     </button>
     <button type="button" class="data-btn" v-bind="attr('all')"
-      :aria-pressed="allShown" :title="allTitle" @click="modes.allGroup(group)">
-      <Icon :name="allShown ? 'eyeOff' : 'layers'" />{{ allLabel }}
+      :aria-pressed="allShown && !active" :disabled="blocked" :title="allTitle" @click="modes.allGroup(group)">
+      <Icon :name="allIcon" />{{ allLabel }}
     </button>
   </div>
 </template>

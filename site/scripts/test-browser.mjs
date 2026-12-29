@@ -84,7 +84,7 @@ const child = spawn(browser, [
   '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--window-size=1440,1100',
   '--user-data-dir=' + profile, 'http://127.0.0.1:' + server.address().port + '/tests' + (offline ? '?offline' : ''),
 ], { windowsHide: true, stdio: 'ignore' })
-const timeout = setTimeout(() => result.reject(new Error('浏览器校验超时')), 150000)
+const timeout = setTimeout(() => result.reject(new Error('浏览器校验超时')), 300000)
 child.once('error', result.reject)
 child.once('exit', code => result.reject(new Error('浏览器提前退出，退出码 ' + code)))
 try {

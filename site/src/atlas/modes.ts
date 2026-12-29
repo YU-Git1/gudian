@@ -27,6 +27,7 @@ export function createModes(
   snapshot: () => CameraSnapshot | undefined, toast: (message: string) => void,
 ) {
   const saved = new Map<Group, Snapshot>()
+  let teethActive: DentalMode | null = null
   const dental = computed(() => dentalMode(state.hidden, state.spread))
 
   function remember(group: Group) {
@@ -47,6 +48,16 @@ export function createModes(
     state.xray = null
     state.focusId = null
     state.spread = false
+    teethActive = null
+  }
+
+  /** 退出牙列摆位（展开或仅看牙列）；牙齿回到解剖位置并丢弃原牙列模式快照。 */
+  function leaveDental() {
+    if (!state.spread && teethActive === null) return false
+    state.spread = false
+    teethActive = null
+    saved.delete('teeth')
+    return true
   }
 
   function restore(group: Group) {
@@ -61,6 +72,10 @@ export function createModes(
     panels.cancelSettle()
     afterLayout(rig => previous?.camera ? rig.restore(previous.camera) : rig.preset('third', 520))
     toast(previous ? '已恢复之前的显示' : '已恢复默认显示')
+  }
+
+  function canRestore(group: Group) {
+    return saved.has(group)
   }
 
   function showAll(notify = true) {
@@ -81,23 +96,44 @@ export function createModes(
     toast(`仅看${soloNames[group]}（${shown.length} 件）`)
   }
 
+  /**
+   * 分类批量显隐：
+   * - 当前只剩该分类时，隐藏全部会清空画布，改为恢复进入前的显示；无快照时禁用并提示。
+   * - 在展开牙列等牙列模式下显示非牙齿分类，会先退出牙列摆位并重新取景。
+   */
   function allGroup(group: SoloGroup) {
-    const next = new Set(state.hidden)
     const shown = parts.filter(p => categoryOf(p) === group)
+    if (isOnlyGroup(state.hidden, group)) {
+      if (saved.has(group)) return restore(group)
+      toast(`当前仅显示${soloNames[group]}，至少保留一个可见分件`)
+      return
+    }
+    const next = new Set(state.hidden)
     const hide = isAllGroup(next, group)
     for (const part of shown) {
       if (hide) next.add(part.id)
       else next.delete(part.id)
     }
+    if (next.size === parts.length) {
+      toast('至少保留一个可见分件')
+      return
+    }
+    const leftDental = !hide && leaveDental()
     state.hidden = next
+    if (leftDental) afterLayout(rig => rig.fit(520, true))
     toast(`${hide ? '已隐藏全部' : '已显示全部'}${soloNames[group]}（${shown.length} 件）`)
   }
 
   function teeth(mode: DentalMode) {
-    if (mode === dental.value) return restore('teeth')
+    if (mode === dental.value) {
+      teethActive = null
+      return restore('teeth')
+    }
     // 两种牙列摆位共用进入前的快照，彼此切换时不能覆盖它。
-    if (dental.value !== 'arch' && dental.value !== 'spread') remember('teeth')
+    const keep = teethActive !== null && saved.has('teeth')
+    if (!keep) remember('teeth')
     clear()
+    teethActive = mode
     state.hidden = hideExcept(parts.filter(p => p.fdi).map(p => p.id))
     state.spread = mode === 'spread'
     state.autoRotate = false
@@ -123,6 +159,11 @@ export function createModes(
     toast(`${id} · ${layer.name} · ${layer.parts.length} 件`)
   }
 
+  /**
+   * 目录、搜索、牙位图选中分件：
+   * - 独立显示只剩一件时换件沿用同一次独立显示快照。
+   * - 其他隐藏分件只补显自身，不再连带显示全部 175 件；展开牙列时补显非牙齿分件会先归位牙齿。
+   */
   function choose(id: string, focus = false) {
     const part = partById.get(id)
     if (!part) return
@@ -135,10 +176,7 @@ export function createModes(
         selection.focus(id)
         return
       }
-      const bone = part.group === 'cranium' || part.group === 'facial'
-      if (bone && parts.every(p => !['cranium', 'facial'].includes(p.group) || state.hidden.has(p.id))) {
-        showAll(false)
-      } else selection.togglePart(id, false)
+      selection.togglePart(id, false)
     }
     selection.pick(id, focus || Boolean(part.fdi && !state.spread))
   }
@@ -162,7 +200,9 @@ export function createModes(
     }
     const names = group.steps.filter(step => step.ids.some(id => state.hidden.has(id))).map(muscleStepLabel)
     const next = setMuscleGroup(state.hidden, muscleSections.indexOf(group), true)
+    const leftDental = leaveDental()
     state.hidden = next
+    if (leftDental) afterLayout(rig => rig.fit(520, true))
     toast(`已添加「${group.name}」：${names.join('、')}（${muscleLevel(next)}/${muscleSections.length} 组 · ${musclesShownCount(next)}/${muscleCount} 件）`)
   }
 
@@ -173,8 +213,12 @@ export function createModes(
       toast('已是骨骼底层，点 + 从深层肌开始叠加')
       return
     }
-    const names = group.steps.filter(step => step.ids.some(id => !state.hidden.has(id))).map(muscleStepLabel)
     const next = setMuscleGroup(state.hidden, muscleSections.indexOf(group), false)
+    if (next.size === parts.length) {
+      toast('当前仅剩最后一组肌肉可见，至少保留一个可见分件')
+      return
+    }
+    const names = group.steps.filter(step => step.ids.some(id => !state.hidden.has(id))).map(muscleStepLabel)
     state.hidden = next
     toast(`已移除「${group.name}」：${names.join('、')}（${muscleLevel(next)}/${muscleSections.length} 组 · ${musclesShownCount(next)}/${muscleCount} 件）`)
   }
@@ -188,7 +232,9 @@ export function createModes(
     }
     const names = group.ids.filter(id => state.hidden.has(id)).map(id => partById.get(id)!.zh)
     const next = setOrganGroup(state.hidden, organSections.indexOf(group), true)
+    const leftDental = leaveDental()
     state.hidden = next
+    if (leftDental) afterLayout(rig => rig.fit(520, true))
     toast(`已添加「${group.name}」：${names.join('、')}（${organLevel(next)}/${organSections.length} 组 · ${organsShownCount(next)}/${organCount} 件）`)
   }
 
@@ -199,11 +245,18 @@ export function createModes(
       toast('五官目前未显示，点 + 添加')
       return
     }
-    const names = group.ids.filter(id => !state.hidden.has(id)).map(id => partById.get(id)!.zh)
     const next = setOrganGroup(state.hidden, organSections.indexOf(group), false)
+    if (next.size === parts.length) {
+      toast('当前仅剩最后一组五官可见，至少保留一个可见分件')
+      return
+    }
+    const names = group.ids.filter(id => !state.hidden.has(id)).map(id => partById.get(id)!.zh)
     state.hidden = next
     toast(`已移除「${group.name}」：${names.join('、')}（${organLevel(next)}/${organSections.length} 组 · ${organsShownCount(next)}/${organCount} 件）`)
   }
 
-  return { dental, teeth, onlyGroup, allGroup, showAll, layer, choose, overview, addMuscle, removeMuscle, addOrgans, removeOrgans }
+  return {
+    dental, teeth, onlyGroup, allGroup, showAll, layer, choose, overview,
+    addMuscle, removeMuscle, addOrgans, removeOrgans, canRestore, leaveDental,
+  }
 }

@@ -180,7 +180,4 @@
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* 手机横屏低高度：竖排工具超过屏幕时等比缩小，右上角仍保持 12px 边距 */
-@media (max-width: 1023px) and (max-height: 520px) {
-  .stage-tools { transform: scale(.8); transform-origin: top right; }
-}
+/* 手机横屏低高度：工具布局在 _landscape.scss 中改为横向并排，保持按钮尺寸 */

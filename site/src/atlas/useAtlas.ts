@@ -44,8 +44,11 @@ export function provideAtlas() {
     nextTick(() => { if (viewer) task(viewer.rig) })
   }
   const panels = createPanels(state, afterLayout)
-  const selection = createSelection(state, panels, afterLayout, toast, () => viewer?.rig.snapshot())
+  let leaveDental: () => boolean = () => false
+  const selection = createSelection(state, panels, afterLayout, toast,
+    () => viewer?.rig.snapshot(), () => leaveDental())
   const modes = createModes(state, panels, selection, afterLayout, () => viewer?.rig.snapshot(), toast)
+  leaveDental = modes.leaveDental
   const dialogs = useKeyboard(state, panels, selection, {
     ready: () => startup.value === 'ready', showAll: modes.showAll, front: () => preset('front'),
   })

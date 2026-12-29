@@ -8,7 +8,7 @@
   color: #fff; background: var(--brand); border-color: var(--brand);
 }
 .dental-grid .data-btn.emphasis:hover { background: var(--brand-2); }
-.dental-grid .data-btn:disabled { opacity: .48; cursor: default; }
+.dental-grid .data-btn:disabled { opacity: .48; cursor: default; background: var(--panel-2); border-color: var(--line); color: var(--ink-2); }
 .dental-grid.dental-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dental-grid.dental-modes .data-btn { padding: 0 3px; gap: 3px; font-size: 12.5px; }
 .dental-grid.dental-modes .data-btn svg { width: 14px; height: 14px; }

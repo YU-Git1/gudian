@@ -13,10 +13,10 @@ export function isAllGroup(hidden: ReadonlySet<string>, group: SoloGroup) {
 
 export function dentalMode(hidden: ReadonlySet<string>, spread: boolean) {
   const teeth = parts.filter(p => p.fdi)
-  const bones = parts.filter(p => p.group === 'cranium' || p.group === 'facial')
   const full = teeth.every(p => !hidden.has(p.id))
   if (spread && full) return 'spread'
-  if (full && bones.every(p => hidden.has(p.id))) return 'arch'
+  // 仅看牙列只在画面只剩恒牙时成立；叠加肌肉等其它分类后不再算牙列模式。
+  if (full && hidden.size === parts.length - teeth.length) return 'arch'
   if (hidden.size === 0) return 'all'
   return ''
 }

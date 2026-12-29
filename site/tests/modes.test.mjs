@@ -4,10 +4,13 @@ import { createState } from '../src/atlas/state.ts'
 import { createSelection } from '../src/atlas/selection.ts'
 import { createModes } from '../src/atlas/modes.ts'
 import { matchingLayer, parts, viewLayers } from '../src/model/parts.ts'
+import { hideExcept, isOnlyGroup } from '../src/model/visibility.ts'
+import { muscleSections, organSections } from '../src/model/tissue.ts'
 
 function setup() {
   const state = createState(false)
   const actions = []
+  const messages = []
   const panels = {
     closeDrawer() {}, toggleLight() {}, selectionChanged() {}, desktopInspector() {}, cancelSettle() {},
   }
@@ -20,10 +23,12 @@ function setup() {
     offset: () => actions.push(['offset']),
   }
   const afterLayout = callback => callback(camera)
-  const notify = () => {}
-  const selection = createSelection(state, panels, afterLayout, notify, camera.snapshot)
+  const notify = text => messages.push(text)
+  let leaveDental = () => false
+  const selection = createSelection(state, panels, afterLayout, notify, camera.snapshot, () => leaveDental())
   const modes = createModes(state, panels, selection, afterLayout, camera.snapshot, notify)
-  return { state, selection, modes, panels, actions }
+  leaveDental = modes.leaveDental
+  return { state, selection, modes, panels, actions, messages }
 }
 
 test('牙列原位切换至拆开再退出，恢复最初显隐、选中、透明、旋转和镜头', () => {
@@ -77,11 +82,14 @@ test('全部肌肉显示后切换为隐藏全部，保留其它分件且不改�
   assert.equal(state.hidden.size, before.size)
   assert.deepEqual([...state.hidden].sort(), [...before].sort())
   assert.deepEqual(actions, [])
-  // 仅看肌肉时点击它也会隐藏全部肌肉（此时仅看高亮随之取消）
+  // 仅看肌肉时再点「隐藏全部」会回到进入仅看前的显示，不再清空画布或误隐藏其它分件
   modes.onlyGroup('muscle')
+  assert.equal(state.hidden.size, 105)
+  assert.equal(modes.canRestore('muscle'), true)
   modes.allGroup('muscle')
-  const hiddenMuscles = parts.filter(p => p.group === 'muscle' && state.hidden.has(p.id))
-  assert.equal(hiddenMuscles.length, 70)
+  assert.equal(state.hidden.size, before.size)
+  assert.equal(parts.filter(p => p.group === 'muscle' && state.hidden.has(p.id)).length, 70)
+  assert.equal(modes.canRestore('muscle'), false)
 })
 
 test('其他显示全部后切换为隐藏全部，仅看其他再次点击仍恢复进入前状态', () => {
@@ -211,4 +219,161 @@ test('第 18 层和分件操作保留专业模式与手调光照，点选肌肉�
   assert.equal(state.renderMode, 'pro')
   assert.deepEqual({ ...state.light }, before)
   assert.equal(createState(false).renderMode, 'bone')
+})
+
+test('独立显示期间切换分件保留首次快照，恢复还原显隐、摆位、透明、旋转、镜头与选中', () => {
+  const { state, selection, modes, panels, actions } = setup()
+  selection.select('P01')
+  selection.togglePart('P02')
+  selection.toggleXray('others')
+  state.autoRotate = true
+  state.spread = true
+  const before = new Set(state.hidden)
+  const panel = []
+  panels.selectionChanged = (open, sheet) => panel.push([open, sheet, state.selected])
+  const cameraIndex = actions.length
+  // 先读取一次独立显示状态，确认开始独立显示后仍会重新计算。
+  assert.equal(selection.isolated.value, false)
+  selection.isolate()
+  assert.equal(state.hidden.size, 174)
+  assert.equal(state.hidden.has('P01'), false)
+  assert.equal(selection.isolated.value, true)
+  for (const id of ['P02', 'P05', 'P06']) {
+    modes.choose(id, true)
+    assert.equal(state.selected, id)
+    assert.equal(state.hidden.size, 174)
+    assert.equal(state.hidden.has(id), false)
+  }
+  assert.equal(selection.isolated.value, true)
+  assert.equal(selection.restoreIsolated(), true)
+  assert.deepEqual([...state.hidden], [...before])
+  assert.equal(state.selected, 'P01')
+  assert.equal(state.spread, true)
+  assert.equal(state.xray, 'others')
+  assert.equal(state.autoRotate, true)
+  assert.equal(selection.isolated.value, false)
+  assert.deepEqual(panel.at(-1), [true, false, 'P01'])
+  assert.deepEqual(actions.at(-1), ['restore', cameraIndex])
+
+  // 退出独立显示后再次进入，会按当前显示重新保存快照
+  modes.showAll()
+  selection.select('P22', false)
+  selection.isolate()
+  assert.equal(state.hidden.size, 174)
+  assert.equal(state.hidden.has('P22'), false)
+  assert.equal(selection.restoreIsolated(), true)
+  assert.equal(state.hidden.size, 0)
+  assert.equal(state.selected, 'P22')
+})
+
+test('仅看各分类后点隐藏全部恢复进入前状态，无快照时拒绝清空并提示', () => {
+  for (const group of ['muscle', 'organ', 'soft']) {
+    const { state, selection, modes, messages } = setup()
+    selection.select('P22')
+    const before = new Set(state.hidden)
+    modes.onlyGroup(group)
+    assert.equal(isOnlyGroup(state.hidden, group), true)
+    assert.equal(modes.canRestore(group), true)
+    modes.allGroup(group)
+    assert.deepEqual([...state.hidden], [...before])
+    assert.equal(state.selected, 'P22')
+    assert.equal(modes.canRestore(group), false)
+    assert.match(messages.at(-1), /已恢复之前的显示/)
+  }
+  const blocked = setup()
+  blocked.state.hidden = hideExcept(parts.filter(p => p.group === 'muscle').map(p => p.id))
+  const frozen = [...blocked.state.hidden]
+  blocked.modes.allGroup('muscle')
+  assert.deepEqual([...blocked.state.hidden], frozen)
+  assert.equal(parts.length - blocked.state.hidden.size, 70)
+  assert.match(blocked.messages.at(-1), /至少保留一个可见分件/)
+})
+
+test('仅看分类时逐组收回减号不会清空画布，最后一组保留并提示', () => {
+  const muscle = setup()
+  muscle.modes.onlyGroup('muscle')
+  for (let index = 0; index < muscleSections.length; index++) muscle.modes.removeMuscle()
+  assert.equal(parts.length - muscle.state.hidden.size, muscleSections[0].ids.length)
+  assert.match(muscle.messages.at(-1), /至少保留一个可见分件/)
+
+  const organ = setup()
+  organ.modes.onlyGroup('organ')
+  for (let index = 0; index < organSections.length; index++) organ.modes.removeOrgans()
+  assert.equal(parts.length - organ.state.hidden.size, organSections[0].ids.length)
+  assert.match(organ.messages.at(-1), /至少保留一个可见分件/)
+})
+
+test('展开牙列时显示任意非牙齿分件自动归位牙齿并重新取景', () => {
+  const count = state => parts.length - state.hidden.size
+  const { state, selection, modes, actions } = setup()
+  modes.teeth('spread')
+  assert.equal(modes.dental.value, 'spread')
+  selection.togglePart('E01')
+  assert.equal(state.spread, false)
+  assert.equal(count(state), 33)
+  assert.equal(modes.dental.value, '')
+  assert.deepEqual(actions.at(-1), ['fit'])
+
+  modes.teeth('spread')
+  assert.equal(count(state), 32)
+  modes.addMuscle()
+  assert.equal(state.spread, false)
+  assert.equal(count(state), 40)
+  assert.equal(modes.dental.value, '')
+  assert.deepEqual(actions.at(-1), ['fit'])
+
+  modes.teeth('spread')
+  modes.allGroup('muscle')
+  assert.equal(state.spread, false)
+  assert.equal(count(state), 102)
+  assert.equal(modes.dental.value, '')
+  assert.deepEqual(actions.at(-1), ['fit'])
+
+  modes.teeth('spread')
+  modes.addOrgans()
+  assert.equal(state.spread, false)
+  assert.equal(count(state), 34)
+  assert.deepEqual(actions.at(-1), ['fit'])
+
+  modes.teeth('spread')
+  modes.choose('E02', true)
+  assert.equal(state.spread, false)
+  assert.equal(state.selected, 'E02')
+  assert.equal(count(state), 33)
+  assert.ok(parts.filter(p => p.fdi && !state.hidden.has(p.id)).length === 32)
+})
+
+test('自动退出牙列后重新进入再退出，恢复到混合显示状态', () => {
+  const { state, selection, modes } = setup()
+  modes.teeth('spread')
+  selection.togglePart('E01')
+  const mixed = new Set(state.hidden)
+  modes.teeth('spread')
+  assert.equal(state.spread, true)
+  assert.equal(parts.length - state.hidden.size, 32)
+  modes.teeth('spread')
+  assert.equal(state.spread, false)
+  assert.deepEqual([...state.hidden], [...mixed])
+  assert.equal(parts.length - state.hidden.size, 33)
+})
+
+test('仅看某一分类时选择其它分类分件只补显目标，不显示全部 175 件', () => {
+  const { state, modes } = setup()
+  modes.onlyGroup('muscle')
+  assert.equal(parts.length - state.hidden.size, 70)
+  modes.choose('P22', true)
+  assert.equal(parts.length - state.hidden.size, 71)
+  assert.equal(state.selected, 'P22')
+  assert.equal(state.hidden.has('P22'), false)
+  assert.equal(state.hidden.has('P01'), true)
+  assert.equal(parts.filter(p => p.group === 'muscle' && !state.hidden.has(p.id)).length, 70)
+
+  const organ = setup()
+  organ.modes.onlyGroup('organ')
+  assert.equal(parts.length - organ.state.hidden.size, 28)
+  organ.modes.choose('P01', true)
+  assert.equal(parts.length - organ.state.hidden.size, 29)
+  assert.equal(organ.state.selected, 'P01')
+  assert.equal(organ.state.hidden.has('P01'), false)
+  assert.equal(organ.state.hidden.has('P02'), true)
 })
