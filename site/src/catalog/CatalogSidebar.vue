@@ -10,7 +10,7 @@ import CatalogSection from './CatalogSection.vue'
 import PartRow from './PartRow.vue'
 
 defineEmits<{ settings: [version: boolean] }>()
-const { state, panels, modes, hover } = useAtlas()
+const { state, panels, hover } = useAtlas()
 const list = useTemplateRef<HTMLElement>('list')
 const input = useTemplateRef<HTMLInputElement>('input')
 const searchToggle = useTemplateRef<HTMLButtonElement>('searchToggle')
@@ -85,9 +85,9 @@ watch(() => [state.query, state.filter], resetScroll)
   <aside id="sidebar" class="sidebar" :class="{ open: state.sidebarOpen }" aria-label="解剖目录" :inert="!visible"
     :aria-hidden="!visible" @keydown.esc="escape">
     <header class="side-head">
-      <button id="atlasOverview" class="brand-mark" type="button" aria-label="打开图谱总览" title="图谱总览" @click="modes.overview">
+      <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#skullLogo" /></svg>
-      </button>
+      </span>
       <h1 class="side-title">骨点<span>3D艺用解剖</span></h1>
       <button id="searchToggle" ref="searchToggle" class="icon-btn" data-ico="search" aria-label="搜索全部部位"
         aria-controls="partSearch" :aria-expanded="state.searchOpen" title="搜索全部部位" @click="search(!state.searchOpen)">

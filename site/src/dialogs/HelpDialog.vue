@@ -4,10 +4,10 @@ import { useAtlas } from '../atlas/useAtlas'
 import Icon from '../components/Icon.vue'
 import { appVersion } from '../version'
 
-const { dialogs, modes, state, preset, toast } = useAtlas()
+const { dialogs, state, preset, toast } = useAtlas()
 const full = ref(false)
 const instructions = [
-  { icon: 'panel', title: '目录与总览', info: '收起目录后，点左上角的粉色头骨或「骨点」打开图谱总览。点旁边的目录图标可重新展开目录。' },
+  { icon: 'panel', title: '目录', info: '收起目录后，点左上角的粉色头骨、「骨点」或旁边的目录图标，均可展开解剖目录。' },
   { icon: 'rotate', title: '旋转与视角', info: '拖动调整角度，点视角菜单可切换七个预设视角。点剪刀预览竖版截图，可保存图片或分享至微信。' },
   { icon: 'zoom', title: '缩放平移', info: '双指捏合 · 滚轮 · 右键拖动' },
   { icon: 'target', title: '聚焦', info: '双击骨块或牙齿可放大，点「全局」返回' },
@@ -44,7 +44,6 @@ onUnmounted(() => document.removeEventListener('fullscreenchange', fullscreenCha
         <button id="helpClose" class="icon-btn" data-ico="close" aria-label="关闭" @click="dialogs.closeModal"><Icon name="close" /></button>
       </header>
       <div class="help-actions">
-        <button id="inspReopen" class="data-btn" @click="dialogs.closeModal(); modes.overview()"><i data-ico="layers"><Icon name="layers" /></i>图谱总览</button>
         <button id="resetCamera" class="data-btn" @click="dialogs.closeModal(); preset('front')"><i data-ico="reset"><Icon name="reset" /></i>复位视角</button>
         <button id="btnFull" class="data-btn" @click="toggleFullscreen"><i data-ico="expand"><Icon name="expand" /></i>{{ full ? '退出全屏' : '全屏' }}</button>
       </div>

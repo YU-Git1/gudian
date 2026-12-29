@@ -31,7 +31,7 @@
   display: flex; flex-direction: column; align-items: center; gap: 24px;
 }
 .tool-stack, .tissue-tools { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.lead { display: flex; flex: none; align-items: center; height: var(--tool); border-radius: 99px; }
+.lead { display: flex; flex: none; align-items: center; height: var(--tool); border-radius: 99px; cursor: pointer; }
 .lead-brand {
   display: flex; align-items: center; gap: 5px; padding: 0 7px 0 12px; height: 100%;
   border-radius: 99px; font-size: 16px; font-weight: 500; white-space: nowrap;

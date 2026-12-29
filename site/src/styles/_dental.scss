@@ -12,20 +12,6 @@
 .dental-grid.dental-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dental-grid.dental-modes .data-btn { padding: 0 3px; gap: 3px; font-size: 12.5px; }
 .dental-grid.dental-modes .data-btn svg { width: 14px; height: 14px; }
-.tooth-row { display: grid; grid-template-columns: 30px repeat(8, minmax(0, 1fr)); gap: 2px; align-items: center; padding: 4px 0; }
-.tooth-row > span { font-size: 12px; font-weight: 600; color: var(--ink-2); }
-.tooth-row:nth-child(3) { border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 4px; }
-.tooth-row.legend { padding: 0 0 3px; }
-.tooth-row.legend > span { text-align: center; font-size: 10px; font-weight: 500; line-height: 1.2; color: var(--ink-3); letter-spacing: -.2px; }
-.tooth-key {
-  padding: 4px 0; display: grid; justify-items: center; align-content: center; gap: 1px; border-radius: 8px;
-  color: var(--ink-2); background: var(--panel-2); font-weight: 600; font-variant-numeric: tabular-nums; font-size: 11.5px;
-}
-.tooth-key svg { height: 30px; width: 21px; fill: #fffdf6; stroke: #65897f; stroke-width: 13; stroke-linejoin: round; }
-.tooth-key.muted { opacity: .48; }
-.tooth-key:hover { opacity: 1; background: #643348; }
-.tooth-key[aria-pressed="true"] { opacity: 1; color: white; background: var(--brand); }
-.tooth-key[aria-pressed="true"] svg { stroke: #fff; }
 .help-foot a { color: var(--brand-ink); }
 .tag.tooth { pointer-events: none; font-size: 11px; padding: 0 6px; height: 20px; }
 .tag.tooth.sel { height: 24px; padding: 0 10px; }

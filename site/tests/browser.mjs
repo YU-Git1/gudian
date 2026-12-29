@@ -373,26 +373,28 @@ async function checkInteractionFixes() {
     atlas().controls.target.distanceTo(homeTarget) < 0.05, '恢复首次独立显示前的镜头')
   check(find('#inspBody [data-act="solo"]').textContent.trim() === '独立显示', '恢复后回到进入前的显隐、选中与镜头')
 
-  await click('#atlasOverview')
-  await until(() => find('.ov-title')?.textContent === '图谱总览', '打开图谱总览')
-  await click('[data-muscle="solo"]')
+  await click('[data-filter="muscle"]')
+  await click('#dentalActions [data-muscle="solo"]')
   await until(() => visible().length === 70, '仅看肌肉')
-  check(find('[data-muscle="all"]').textContent.trim() === '恢复' &&
-    find('[data-muscle="all"]').getAttribute('aria-pressed') === 'false' &&
-    !find('[data-muscle="all"]').disabled, '仅看肌肉时隐藏全部改为恢复')
-  await click('[data-muscle="all"]')
+  check(find('#dentalActions [data-muscle="all"]').textContent.trim() === '恢复' &&
+    find('#dentalActions [data-muscle="all"]').getAttribute('aria-pressed') === 'false' &&
+    !find('#dentalActions [data-muscle="all"]').disabled, '仅看肌肉时隐藏全部改为恢复')
+  await click('#dentalActions [data-muscle="all"]')
   await until(() => visible().length === 54, '仅看肌肉后恢复进入前显示')
-  check(find('[data-muscle="all"]').textContent.trim() === '显示全部' &&
-    find('[data-organ="solo"]').textContent.trim() === '仅看五官', '恢复后分类按钮回到常态')
+  // 恢复时选中项回到额骨，目录会自动切回「骨骼」页签；切回肌肉确认按钮文案。
+  await click('[data-filter="muscle"]')
+  check(find('#dentalActions [data-muscle="all"]').textContent.trim() === '显示全部', '恢复后肌肉按钮回到常态')
+  await click('[data-filter="organ"]')
+  check(find('#dentalActions [data-organ="solo"]').textContent.trim() === '仅看五官', '恢复后分类按钮回到常态')
 
-  await click('[data-organ="solo"]')
+  await click('#dentalActions [data-organ="solo"]')
   await until(() => visible().length === 28, '仅看五官')
   for (let index = 0; index < 7; index++) await click('#btnOrgansDown')
   check(find('#btnOrgansDown').disabled && visible().length === 2 &&
     find('.organ-step').title.includes('至少保留一个可见分件'), '仅看五官逐组收回至最后一组时减号禁用并提示')
-  await click('[data-organ="all"]')
+  await click('#dentalActions [data-organ="all"]')
   await until(() => visible().length === 28, '重新显示全部五官')
-  await click('[data-organ="all"]')
+  await click('#dentalActions [data-organ="all"]')
   await until(() => visible().length === 54, '仅看五官后恢复进入前显示')
 
   await click('[data-filter="teeth"]')
@@ -405,14 +407,13 @@ async function checkInteractionFixes() {
     visible().filter(entry => entry.part.fdi).length === 32, '添加眼球后 32 颗牙归位并保留眼球')
   await click('#dentalActions [data-dental="spread"]')
   await until(() => atlas().state.spread && visible().length === 32, '再次展开牙列')
-  await click('#atlasOverview')
-  await until(() => find('.ov-title')?.textContent === '图谱总览', '打开图谱总览')
-  await click('[data-muscle="all"]')
+  await click('[data-filter="muscle"]')
+  await click('#dentalActions [data-muscle="all"]')
   await until(() => !atlas().state.spread && visible().length === 102, '展开牙列显示全部肌肉后牙齿归位')
   check(rows() > 2 && visible().filter(entry => entry.part.fdi).length === 32 &&
     visible().filter(entry => entry.part.group === 'muscle').length === 70, '显示全部肌肉后 32 颗牙归位并保留 70 件肌肉')
 
-  await click('[data-muscle="solo"]')
+  await click('#dentalActions [data-muscle="solo"]')
   await until(() => visible().length === 70 && atlas().state.selected === null, '仅看肌肉')
   await click('[data-filter="bone"]')
   await click('[data-section="bone-1"] .section-fold')
@@ -421,10 +422,10 @@ async function checkInteractionFixes() {
   check(visible().filter(entry => entry.part.group === 'muscle').length === 70 && isVisible('P22') &&
     atlas().state.hidden.has('P01'), '仅看肌肉时选择下颌骨显示 71 件，不显示全部 175 件')
 
-  await click('#atlasOverview')
-  await until(() => find('.ov-title')?.textContent === '图谱总览', '打开图谱总览')
-  await click('[data-organ="solo"]')
+  await click('[data-filter="organ"]')
+  await click('#dentalActions [data-organ="solo"]')
   await until(() => visible().length === 28, '仅看五官')
+  await click('[data-filter="bone"]')
   await click('.row[data-id="P01"]')
   await until(() => visible().length === 29 && atlas().state.selected === 'P01', '仅看五官时选择额骨')
   check(isVisible('P01') && atlas().state.hidden.has('P02') && atlas().state.hidden.has('H01') &&
@@ -592,7 +593,7 @@ async function run() {
   check(!find('#layerSelect') && !find('#prefOverview') && !find('.pref-section') &&
     !find('#settingsPane').textContent.includes('视图层') &&
     [...win.document.querySelectorAll('#settingsPane .pref-row')].map(row => row.id).join() === 'btnHelp,dataSource,prefVersion',
-  '设置只保留操作说明、数据来源与版本信息，不再显示视图层与图谱总览入口')
+  '设置只保留操作说明、数据来源与版本信息，不再显示视图层入口')
   await click('#prefClose')
   await until(() => !find('#preferences').open, '关闭设置')
   atlas().layer('17')
@@ -689,6 +690,17 @@ async function run() {
   await load('/')
   const gap = () => atlas().camera.position.distanceTo(atlas().controls.target)
   const fullGap = gap()
+  // 手机端左上角整块品牌区（骨点文字、目录图标及胶囊空白处）点击均直接打开侧栏，不再弹出图谱总览。
+  await click('#stageOverview')
+  await until(() => find('#sidebar').classList.contains('open') && !atlas().state.sheetOpen, '手机点击左上角品牌区打开侧栏')
+  check(!find('.ov-title') && !find('.ov-stats') && !find('.tooth-chart') && !find('.tooth-key'),
+    '手机端不再显示图谱总览与牙位图内容')
+  await click('#sidebarClose')
+  await until(() => !find('#sidebar').classList.contains('open'), '手机收起侧栏')
+  await click('.lead')
+  await until(() => find('#sidebar').classList.contains('open') && !atlas().state.sheetOpen, '手机点击左上角胶囊整块区域打开侧栏')
+  await click('#sidebarClose')
+  await until(() => !find('#sidebar').classList.contains('open'), '手机再次收起侧栏')
   await click('#menuBtn')
   await click('[data-section="bone-0"] .section-fold')
   await click('.row[data-id="P01"]')

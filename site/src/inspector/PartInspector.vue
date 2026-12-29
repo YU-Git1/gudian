@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, useTemplateRef, watch } from 'vue'
 import { useAtlas } from '../atlas/useAtlas'
-import AtlasOverview from './AtlasOverview.vue'
 import PartDetail from './PartDetail.vue'
 import PartPeek from './PartPeek.vue'
 
@@ -19,9 +18,10 @@ watch(() => [state.selected, state.sheetExpanded, state.hidden], () => {
   <aside id="inspector" class="inspector" :class="{ open: state.sheetOpen, expanded: state.sheetExpanded }"
     aria-label="分件详情" :inert="!visible" :aria-hidden="!visible">
     <div id="inspBody" ref="body">
-      <AtlasOverview v-if="!selected" />
-      <PartPeek v-else-if="state.mobile && !state.sheetExpanded" :key="selected.id" :part="selected" />
-      <PartDetail v-else :part="selected" />
+      <template v-if="selected">
+        <PartPeek v-if="state.mobile && !state.sheetExpanded" :key="selected.id" :part="selected" />
+        <PartDetail v-else :part="selected" />
+      </template>
     </div>
   </aside>
 </template>

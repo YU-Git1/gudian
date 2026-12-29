@@ -62,10 +62,6 @@
 .lp-presets button { background: rgba(255, 255, 255, .06); }
 .lp-presets button:hover { background: var(--ui-chip-hover); }
 .lp-presets button.on { background: var(--brand-soft); border-color: var(--brand); }
-.tooth-key { background: var(--ui-chip); }
-.tooth-key:hover { background: rgba(224, 72, 123, .28); }
-.tooth-key[aria-pressed="true"] { background: var(--brand); }
-.stat:nth-child(n) { background: rgba(255, 255, 255, .1); }
 .toast, .stage .toast { background: var(--ui-glass); border: 1px solid rgba(255, 255, 255, .16); color: #fff; }
 .jaw-dock { background: var(--ui-glass); border-color: rgba(255, 255, 255, .14); }
 /* 球体标签 */

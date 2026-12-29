@@ -27,7 +27,7 @@ function setup(t, state) {
   return { panels, calls, settle }
 }
 
-test('手机端展开目录时收起已打开的图谱总览/详情面板，不与其同时出现', async t => {
+test('手机端展开目录时收起已打开的详情面板，不与其同时出现', async t => {
   const state = {
     mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false,
     sheetOpen: true, sheetExpanded: true,
@@ -97,7 +97,7 @@ test('面板已提前收起时取消选择仍回到完整全局视图', async t 
   assert.deepEqual(third.calls, [])
 })
 
-test('手机端未打开总览时展开目录保持原投影平移；桌面端仍可同时显示目录与详情', async t => {
+test('手机端未打开详情时展开目录保持原投影平移；桌面端仍可同时显示目录与详情', async t => {
   const mobile = {
     mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false,
     sheetOpen: false, sheetExpanded: false,

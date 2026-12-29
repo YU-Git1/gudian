@@ -109,8 +109,6 @@
   .modal-card { width: min(560px, 100%); max-height: 88dvh; border-radius: 24px; padding: 22px 26px 20px; animation: popIn .28s var(--ease); }
   .help-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
   .help-list li { border-bottom: 0; padding: 9px 0; align-items: flex-start; }
-  .ov-head { min-height: 32px; margin-top: 0; gap: 6px; }
-  .ov-head .reset-view { margin-left: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

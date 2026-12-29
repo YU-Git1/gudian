@@ -16,7 +16,7 @@ export function createPanels(state: AtlasState, afterLayout: AfterLayout) {
     state.sidebarOpen = state.mobile
     state.sideCollapsed = false
     if (closedSheet) {
-      // 手机端目录抽屉与底部总览/详情互斥：展开目录时收起已打开的右栏面板。
+      // 手机端目录抽屉与底部详情互斥：展开目录时收起已打开的右栏面板。
       state.sheetOpen = state.sheetExpanded = false
       afterLayout(rig => rig.fit(360, true))
     } else if (state.mobile) {
@@ -50,7 +50,7 @@ export function createPanels(state: AtlasState, afterLayout: AfterLayout) {
     if (state.mobile) {
       const wasOpen = state.sheetOpen
       state.sheetOpen = state.sheetExpanded = false
-      // 关闭总览或取消选择时回到完整全局视图，不保留聚焦时的局部缩放比例。
+      // 关闭详情或取消选择时回到完整全局视图，不保留聚焦时的局部缩放比例。
       // 取消选择时即使底栏已提前收起，也要回到完整全局视图。
       if (wasOpen || !state.selected) afterLayout(rig => rig.fit(360, true))
     } else {

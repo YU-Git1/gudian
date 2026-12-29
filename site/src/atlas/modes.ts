@@ -186,16 +186,6 @@ export function createModes(
     selection.pick(id, focus || Boolean(part.fdi && !state.spread))
   }
 
-  function overview() {
-    panels.closeDrawer()
-    panels.toggleLight(false, false)
-    selection.select(null)
-    if (state.mobile) state.sheetOpen = state.sheetExpanded = true
-    else state.inspectorCollapsed = false
-    panels.cancelSettle()
-    afterLayout(rig => rig.reframe(280))
-  }
-
   /** 肌肉 +：由深到浅一次添加一整组肌肉（左右成对同步），提示具体添加了哪些肌肉。 */
   function addMuscle() {
     const group = nextMuscleGroup(state.hidden)
@@ -261,7 +251,7 @@ export function createModes(
   }
 
   return {
-    dental, teeth, onlyGroup, allGroup, showAll, layer, choose, overview,
+    dental, teeth, onlyGroup, allGroup, showAll, layer, choose,
     addMuscle, removeMuscle, addOrgans, removeOrgans, canRestore, leaveDental,
   }
 }

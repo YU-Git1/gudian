@@ -46,14 +46,13 @@ const organHint = computed(() => {
 
 <template>
   <div class="stage-top">
-    <div class="lead">
-      <button id="stageOverview" type="button" class="lead-brand" aria-label="骨点，打开图谱总览" title="图谱总览" @click="modes.overview">
+    <div class="lead" @click="panels.openSidebar">
+      <span id="stageOverview" class="lead-brand">
         <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#skullLogo" /></svg>
         <span>骨点</span>
-      </button>
+      </span>
       <button id="menuBtn" type="button" class="menu-btn" :aria-label="state.mobile ? '打开解剖目录' : '展开解剖目录'"
-        title="打开解剖目录" aria-controls="sidebar" :aria-expanded="state.mobile ? state.sidebarOpen : !state.sideCollapsed"
-        @click="panels.openSidebar"><i data-ico="panel"><Icon name="panel" /></i></button>
+        title="打开解剖目录" aria-controls="sidebar" :aria-expanded="state.mobile ? state.sidebarOpen : !state.sideCollapsed"><i data-ico="panel"><Icon name="panel" /></i></button>
     </div>
     <ViewPicker />
     <div class="stage-tools">
