@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { PerspectiveCamera, Scene, Vector3 } from 'three'
-import { lightMatches, presetLight, presets, renderModes } from '../src/lighting/light.ts'
+import { brightnessScale, defaultLight, lightMatches, presetLight, presets, renderModes } from '../src/lighting/light.ts'
 import { bundleSpan } from '../src/model/geometry.ts'
 import { parts } from '../src/model/parts.ts'
 import { createLights } from '../src/scene/lights.ts'
@@ -16,6 +16,17 @@ test('三种模式共用五个光位，专业柔光可独立复位', () => {
     const light = presetLight('pro', preset)
     assert.equal(presets.filter(option => lightMatches(light, presetLight('pro', option))).length, 1)
   }
+})
+
+test('亮度 0~10 档按等倍率递增，默认观感与原线性 8 档接近', () => {
+  const scales = Array.from({ length: 11 }, (_, k) => brightnessScale(20 + 18 * k))
+  assert.ok(Math.abs(scales[0] - 0.2) < 1e-9 && Math.abs(scales[10] - 2) < 1e-9)
+  for (let k = 1; k < scales.length; k++) {
+    assert.ok(Math.abs(scales[k] / scales[k - 1] - Math.pow(10, 0.1)) < 1e-9, String(k))
+  }
+  // 旧版默认 164 为线性 8 档，专业主光 1.68×1.64；新版默认顺移到 9 档（182），差约 3.3%。
+  assert.equal(defaultLight.bright, 182)
+  assert.ok(Math.abs((1.68 * brightnessScale(defaultLight.bright)) / (1.68 * 1.64) - 1) < 0.04)
 })
 
 test('主光方位不变时也更新专业轮廓光，切回原色完整恢复旧布光', () => {

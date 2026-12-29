@@ -1,5 +1,5 @@
 import { DirectionalLight, Euler, HemisphereLight, Quaternion, Vector3, type PerspectiveCamera, type Scene } from 'three'
-import { lightColor, lightVector, type Light, type RenderMode } from '../lighting/light.ts'
+import { brightnessScale, lightColor, lightVector, type Light, type RenderMode } from '../lighting/light.ts'
 
 export function createLights(scene: Scene, camera: PerspectiveCamera, center: Vector3) {
   const hemiLight = new HemisphereLight(0xfff7ed, 0xead0ba, 0.50)
@@ -104,7 +104,8 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
     }
     // 柔和摄影棚布光：略降主光、抬高补光与环境光，避免硬质高光与眼眶/鼻底/口角死黑。
     // 内窥镜只保留镜头侧主光与环境底光，关掉补光、轮廓光和投影，避免从背侧垫亮。
-    keyLight.intensity = (pro ? 1.68 : 1.74) * (light.bright / 100) * (scope ? 0.86 : 1)
+    // 亮度按等倍率感受递增（每档约 ×1.259），避免低档变化过猛、高档几乎无感。
+    keyLight.intensity = (pro ? 1.68 : 1.74) * brightnessScale(light.bright) * (scope ? 0.86 : 1)
     shadow.intensity = scope ? 0 : (pro ? 0.80 : 0.62)
     hemiLight.intensity = (pro ? 0.50 : 0.66) * ambient
     fillLight.intensity = scope ? 0 : (pro ? 1.30 : 0.84) * ambient

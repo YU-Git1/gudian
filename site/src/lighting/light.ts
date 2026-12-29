@@ -18,7 +18,13 @@ export interface Light extends Direction {
   kind: LightKind
 }
 
-export const defaultLight: Readonly<Light> = { az: 26, el: 35, bright: 164, temp: 0, ambient: 30, kind: 'studio' }
+export const defaultLight: Readonly<Light> = { az: 26, el: 35, bright: 182, temp: 0, ambient: 30, kind: 'studio' }
+
+/** 亮度滑杆 0~10 档（底层 20~200，步进 18）的等倍率映射：每档 ×10^0.1≈1.259，首尾保持 0.2×~2.0×。 */
+export function brightnessScale(bright: number) {
+  const t = Math.min(1, Math.max(0, (bright - 20) / 180))
+  return 0.2 * Math.pow(10, t)
+}
 
 export const presets = [
   { id: 'soft', label: '柔光', hint: '恢复默认布光', az: 26, el: 35 },
