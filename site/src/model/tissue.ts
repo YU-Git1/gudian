@@ -1,4 +1,7 @@
+import { organSections, type OrganSection } from './organs.ts'
 import { partById, parts, type Part } from './parts.ts'
+
+export { organSections, type OrganSection }
 
 export interface MuscleStep {
   name: string
@@ -113,29 +116,6 @@ export function muscleStepLabel(step: MuscleStep) {
   const right = step.ids.some(id => id.endsWith('.R'))
   return left && right ? `${step.name}（左右）` : step.name
 }
-
-export interface OrganSection {
-  name: string
-  /** 该组器官的全部分件；左右成对的结构（如左/右眼球）作为一个整体一起添加或收回。 */
-  ids: string[]
-}
-
-/**
- * 器官分组：按由深到浅、先中线结构后体表结构排列，每组即一类器官。
- * 目录顺序、组内顺序与右侧「器官 +/−」的添加顺序共用这一份定义。
- */
-const organPlan: OrganSection[] = [
-  { name: '眼球', ids: ['E01', 'E02'] },
-  { name: '牙龈', ids: ['G01', 'G02'] },
-  { name: '鼻软骨', ids: ['N02', 'N01', 'N03', 'N05', 'N04'] },
-  { name: '外耳', ids: ['A01.L', 'A01.R', 'A02.L', 'A02.R', 'A03.L', 'A03.R'] },
-  { name: '睑板', ids: ['D01.L', 'D01.R', 'D02.L', 'D02.R'] },
-  { name: '眼睑', ids: ['D03.L', 'D03.R', 'D04.L', 'D04.R'] },
-  { name: '外鼻软组织', ids: ['S01', 'S02.L', 'S02.R'] },
-  { name: '口唇', ids: ['L01', 'L02'] },
-]
-
-export const organSections: readonly OrganSection[] = organPlan
 
 /** 器官：五官与黏膜类软组织（眼球、牙龈、鼻软骨、外耳、睑板、眼睑、外鼻、口唇），不含筋膜、腮腺与脂肪。 */
 export const organParts: readonly Part[] = organSections.flatMap(section =>

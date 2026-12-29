@@ -11,7 +11,7 @@ const jaws = [1, 2, 4, 3].map(code => ({
 </script>
 
 <template>
-  <div class="sec-title">牙位图 <small>本人左右 · 格内为本区第几颗</small></div>
+  <div class="sec-title">牙位图</div>
   <div class="tooth-chart">
     <div class="tooth-row legend"><span></span><span v-for="label in labels" :key="label">{{ label }}</span></div>
     <div v-for="jaw in jaws" :key="jaw.label" class="tooth-row">
@@ -26,5 +26,4 @@ const jaws = [1, 2, 4, 3].map(code => ({
       </button>
     </div>
   </div>
-  <p class="teeth-note">行＝位置，列＝牙型：「右上 1」即右上中切牙。FDI 编号＝区号＋颗号，如右上1＝11、左下6＝36；末列 4 颗智齿为补建。</p>
 </template>

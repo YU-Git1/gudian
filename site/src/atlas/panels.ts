@@ -18,7 +18,7 @@ export function createPanels(state: AtlasState, afterLayout: AfterLayout) {
     if (closedSheet) {
       // 手机端目录抽屉与底部总览/详情互斥：展开目录时收起已打开的右栏面板。
       state.sheetOpen = state.sheetExpanded = false
-      afterLayout(rig => rig.fit(360))
+      afterLayout(rig => rig.fit(360, true))
     } else if (state.mobile) {
       // 手机抽屉覆盖在画布上，打开时只平移投影，保留原有取景比例。
       afterLayout(rig => rig.offset())
@@ -50,7 +50,8 @@ export function createPanels(state: AtlasState, afterLayout: AfterLayout) {
     if (state.mobile) {
       if (!state.sheetOpen) return
       state.sheetOpen = state.sheetExpanded = false
-      afterLayout(rig => rig.fit(360))
+      // 关闭总览或取消选择时回到完整全局视图，不保留聚焦时的局部缩放比例。
+      afterLayout(rig => rig.fit(360, true))
     } else {
       if (document.activeElement?.closest('#inspector')) focus('#viewToggle')
       state.inspectorCollapsed = true
@@ -81,7 +82,7 @@ export function createPanels(state: AtlasState, afterLayout: AfterLayout) {
       if (state.mobile) return
       afterLayout(rig => {
         if (open && state.selected && state.focusId === state.selected) rig.focus(state.selected, 360)
-        if (!open) rig.fit(360)
+        if (!open) rig.fit(360, true)
       })
     }, 380)
   }

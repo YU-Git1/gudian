@@ -1,5 +1,5 @@
 import { computed } from 'vue'
-import { defaultHidden, partById, parts, viewLayers } from '../model/parts.ts'
+import { categoryOf, defaultHidden, partById, parts, viewLayers } from '../model/parts.ts'
 import {
   lastShownMuscleGroup, lastShownOrganGroup, muscleCount, muscleLevel, muscleSections, muscleStepLabel,
   musclesShownCount, nextMuscleGroup, nextOrganGroup, organCount, organLevel, organSections, organsShownCount,
@@ -12,6 +12,7 @@ import type { AfterLayout, Panels } from './panels'
 import type { Selection } from './selection'
 
 type Group = SoloGroup | 'teeth'
+const soloNames: Record<SoloGroup, string> = { muscle: '肌肉', organ: '器官', soft: '软组织' }
 interface Snapshot {
   hidden: Set<string>
   spread: boolean
@@ -67,29 +68,29 @@ export function createModes(
     clear()
     state.hidden = new Set()
     afterLayout(rig => rig.fit(520, true))
-    if (notify) toast(`已恢复全部 ${parts.length} 件（骨骼 · 肌肉 · 牙齿 · 软组织）`)
+    if (notify) toast(`已恢复全部 ${parts.length} 件（骨骼 · 肌肉 · 牙齿 · 器官 · 软组织）`)
   }
 
   function onlyGroup(group: SoloGroup) {
     if (isOnlyGroup(state.hidden, group)) return restore(group)
     remember(group)
     clear()
-    const shown = parts.filter(p => p.group === group)
+    const shown = parts.filter(p => categoryOf(p) === group)
     state.hidden = hideExcept(shown.map(p => p.id))
     afterLayout(rig => rig.fit(520, true))
-    toast(`仅看${group === 'muscle' ? '肌肉' : '软组织'}（${shown.length} 件）`)
+    toast(`仅看${soloNames[group]}（${shown.length} 件）`)
   }
 
   function allGroup(group: SoloGroup) {
     const next = new Set(state.hidden)
-    const shown = parts.filter(p => p.group === group)
+    const shown = parts.filter(p => categoryOf(p) === group)
     const hide = isAllGroup(next, group)
     for (const part of shown) {
       if (hide) next.add(part.id)
       else next.delete(part.id)
     }
     state.hidden = next
-    toast(`${hide ? '已隐藏全部' : '已显示全部'}${group === 'muscle' ? '肌肉' : '软组织'}（${shown.length} 件）`)
+    toast(`${hide ? '已隐藏全部' : '已显示全部'}${soloNames[group]}（${shown.length} 件）`)
   }
 
   function teeth(mode: DentalMode) {

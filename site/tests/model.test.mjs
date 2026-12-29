@@ -12,8 +12,8 @@ test('每次打开仅显示 8 件脑颅、14 件面颅和 32 颗恒牙', () => {
   const shown = parts.filter(p => !hidden.has(p.id))
   assert.deepEqual(['cranium', 'facial', 'teeth', 'muscle', 'soft'].map(group =>
     shown.filter(p => p.group === group).length), [8, 14, 32, 0, 0])
-  assert.deepEqual(['bone', 'teeth', 'muscle', 'soft'].map(tab =>
-    parts.filter(p => categoryOf(p) === tab).length), [22, 32, 70, 51])
+  assert.deepEqual(['bone', 'muscle', 'teeth', 'organ', 'soft'].map(tab =>
+    parts.filter(p => categoryOf(p) === tab).length), [22, 70, 32, 28, 23])
   hidden.clear()
   assert.equal(defaultHidden().size, 121)
 })

@@ -28,11 +28,15 @@ const { panels, preset } = useAtlas()
   </div>
   <div class="inspector-dental"><div class="sec-title">牙列</div><GroupActions group="teeth" /></div>
   <div class="inspector-muscle">
-    <div class="sec-title">肌肉 <small>咀嚼肌 · 表情肌 · 眼外肌 · 耳周肌</small></div>
+    <div class="sec-title">肌肉</div>
     <GroupActions group="muscle" />
   </div>
+  <div class="inspector-organ">
+    <div class="sec-title">器官</div>
+    <GroupActions group="organ" />
+  </div>
   <div class="inspector-soft">
-    <div class="sec-title">软组织 <small>五官 · 腱膜与筋膜 · 腮腺 · 面部脂肪</small></div>
+    <div class="sec-title">软组织</div>
     <GroupActions group="soft" />
   </div>
   <ToothChart />

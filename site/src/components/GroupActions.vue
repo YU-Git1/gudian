@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useAtlas } from '../atlas/useAtlas'
+import { categoryOf, parts } from '../model/parts'
 import { isAllGroup, isOnlyGroup, type SoloGroup } from '../model/visibility'
 import Icon from './Icon.vue'
 
@@ -11,15 +12,20 @@ const choices = [
   { id: 'spread', icon: 'layers', label: '展开牙列' },
 ] as const
 const dental = modes.dental
-const label = computed(() => props.group === 'muscle' ? '仅看肌肉' : '仅看软组织')
+const names: Record<SoloGroup, string> = { muscle: '肌肉', organ: '器官', soft: '软组织' }
+const name = computed(() => props.group === 'teeth' ? '' : names[props.group])
+const count = computed(() => props.group === 'teeth' ? 0 : parts.filter(part => categoryOf(part) === props.group).length)
+const label = computed(() => `仅看${name.value}`)
 const allShown = computed(() => props.group !== 'teeth' && isAllGroup(state.hidden, props.group))
 const allLabel = computed(() => allShown.value ? '隐藏全部' : '显示全部')
 const allTitle = computed(() => {
-  const name = props.group === 'muscle' ? '肌肉' : '软组织'
-  const count = props.group === 'muscle' ? 70 : 51
-  return allShown.value ? `隐藏全部 ${count} 件${name}（保留其他分件）` : `在当前显示的基础上显示全部 ${count} 件${name}`
+  if (props.group === 'teeth') return ''
+  return allShown.value
+    ? `隐藏全部 ${count.value} 件${name.value}（保留其他分件）`
+    : `在当前显示的基础上显示全部 ${count.value} 件${name.value}`
 })
 const active = computed(() => props.group !== 'teeth' && isOnlyGroup(state.hidden, props.group))
+const attr = (action: 'solo' | 'all') => props.group === 'teeth' ? {} : { [`data-${props.group}`]: action }
 const restore = '再次点击恢复之前的显示'
 </script>
 
@@ -33,13 +39,11 @@ const restore = '再次点击恢复之前的显示'
     </button>
   </div>
   <div v-else class="dental-grid soft-acts paired">
-    <button type="button" class="data-btn" :data-muscle="group === 'muscle' ? 'solo' : undefined"
-      :data-soft="group === 'soft' ? 'solo' : undefined" :aria-pressed="active"
+    <button type="button" class="data-btn" v-bind="attr('solo')" :aria-pressed="active"
       :title="active ? restore : label" @click="modes.onlyGroup(group)">
       <Icon name="eye" />{{ label }}
     </button>
-    <button type="button" class="data-btn" :data-muscle="group === 'muscle' ? 'all' : undefined"
-      :data-soft="group === 'soft' ? 'all' : undefined"
+    <button type="button" class="data-btn" v-bind="attr('all')"
       :aria-pressed="allShown" :title="allTitle" @click="modes.allGroup(group)">
       <Icon :name="allShown ? 'eyeOff' : 'layers'" />{{ allLabel }}
     </button>

@@ -1,14 +1,14 @@
-import { parts } from './parts.ts'
+import { categoryOf, parts } from './parts.ts'
 
-export type SoloGroup = 'muscle' | 'soft'
+export type SoloGroup = 'muscle' | 'organ' | 'soft'
 export type DentalMode = 'arch' | 'spread'
 
 export function isOnlyGroup(hidden: ReadonlySet<string>, group: SoloGroup) {
-  return parts.every(p => hidden.has(p.id) === (p.group !== group))
+  return parts.every(p => hidden.has(p.id) === (categoryOf(p) !== group))
 }
 
 export function isAllGroup(hidden: ReadonlySet<string>, group: SoloGroup) {
-  return parts.every(p => p.group !== group || !hidden.has(p.id))
+  return parts.every(p => categoryOf(p) !== group || !hidden.has(p.id))
 }
 
 export function dentalMode(hidden: ReadonlySet<string>, spread: boolean) {

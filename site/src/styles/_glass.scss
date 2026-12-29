@@ -57,22 +57,21 @@
 .act-btn.coral, .peek-act.coral, .peek-menu .peek-act.coral, .hide-tag { background: rgba(255, 173, 143, .14); border-color: rgba(255, 173, 143, .42); }
 .soft-grid .data-btn[aria-pressed="true"] { background: rgba(224, 72, 123, .18); border-color: rgba(224, 72, 123, .4); }
 .soft-grid .data-btn.part { background: rgba(255, 173, 143, .14); border-color: rgba(255, 173, 143, .38); }
-.layer-actions button, .layer-shortcuts button, #layerSelect { background: var(--ui-chip); border-color: rgba(255, 255, 255, .16); }
-.layer-actions button:hover, .layer-shortcuts button:hover, #layerSelect:hover { background: var(--ui-chip-hover); }
+.layer-actions button { background: var(--ui-chip); border-color: rgba(255, 255, 255, .16); }
+.layer-actions button:hover { background: var(--ui-chip-hover); }
 .lp-presets button { background: rgba(255, 255, 255, .06); }
 .lp-presets button:hover { background: var(--ui-chip-hover); }
 .lp-presets button.on { background: var(--brand-soft); border-color: var(--brand); }
 .tooth-key { background: var(--ui-chip); }
 .tooth-key:hover { background: rgba(224, 72, 123, .28); }
 .tooth-key[aria-pressed="true"] { background: var(--brand); }
-.stat:nth-child(n), .code-chip { background: rgba(255, 255, 255, .1); }
+.stat:nth-child(n) { background: rgba(255, 255, 255, .1); }
 .toast, .stage .toast { background: var(--ui-glass); border: 1px solid rgba(255, 255, 255, .16); color: #fff; }
 .jaw-dock { background: var(--ui-glass); border-color: rgba(255, 255, 255, .14); }
 /* 球体标签 */
 .tag, .stage .tag { background: var(--ui-glass); border-color: rgba(255, 255, 255, .16); -webkit-backdrop-filter: var(--ui-blur); backdrop-filter: var(--ui-blur); }
 /* 弹窗与设置 */
 #preferences, #shareDialog { background: var(--ui-glass); -webkit-backdrop-filter: var(--ui-blur); backdrop-filter: var(--ui-blur); }
-.pref-section { background: rgba(255, 255, 255, .07); }
 .pref-row:hover { background: rgba(255, 255, 255, .09); }
 #checkUpdate { background: rgba(255, 255, 255, .12); }
 #checkUpdate:hover { background: rgba(255, 255, 255, .2); }

@@ -15,6 +15,20 @@ test('目录每个分件恰好出现一次，保留骨骼及牙列的阅读顺�
   assert.equal(adjacentParts(partById.get('T11')).next.id, 'T21')
 })
 
+test('器官与其余软组织在目录中分列，分组和数量与右侧器官加减一致', () => {
+  assert.deepEqual(categories.map(category => [category.id, category.name, category.parts.length]),
+    [['bone', '骨骼', 22], ['muscle', '肌肉', 70], ['teeth', '牙齿', 32], ['organ', '器官', 28], ['soft', '软组织', 23]])
+  assert.deepEqual(sections.organ.map(section => section.name),
+    ['眼球', '牙龈', '鼻软骨', '外耳', '睑板', '眼睑', '外鼻软组织', '口唇'])
+  assert.deepEqual(sections.organ[0].parts.map(p => p.id), ['E01', 'E02'])
+  assert.deepEqual(sections.soft.map(section => [section.name, section.parts.length]),
+    [['帽状腱膜', 1], ['筋膜', 4], ['腮腺', 2], ['深层脂肪', 6], ['浅层脂肪', 10]])
+  // 翻页不跨器官与其余软组织：口唇之后回到眼球，脂肪之后回到帽状腱膜。
+  assert.equal(adjacentParts(partById.get('L02')).next.id, 'E01')
+  assert.equal(adjacentParts(partById.get('B08.R')).next.id, 'H01')
+  assert.equal(adjacentParts(partById.get('H01')).prev.id, 'B08.R')
+})
+
 test('搜索中英拉丁名称、分件编号、牙位、别名和组别，完整命中优先', () => {
   for (const input of ['下颌骨', '  mAnDibLE ', 'Mandibula', 'p22']) {
     assert.equal(searchCatalog(input)[0].parts[0].id, 'P22')

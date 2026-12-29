@@ -7,8 +7,8 @@
 .side-title span { color: #aaa; font-size: 14px; font-weight: 400; letter-spacing: 0; }
 .brand-mark { background: none; }
 .tabs { margin-bottom: 8px; }
-.tab, .tab-n { font-size: 14px; }
-.tab-n { color: #eee; }
+.tab, .tab-n { font-size: 13px; }
+.tab-n { color: #eee; margin-left: 2px; }
 .sidebar .row { height: 32px; min-height: 32px; padding: 0 4px 0 12px; }
 .sidebar .section-rows .row { padding-left: 28px; }
 #app.color-atlas .section-rows .row { padding-left: 10px; }
@@ -49,15 +49,14 @@
 #openVersion { font-size: 12px; color: #bcbcbc; font-variant-numeric: tabular-nums; padding-inline: 8px; }
 #openVersion:hover, #versionLog:hover { color: white; }
 
-.layer-actions, .layer-shortcuts { display: grid; grid-template-columns: repeat(3,1fr); gap: 5px; }
-.layer-actions { grid-template-columns: minmax(0, 1fr); margin: 0 0 7px; }
-.layer-actions button, .layer-shortcuts button, #layerSelect {
+.layer-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; margin: 0 0 7px; }
+.layer-actions button {
   display: flex; align-items: center; justify-content: center; gap: 3px;
   min-height: 34px; border: 1px solid #505050; border-radius: 10px; background: #383838; font-size: 13px;
 }
-.layer-actions button:hover, .layer-shortcuts button:hover, #layerSelect:hover { background: #474747; }
+.layer-actions button:hover { background: #474747; }
 .layer-actions svg { width: 14px; height: 14px; }
-.layer-actions [aria-pressed=true], .layer-shortcuts [aria-pressed=true] { border-color: var(--brand); background: var(--brand-soft); }
+.layer-actions [aria-pressed=true] { border-color: var(--brand); background: var(--brand-soft); }
 .sidebar .soft-acts { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .sidebar .soft-acts.paired { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sidebar .soft-acts .data-btn:last-child { grid-column: auto; }
@@ -86,7 +85,7 @@
   .side-title { gap: 3px; font-size: 15px; margin-left: 5px; }
   .tab, .tab-n { font-size: 12px; }
   .side-head .icon-btn { width: 32px; }
-  .layer-shortcuts button, .layer-actions button { font-size: 12px; }
+  .layer-actions button { font-size: 12px; }
 }
 @media (max-height: bp.$landscape-height) {
   .side-footer { min-height: 31px; padding-top: 2px; }

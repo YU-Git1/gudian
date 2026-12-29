@@ -38,7 +38,33 @@ test('手机端展开目录时收起已打开的图谱总览/详情面板，不�
   assert.equal(state.sidebarOpen, true)
   assert.equal(state.sheetOpen, false)
   assert.equal(state.sheetExpanded, false)
-  assert.deepEqual(calls, [['fit', 360]])
+  assert.deepEqual(calls, [['fit', 360, true]])
+})
+
+test('取消选择收起面板时回到完整全局视图，不保留聚焦时的局部缩放', async t => {
+  const mobile = {
+    mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false,
+    sheetOpen: true, sheetExpanded: false,
+  }
+  const first = setup(t, mobile)
+  first.panels.selectionChanged(false)
+  await first.settle()
+  assert.equal(mobile.sheetOpen, false)
+  assert.equal(mobile.sheetExpanded, false)
+  assert.deepEqual(first.calls, [['fit', 360, true]])
+
+  const desktop = {
+    mobile: false, sidebarOpen: false, sideCollapsed: false, searchOpen: false,
+    sheetOpen: false, sheetExpanded: false, inspectorCollapsed: false,
+  }
+  const second = setup(t, desktop)
+  second.panels.selectionChanged(false)
+  await second.settle()
+  assert.equal(desktop.inspectorCollapsed, true)
+  assert.deepEqual(second.calls, [['offset']])
+  await new Promise(resolve => setTimeout(resolve, 420))
+  await second.settle()
+  assert.deepEqual(second.calls, [['offset'], ['fit', 360, true]])
 })
 
 test('手机端未打开总览时展开目录保持原投影平移；桌面端仍可同时显示目录与详情', async t => {

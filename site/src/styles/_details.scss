@@ -1,10 +1,5 @@
 /* ---------- 骨块详情 ---------- */
 .detail-top { display: flex; align-items: center; gap: 8px; min-height: 40px; }
-.code-chip {
-  display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border-radius: 8px;
-  font-size: 12px; font-weight: 800; letter-spacing: .03em; color: var(--ink);
-  background: var(--c-soft, #eef2ef); font-variant-numeric: tabular-nums;
-}
 .meta-text { font-size: 13px; font-weight: 500; color: var(--ink-3); }
 .hide-tag { padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; color: var(--coral); background: #44342f; }
 .detail-top .top-acts { margin-left: auto; display: flex; align-items: center; gap: 6px; }
@@ -62,16 +57,14 @@
 .ov-head { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-top: 2px; }
 .ov-title { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
 .ov-meta { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-3); }
-.ov-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 16px; }
-.stat { padding: 13px 11px 12px; border-radius: 16px; background: #e9f1f4; }
+.ov-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 16px; }
+.stat { padding: 12px 6px 11px; border-radius: 16px; background: #e9f1f4; }
 .stat:nth-child(2) { background: #fbeee7; }
 .stat:nth-child(3) { background: #f6f1df; }
 .stat:nth-child(4) { background: #fbe7ee; }
-.stat b { font-size: 24px; }
-.stat { padding: 12px 9px 11px; }
-.stat span { font-size: 12.5px; }
-.stat b { display: block; font-size: 26px; font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.stat span { display: block; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.stat:nth-child(5) { background: #eef0f7; }
+.stat b { display: block; font-size: 23px; font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stat span { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .stat small { display: block; margin-top: 1px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
 
 .data-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }

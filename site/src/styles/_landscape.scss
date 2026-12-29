@@ -10,11 +10,9 @@
   .inspector.open { transform: none; }
   .inspector.expanded { left: 10px; right: 10px; width: auto; }
   #app:has(#jawDock:not([hidden])) .inspector:not(.expanded) { width: 300px; }
-  #app:has(#jawDock:not([hidden])) .inspector:not(.expanded) .peek .code-chip,
   #app:has(#jawDock:not([hidden])) .inspector:not(.expanded) .peek .meta-text,
   #app:has(#jawDock:not([hidden])) .inspector:not(.expanded) .peek .peek-more { display: none; }
   .inspector:not(.expanded) #inspBody { padding: 4px 10px; }
-  .inspector:not(.expanded) .peek .code-chip { height: 22px; padding: 0 7px; font-size: 11px; }
   .inspector:not(.expanded) .peek-name { font-size: 16px; }
   .inspector:not(.expanded) .peek { flex-direction: row; align-items: center; gap: 8px; }
   .inspector:not(.expanded) .peek-head { flex: 1; min-width: 0; gap: 4px; }

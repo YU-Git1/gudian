@@ -1,8 +1,9 @@
 import catalog from '../assets/models/parts.json' with { type: 'json' }
 import layers from '../assets/models/layers.json' with { type: 'json' }
+import { organIdSet } from './organs.ts'
 
-export type Category = 'bone' | 'muscle' | 'teeth' | 'soft'
-export type Group = 'cranium' | 'facial' | Exclude<Category, 'bone'>
+export type Category = 'bone' | 'muscle' | 'teeth' | 'organ' | 'soft'
+export type Group = 'cranium' | 'facial' | 'teeth' | 'muscle' | 'soft'
 export type Side = 'M' | 'L' | 'R'
 
 export interface Part {
@@ -39,8 +40,11 @@ export const parts: readonly Part[] = catalog as Part[]
 export const viewLayers = layers
 export const partById = new Map(parts.map(part => [part.id, part]))
 
+/** 目录与统计使用的分类：器官从软组织中单列，其余软组织为腱膜、筋膜、腮腺与脂肪。 */
 export function categoryOf(part: Part): Category {
-  return part.group === 'cranium' || part.group === 'facial' ? 'bone' : part.group
+  if (part.group === 'cranium' || part.group === 'facial') return 'bone'
+  if (part.group === 'soft' && organIdSet.has(part.id)) return 'organ'
+  return part.group
 }
 
 export function defaultHidden(): Set<string> {

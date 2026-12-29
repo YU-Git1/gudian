@@ -1,8 +1,9 @@
+import { organSections } from './organs.ts'
 import { categoryOf, partById, parts, toothPosition, type Category, type Part } from './parts.ts'
 import { muscleSectionParts, muscleSections } from './tissue.ts'
 
 const tabs = [
-  ['bone', '骨骼'], ['muscle', '肌肉'], ['teeth', '牙齿'], ['soft', '软组织'],
+  ['bone', '骨骼'], ['muscle', '肌肉'], ['teeth', '牙齿'], ['organ', '器官'], ['soft', '软组织'],
 ] as const
 
 export const categories = tabs.map(([id, name]) => ({
@@ -19,6 +20,8 @@ const tissues: Record<string, string> = {
   aponeurosis: '帽状腱膜', fascia: '筋膜', parotid: '腮腺', deepFat: '深层脂肪', superficialFat: '浅层脂肪',
   eye: '眼球', gum: '牙龈', nose: '鼻软骨', ear: '外耳', eyelid: '眼睑', tarsus: '睑板', nosesoft: '外鼻软组织', lip: '口唇',
 }
+/** 软组织页（不含器官）的分组：帽状腱膜、筋膜、腮腺与深浅层脂肪。 */
+const softGroups = ['aponeurosis', 'fascia', 'parotid', 'deepFat', 'superficialFat'] as const
 export const sideLabels = { M: '中线', L: '左侧', R: '右侧' }
 const tissueGroup = (part: Part) => part.sgroup ?? (part.kind === 'cartilage' ? 'nose' : part.kind ?? '')
 
@@ -40,8 +43,11 @@ export const sections: Record<Category, Section[]> = {
   ],
   muscle: muscleSections.map(section => ({ name: section.name, parts: muscleSectionParts(section) })),
   teeth: ['上颌', '下颌'].map(jaw => ({ name: jaw + '牙列', parts: parts.filter(p => p.jaw === jaw) })),
-  soft: Object.entries(tissues).map(([key, name]) => ({
-    name, parts: parts.filter(p => p.group === 'soft' && tissueGroup(p) === key),
+  organ: organSections.map(section => ({
+    name: section.name, parts: section.ids.map(id => partById.get(id)!),
+  })),
+  soft: softGroups.map(key => ({
+    name: tissues[key], parts: parts.filter(p => p.group === 'soft' && tissueGroup(p) === key),
   })),
 }
 
@@ -68,8 +74,15 @@ export function searchCatalog(text: string): Section[] {
     .filter(section => section.parts.length > 0)
 }
 
+/** 详情页翻页范围：脑颅、面颅各自成组，肌肉、牙齿、器官与其余软组织分别成组。 */
+function adjacentKey(part: Part) {
+  const category = categoryOf(part)
+  return category === 'bone' ? part.group : category
+}
+
 export function adjacentParts(part: Part) {
-  const group = parts.filter(p => p.group === part.group)
+  const key = adjacentKey(part)
+  const group = parts.filter(p => adjacentKey(p) === key)
   const index = group.findIndex(p => p.id === part.id)
   return { prev: group[(index + group.length - 1) % group.length], next: group[(index + 1) % group.length] }
 }
