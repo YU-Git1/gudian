@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import Icon from '../components/Icon.vue'
 import LightDial from './LightDial.vue'
 import LightSlider from './LightSlider.vue'
-import { lightKinds, lightMatches, presetLight, presets, renderModes, type Light, type RenderMode } from './light'
+import { lightMatches, presetLight, presets, renderModes, type Light, type RenderMode } from './light'
 
 const props = defineProps<{ open: boolean; light: Light; mode: RenderMode }>()
 const emit = defineEmits<{
@@ -42,12 +42,15 @@ function apply(values: Partial<Light>) {
       <button v-for="(label, id) in renderModes" :key="id" type="button" :data-mode="id"
         :class="{ on: mode === id }" :aria-pressed="mode === id" @click="emit('mode', id)">{{ label }}</button>
     </div>
-    <div v-if="mode === 'pro'" class="lp-mode lp-kind" role="group" aria-label="光源类型">
-      <button v-for="(label, id) in lightKinds" :key="id" type="button" :data-kind="id"
-        :class="{ on: light.kind === id }" :aria-pressed="light.kind === id"
-        :title="id === 'scope' ? '光源跟随镜头，照亮视野内的骨面与腔隙' : '固定光位的棚拍布光，可用左侧光位球与预设'"
-        @click="apply({ kind: id })">{{ label }}</button>
-    </div>
+    <button v-if="mode === 'pro'" id="scopeSwitch" type="button" role="switch" class="lp-kind"
+      :aria-checked="scope" :class="{ on: scope }" :title="scope ? '光源跟随镜头，照亮视野内的骨面与腔隙' : '固定光位的棚拍布光，可用光位球与预设'"
+      @click="apply({ kind: scope ? 'studio' : 'scope' })">
+      <span class="lp-kind-text">
+        <span class="lp-kind-label">内窥镜</span>
+        <span class="lp-kind-hint">{{ scope ? '光源跟随镜头' : '棚拍布光，光位可调' }}</span>
+      </span>
+      <span class="lp-kind-track" aria-hidden="true"><span class="lp-kind-knob"></span></span>
+    </button>
     <div class="lp-main">
       <div class="lp-dial-wrap">
         <LightDial :light="light" :locked="scope" @update="emit('update', $event)" @commit="emit('commit')" />
