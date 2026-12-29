@@ -1,15 +1,26 @@
 import { computed } from 'vue'
 import { partById, parts, type Part } from '../model/parts.ts'
 import { changeVisibility, hideExcept } from '../model/visibility.ts'
+import type { CameraSnapshot } from '../scene/camera'
 import type { AtlasState } from './state'
 import type { AfterLayout, Panels } from './panels'
 
+interface IsolateSnapshot {
+  hidden: Set<string>
+  spread: boolean
+  camera?: CameraSnapshot
+  autoRotate: boolean
+  xray: AtlasState['xray']
+}
+
 export function createSelection(
   state: AtlasState, panels: Panels, afterLayout: AfterLayout, toast: (message: string) => void,
+  snapshot?: () => CameraSnapshot | undefined,
 ) {
   const selected = computed(() => state.selected && partById.get(state.selected) || null)
   const isolated = computed(() => Boolean(state.selected && !state.hidden.has(state.selected) &&
     state.hidden.size === parts.length - 1))
+  let isolatedSaved: IsolateSnapshot | null = null
 
   function select(id: string | null, openSheet = true) {
     if (id && !partById.has(id)) return
@@ -75,6 +86,14 @@ export function createSelection(
   function isolate() {
     const part = selected.value
     if (!part) return
+    // 留住进入独立显示前的显隐、牙列摆位、旋转、透明与镜头，供「恢复」原样返回；
+    // 反复按快捷键进入时保留最初那份快照。
+    if (!isolated.value || !isolatedSaved) {
+      isolatedSaved = {
+        hidden: new Set(state.hidden), spread: state.spread, camera: snapshot?.(),
+        autoRotate: state.autoRotate, xray: state.xray,
+      }
+    }
     state.spread = false
     state.hintGone = true
     state.hidden = hideExcept([part.id])
@@ -83,7 +102,27 @@ export function createSelection(
     toast(`已独立显示「${part.zh}」`)
   }
 
-  return { selected, isolated, select, pick, focus, toggleFocus, toggleXray, togglePart, toggleGroup, isolate }
+  /** 退出独立显示并回到进入前的显示状态与镜头；没有进入记录时返回 false。 */
+  function restoreIsolated() {
+    const previous = isolatedSaved
+    if (!previous) return false
+    isolatedSaved = null
+    state.hintGone = true
+    state.hover = null
+    state.hidden = new Set(previous.hidden)
+    state.spread = previous.spread
+    state.autoRotate = previous.autoRotate
+    state.xray = previous.xray
+    state.focusId = null
+    panels.cancelSettle()
+    afterLayout(rig => previous.camera ? rig.restore(previous.camera) : rig.preset('third', 520))
+    toast('已恢复独立显示前的显示')
+    return true
+  }
+
+  return {
+    selected, isolated, select, pick, focus, toggleFocus, toggleXray, togglePart, toggleGroup, isolate, restoreIsolated,
+  }
 }
 
 export type Selection = ReturnType<typeof createSelection>

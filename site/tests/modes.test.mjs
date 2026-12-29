@@ -21,7 +21,7 @@ function setup() {
   }
   const afterLayout = callback => callback(camera)
   const notify = () => {}
-  const selection = createSelection(state, panels, afterLayout, notify)
+  const selection = createSelection(state, panels, afterLayout, notify, camera.snapshot)
   const modes = createModes(state, panels, selection, afterLayout, camera.snapshot, notify)
   return { state, selection, modes, panels, actions }
 }
@@ -149,6 +149,32 @@ test('视图层可连续切换，左右对照回到正面并关闭搜索', () =>
     }
     assert.equal(matchingLayer(state.hidden, state.spread)?.id, layer.id)
   }
+})
+
+test('独立显示后恢复回到进入前的显隐、透明、旋转与镜头', () => {
+  const { state, selection, modes, actions } = setup()
+  selection.select('P22')
+  selection.togglePart('P01')
+  selection.toggleXray('others')
+  state.autoRotate = true
+  const before = [...state.hidden]
+  selection.isolate()
+  assert.equal(state.hidden.size, 174)
+  assert.equal(state.hidden.has('P22'), false)
+  // 独立显示期间改动显隐和透明，恢复时都应还原。
+  selection.toggleXray('self')
+  modes.allGroup('muscle')
+  assert.equal(selection.restoreIsolated(), true)
+  assert.deepEqual([...state.hidden], before)
+  assert.equal(state.selected, 'P22')
+  assert.equal(state.autoRotate, true)
+  assert.equal(state.xray, 'others')
+  assert.equal(state.spread, false)
+  assert.equal(selection.isolated.value, false)
+  assert.deepEqual(actions.at(-1), ['restore', 1])
+  // 没有独立显示记录时不恢复。
+  assert.equal(selection.restoreIsolated(), false)
+  assert.equal(selection.isolated.value, false)
 })
 
 test('独立显示时换件不带出其余分件，显示全部后可回到刷新默认值', () => {

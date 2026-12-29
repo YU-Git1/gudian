@@ -18,8 +18,9 @@ const actions = computed(() => [
     click: () => selection.toggleXray('others'),
   },
   {
-    id: 'solo', label: isolated.value ? '显示全部' : '独立显示', icon: isolated.value ? 'layers' : 'solo',
-    active: isolated.value, click: () => isolated.value ? modes.showAll() : selection.isolate(),
+    id: 'solo', label: isolated.value ? '恢复' : '独立显示', icon: isolated.value ? 'reset' : 'solo',
+    active: isolated.value,
+    click: () => isolated.value ? (selection.restoreIsolated() || modes.showAll()) : selection.isolate(),
   },
 ] as const)
 const toggle = () => state.selected && selection.togglePart(state.selected)

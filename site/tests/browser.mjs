@@ -396,6 +396,13 @@ async function run() {
   await click('.row[data-id="P01"]')
   await until(() => atlas().state.focusId === 'P01' && find('.tag.sel')?.style.display === 'inline-flex', '聚焦引线')
   check(find('.part-name').textContent.trim() === '额骨', '目录、选中标签和分件详情联动')
+  const shownBefore = visible().length
+  await click('[data-act="solo"]')
+  check(visible().length === 1 && find('[data-act="solo"]').textContent.trim() === '恢复', '独立显示后按钮变为恢复')
+  await click('[data-act="solo"]')
+  await until(() => visible().length === shownBefore, '恢复独立显示前的分件')
+  check(find('[data-act="solo"]').textContent.trim() === '独立显示' && atlas().state.selected === 'P01',
+    '点恢复回到独立显示前的显示')
   await click('[data-act="solo"]')
   check(visible().length === 1, '独立显示')
   for (const key of ['a', 'r']) {
