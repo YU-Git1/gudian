@@ -43,6 +43,35 @@ test('手机抽屉滑入首帧即为目录让位，关闭后不再占用投影�
   }
 })
 
+test('桌面目录浮层不参与取景让位，展开收起时镜头不偏移', t => {
+  const panel = (w, h, y) => ({
+    offsetWidth: w, offsetHeight: h, hidden: false, inert: false,
+    getAttribute: () => 'false',
+    style: { display: 'block', visibility: 'hidden', top: y + 'px', left: '12px', right: 'auto', bottom: 'auto' },
+  })
+  const { document, getComputedStyle } = globalThis
+  t.after(() => Object.assign(globalThis, { document, getComputedStyle }))
+  globalThis.getComputedStyle = el => el.style
+  for (const [w, h, sideOpen, dx, x0] of [
+    [1366, 850, true, 0, 8], [1366, 850, false, 0, 8],
+    [1024, 768, true, 0, 8], [1024, 768, false, 0, 8],
+  ]) {
+    const sidebar = panel(344, h - 24, 12)
+    sidebar.inert = !sideOpen
+    sidebar.getAttribute = () => sideOpen ? 'false' : 'true'
+    const bar = panel(w - 24, 40, 12)
+    globalThis.document = { getElementById: id => id === 'sidebar' ? sidebar : id === 'lightPanel' || id === 'inspector' || id === 'jawDock' || id === 'hint' ? { hidden: true } : bar }
+    const viewport = createViewport({ clientWidth: w, clientHeight: h, querySelector: () => bar, style: { setProperty() {} } },
+      { mobile: false, sidebarOpen: false, sideCollapsed: !sideOpen, hintGone: true })
+    const camera = new PerspectiveCamera(30, w / h, 5, 4000)
+    const region = offsetCamera(camera, viewport)
+    assert.equal(region.x0, x0)
+    assert.equal(region.x1, w - 8)
+    assert.equal(camera.view?.offsetX ?? 0, dx)
+    assert.equal(viewport.layout().safe.x0, x0)
+  }
+})
+
 test('桌面和手机横竖屏的初始取景与选中额骨后取景保持原版距离', () => {
   const binary = new Uint8Array(readFileSync(new URL('../src/assets/models/geometry.bin', import.meta.url)))
   const hidden = defaultHidden()
@@ -52,10 +81,10 @@ test('桌面和手机横竖屏的初始取景与选中额骨后取景保持原�
   })
   const skull = sceneBounds(entries), frontal = focusBounds(entries[0])
   const direction = new Vector3(...views.third).normalize()
-  // 边界与距离取自 v1.0.22 浏览器实测，分别覆盖侧栏、底部信息条和低高度横屏。
+  // 桌面端目录不参与取景让位；其余边界与距离沿用原版实测，覆盖底部信息条和低高度横屏。
   const cases = [
-    [1366, 850, 364, 1358, 58, 814, 0.88, skull, 604.294927],
-    [1366, 850, 364, 956.5, 58, 814, 0.88, frontal, 436.215358],
+    [1366, 850, 8, 1358, 58, 814, 0.88, skull, 604.294927],
+    [1366, 850, 8, 1358, 58, 814, 0.88, frontal, 321.397035],
     [390, 844, 8, 382, 54, 808, 0.95, skull, 952.827750],
     [390, 844, 8, 382, 54, 722, 0.9, frontal, 670.934791],
     [844, 390, 8, 836, 52, 354, 0.94, skull, 641.582379],

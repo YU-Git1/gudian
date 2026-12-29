@@ -97,7 +97,7 @@ test('面板已提前收起时取消选择仍回到完整全局视图', async t 
   assert.deepEqual(third.calls, [])
 })
 
-test('手机端未打开详情时展开目录保持原投影平移；桌面端仍可同时显示目录与详情', async t => {
+test('手机端未打开详情时展开目录保持原投影平移；桌面端目录为浮层，展开与收起都不移动镜头', async t => {
   const mobile = {
     mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false,
     sheetOpen: false, sheetExpanded: false,
@@ -117,5 +117,10 @@ test('手机端未打开详情时展开目录保持原投影平移；桌面端�
   await second.settle()
   assert.equal(desktop.sideCollapsed, false)
   assert.equal(desktop.sidebarOpen, false)
-  assert.deepEqual(second.calls, [['reframe', 280, false]])
+  assert.deepEqual(second.calls, [])
+
+  second.panels.closeSidebar()
+  await second.settle()
+  assert.equal(desktop.sideCollapsed, true)
+  assert.deepEqual(second.calls, [])
 })

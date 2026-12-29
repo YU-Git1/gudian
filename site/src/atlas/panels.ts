@@ -22,14 +22,18 @@ export function createPanels(state: AtlasState, afterLayout: AfterLayout) {
     } else if (state.mobile) {
       // 手机抽屉覆盖在画布上，打开时只平移投影，保留原有取景比例。
       afterLayout(rig => rig.offset())
-    } else adjust()
+    }
+    // 桌面目录是画布上的浮层：展开时不让位，模型保持原位、由侧栏直接遮挡。
     focus(state.searchOpen ? '#searchInput' : '.tab.active')
   }
 
   function closeSidebar() {
-    if (state.mobile) state.sidebarOpen = false
-    else state.sideCollapsed = true
-    adjust()
+    if (state.mobile) {
+      state.sidebarOpen = false
+      adjust()
+    } else {
+      state.sideCollapsed = true
+    }
     focus('#menuBtn')
   }
 
