@@ -62,7 +62,7 @@
 #searchInput { width: 100%; min-width: 0; background: transparent; border: 0; outline: none; }
 #searchInput::placeholder { color: var(--ink-3); }
 #searchInput::-webkit-search-cancel-button { display: none; }
-.sidebar .list { min-height: 0; padding: 0; gap: 0; }
+.sidebar .list { min-height: 0; padding: 0 0 12px; gap: 0; }
 .sidebar .row { padding: 0 4px 0 12px; min-height: 32px; border-radius: 10px; cursor: pointer; }
 .sidebar .row .zh { font-size: 14px; font-weight: 400; }
 .sidebar .row .eye { color: #aaa; width: 24px; height: 24px; border-radius: 8px; }
