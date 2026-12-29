@@ -39,6 +39,21 @@ test('主光方位不变时也更新专业轮廓光，切回原色完整恢复�
   assert.deepEqual(snapshot(), original)
 })
 
+test('环境光调到 0 时关闭全部环境光，只保留主光', () => {
+  for (const mode of Object.keys(renderModes)) {
+    const scene = new Scene(), camera = new PerspectiveCamera()
+    const lights = createLights(scene, camera, new Vector3())
+    const light = presetLight(mode)
+    lights.apply(light, mode)
+    assert.ok(lights.hemiLight.intensity > 0 && lights.fillLight.intensity > 0 &&
+      lights.rimLight.intensity > 0 && scene.environmentIntensity > 0, mode)
+    lights.apply({ ...light, ambient: 0 }, mode)
+    assert.deepEqual([lights.hemiLight.intensity, lights.fillLight.intensity,
+      lights.rimLight.intensity, scene.environmentIntensity], [0, 0, 0, 0], mode)
+    assert.ok(lights.keyLight.intensity > 0, mode)
+  }
+})
+
 test('全部肌束都能归一化纵向坐标，轮匝肌保留负值起点', () => {
   const muscles = parts.filter(p => p.kind === 'muscle')
   assert.equal(muscles.length, 70)

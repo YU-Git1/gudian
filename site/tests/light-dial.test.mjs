@@ -4,7 +4,7 @@ import { createDialControls, projectDial } from '../src/lighting/dial.ts'
 import { lightMatches, presetLight, presets } from '../src/lighting/light.ts'
 
 function createDial(initial = {}, width = 100) {
-  const light = {az: 0, el: 0, bright: 164, temp: 0, ambient: 31, ...initial}
+  const light = {az: 0, el: 0, bright: 164, temp: 0, ambient: 30, ...initial}
   const dot = projectDial(light)
   const captures = new Set()
   const dial = {
@@ -29,8 +29,8 @@ function createDial(initial = {}, width = 100) {
 }
 
 test('彩色模式的柔光预设提高环境光，其他预设保持一致', () => {
-  assert.equal(presetLight('bone').ambient, 31)
-  assert.equal(presetLight('atlas').ambient, 52)
+  assert.equal(presetLight('bone').ambient, 30)
+  assert.equal(presetLight('atlas').ambient, 50)
   assert.equal(lightMatches(presetLight('bone'), presetLight('atlas')), false)
   for (const preset of presets.slice(1)) {
     assert.deepEqual(presetLight('bone', preset), presetLight('atlas', preset))
@@ -88,7 +88,7 @@ test('不同尺寸下点按位置与投影一致，保留亮度、色温和环�
     fire('pointerup', x, y);
     near(parseFloat(dot.left), 66);
     near(parseFloat(dot.top), 26);
-    assert.deepEqual([light.bright, light.temp, light.ambient], [164, -60, 31]);
+    assert.deepEqual([light.bright, light.temp, light.ambient], [164, -60, 30]);
   }
 });
 

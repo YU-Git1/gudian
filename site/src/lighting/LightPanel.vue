@@ -15,7 +15,7 @@ const emit = defineEmits<{
 const sliders = [
   { id: 'lightIntensity', key: 'bright', label: '亮度', min: 20, max: 200, step: 18 },
   { id: 'lightTemp', key: 'temp', label: '色温', min: -100, max: 100, step: 20 },
-  { id: 'lightAmbient', key: 'ambient', label: '环境', min: 10, max: 80, step: 7 },
+  { id: 'lightAmbient', key: 'ambient', label: '环境', min: 0, max: 100, step: 10 },
 ] as const
 const defaults = computed(() => presetLight(props.mode))
 const options = computed(() => presets.map(preset => {

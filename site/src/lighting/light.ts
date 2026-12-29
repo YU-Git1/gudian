@@ -14,7 +14,7 @@ export interface Light extends Direction {
   ambient: number
 }
 
-export const defaultLight: Readonly<Light> = { az: 26, el: 35, bright: 164, temp: 0, ambient: 31 }
+export const defaultLight: Readonly<Light> = { az: 26, el: 35, bright: 164, temp: 0, ambient: 30 }
 
 export const presets = [
   { id: 'soft', label: '柔光', hint: '恢复默认布光', az: 26, el: 35 },
@@ -30,7 +30,7 @@ export function presetLight(mode: RenderMode, preset: typeof presets[number] = p
   return {
     ...defaultLight, az, el,
     bright: id === 'rim' ? 200 : defaultLight.bright,
-    ambient: id === 'soft' && mode === 'atlas' ? 52 : defaultLight.ambient,
+    ambient: id === 'soft' && mode === 'atlas' ? 50 : defaultLight.ambient,
   }
 }
 

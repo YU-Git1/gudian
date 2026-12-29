@@ -96,9 +96,10 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
     }
     // 柔和摄影棚布光：略降主光、抬高补光与环境光，避免硬质高光与眼眶/鼻底/口角死黑。
     keyLight.intensity = (pro ? 1.68 : 1.74) * (light.bright / 100)
+    // 环境 0 时关闭半球光、补光、轮廓光与环境贴图，只保留主光，阴影不再被垫亮。
     hemiLight.intensity = (pro ? 0.50 : 0.66) * ambient
     fillLight.intensity = (pro ? 1.30 : 0.84) * ambient
-    rimLight.intensity = (pro ? 1.62 : 0.68) * (0.28 + 0.72 * ambient)
+    rimLight.intensity = (pro ? 1.62 : 0.68) * ambient
     scene.environmentIntensity = (pro ? 0.26 : 0.52) * ambient
     orient(light)
   }
