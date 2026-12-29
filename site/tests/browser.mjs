@@ -666,13 +666,16 @@ async function run() {
   // 操作说明、数据来源、更新日志各自独立成窗，互不混排，且去掉冗余小字。
   await click('#btnHelp')
   await until(() => find('#helpTitle').getClientRects().length && find('#helpTitle').textContent.trim() === '操作说明', '打开操作说明')
+  const helpPage = find('#helpModal').getBoundingClientRect()
+  check(find('#helpModal').matches('dialog') && find('#helpModal').open && !find('#helpModal').querySelector('.modal-card') &&
+    helpPage.width <= 472 && helpPage.left > 0 && helpPage.top > 0, '操作说明以版本信息同款居中弹窗展示')
   check(!find('#helpModal .source-body') && !find('#helpModal .help-src') && !find('#helpModal').textContent.includes('BodyParts3D') &&
     !find('#helpModal').textContent.includes('模型参考对象') && !find('#helpModal .help-keys') && !find('#helpModal .help-foot'),
   '操作说明弹窗只含简洁说明，不混入数据来源与许可小字')
   check(!find('#helpModal').querySelector('.help-actions, #resetCamera, #btnFull') && find('#helpModal').querySelectorAll('.help-list li').length === 8,
   '操作说明不再保留复位视角与全屏按钮，只列 8 条说明')
   await click('#helpClose')
-  await until(() => find('#helpModal').hidden, '关闭操作说明')
+  await until(() => !find('#helpModal').open, '关闭操作说明')
   await click('#menuBtn')
   await until(() => atlas().state.sidebarOpen && find('#openSettings').getClientRects().length, '重新打开手机侧栏')
   await click('#openSettings')
