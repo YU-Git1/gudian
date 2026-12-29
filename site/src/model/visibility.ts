@@ -1,6 +1,6 @@
-import { categoryOf, parts } from './parts.ts'
+import { categoryOf, parts, type Category } from './parts.ts'
 
-export type SoloGroup = 'muscle' | 'organ' | 'soft'
+export type SoloGroup = Exclude<Category, 'bone' | 'teeth'>
 export type DentalMode = 'arch' | 'spread'
 
 export function isOnlyGroup(hidden: ReadonlySet<string>, group: SoloGroup) {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, useTemplateRef, watch } from 'vue'
 import { useAtlas } from '../atlas/useAtlas'
 import GroupActions from '../components/GroupActions.vue'
 import Icon from '../components/Icon.vue'
@@ -16,9 +16,11 @@ const input = useTemplateRef<HTMLInputElement>('input')
 const searchToggle = useTemplateRef<HTMLButtonElement>('searchToggle')
 const tabs = useTemplateRef<HTMLElement>('tabs')
 const expanded = reactive(new Set<string>())
+const fade = reactive({ left: false, right: false })
 const visible = computed(() => state.mobile ? state.sidebarOpen : !state.sideCollapsed)
 const searching = computed(() => Boolean(state.query.trim()))
 const results = computed(() => searchCatalog(state.query))
+let tabObserver: ResizeObserver | undefined
 
 function toggle(id: string) {
   if (expanded.has(id)) expanded.delete(id)
@@ -31,6 +33,43 @@ function resetScroll() {
 function filter(category: Category) {
   state.filter = category
   resetScroll()
+  nextTick(() => revealActive())
+}
+
+/** 分类条超出宽度时在可滚动一侧显示渐隐提示。 */
+function updateFade() {
+  const el = tabs.value
+  if (!el) return
+  fade.left = el.scrollLeft > 1
+  fade.right = el.scrollLeft < el.scrollWidth - el.clientWidth - 1
+}
+
+/** 把选中的分类完整滚入分类条可视范围。 */
+function revealActive(instant = false) {
+  const el = tabs.value
+  const tab = el?.querySelector<HTMLElement>('.tab.active')
+  if (!el || !tab) return
+  const box = el.getBoundingClientRect()
+  const rect = tab.getBoundingClientRect()
+  const pad = 12
+  let left = el.scrollLeft
+  if (rect.left < box.left + pad) left += rect.left - box.left - pad
+  else if (rect.right > box.right - pad) left += rect.right - box.right + pad
+  const target = Math.max(0, Math.min(left, el.scrollWidth - el.clientWidth))
+  if (Math.abs(target - el.scrollLeft) < 1) return
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  el.scrollTo({ left: target, behavior: instant || reduce ? 'auto' : 'smooth' })
+  if (instant) updateFade()
+}
+
+/** 鼠标滚轮在分类条上纵向滚动时转为横向滚动；触控板的横向滚动由浏览器原生处理。 */
+function onWheel(event: WheelEvent) {
+  const el = tabs.value
+  if (!el || el.scrollWidth <= el.clientWidth) return
+  if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+  event.preventDefault()
+  const step = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? el.clientWidth : 1
+  el.scrollLeft += event.deltaY * step
 }
 
 function syncSelected() {
@@ -66,7 +105,7 @@ function navigate(event: KeyboardEvent) {
   const choices = Array.from(tabs.value!.querySelectorAll('button'))
   const index = choices.indexOf(event.target as HTMLButtonElement)
   const next = choices[(index + choices.length + (event.key === 'ArrowLeft' ? -1 : 1)) % choices.length]
-  next.focus()
+  next.focus({ preventScroll: true })
   next.click()
 }
 
@@ -79,6 +118,20 @@ function escape(event: KeyboardEvent) {
 
 watch(() => state.selected, syncSelected)
 watch(() => [state.query, state.filter], resetScroll)
+watch(() => state.filter, () => nextTick(() => revealActive()))
+watch(visible, open => {
+  if (open) nextTick(() => { updateFade(); revealActive(true) })
+})
+watch(() => state.searchOpen, open => {
+  if (!open) nextTick(() => { updateFade(); revealActive(true) })
+})
+onMounted(() => {
+  updateFade()
+  tabObserver = new ResizeObserver(updateFade)
+  if (tabs.value) tabObserver.observe(tabs.value)
+  document.fonts?.ready.then(updateFade)
+})
+onBeforeUnmount(() => tabObserver?.disconnect())
 </script>
 
 <template>
@@ -107,11 +160,14 @@ watch(() => [state.query, state.filter], resetScroll)
         <Icon name="close" />
       </button>
     </div>
-    <div ref="tabs" class="tabs" role="tablist" aria-label="分组筛选" :hidden="state.searchOpen" @keydown="navigate">
-      <button v-for="category in categories" :key="category.id" class="tab" :class="{ active: state.filter === category.id }"
-        :data-filter="category.id" role="tab" :aria-selected="state.filter === category.id" @click="filter(category.id)">
-        {{ category.name }}<span class="tab-n" :data-count="category.id">({{ category.parts.length }})</span>
-      </button>
+    <div class="tabs" :hidden="state.searchOpen">
+      <div ref="tabs" class="tabs-track" :class="{ 'fade-left': fade.left, 'fade-right': fade.right }" role="tablist"
+        aria-label="分组筛选" @keydown="navigate" @wheel="onWheel" @scroll.passive="updateFade">
+        <button v-for="category in categories" :key="category.id" class="tab" :class="{ active: state.filter === category.id }"
+          :data-filter="category.id" role="tab" :aria-selected="state.filter === category.id" @click="filter(category.id)">
+          {{ category.name }}<span class="tab-n" :data-count="category.id">({{ category.parts.length }})</span>
+        </button>
+      </div>
     </div>
     <div id="dentalActions" class="dental-actions" :hidden="searching || state.filter === 'bone'">
       <GroupActions v-if="state.filter !== 'bone'" :group="state.filter" />

@@ -54,17 +54,17 @@ test('牙列原位切换至拆开再退出，恢复最初显隐、选中、透�
   assert.deepEqual(actions, [['fit'], ['preset', 'oblique'], ['preset', 'front'], ['restore', 1]])
 })
 
-test('肌肉、五官与其他独立恢复，互不覆盖上次摆位', () => {
+test('肌肉、眼部与脂肪独立恢复，互不覆盖上次摆位', () => {
   const { state, modes } = setup()
   modes.onlyGroup('muscle')
   assert.equal(state.hidden.size, 105)
-  modes.onlyGroup('organ')
-  assert.equal(state.hidden.size, 147)
-  modes.onlyGroup('soft')
-  assert.equal(state.hidden.size, 152)
-  modes.onlyGroup('soft')
-  assert.equal(state.hidden.size, 147)
-  modes.onlyGroup('organ')
+  modes.onlyGroup('eye')
+  assert.equal(state.hidden.size, 165)
+  modes.onlyGroup('fat')
+  assert.equal(state.hidden.size, 159)
+  modes.onlyGroup('fat')
+  assert.equal(state.hidden.size, 165)
+  modes.onlyGroup('eye')
   assert.equal(state.hidden.size, 105)
   modes.onlyGroup('muscle')
   assert.equal(state.hidden.size, 121)
@@ -92,34 +92,35 @@ test('全部肌肉显示后切换为隐藏全部，保留其它分件且不改�
   assert.equal(modes.canRestore('muscle'), false)
 })
 
-test('其他显示全部后切换为隐藏全部，仅看其他再次点击仍恢复进入前状态', () => {
+test('脂肪显示全部后切换为隐藏全部，仅看脂肪再次点击仍恢复进入前状态', () => {
   const { state, modes, selection } = setup()
   selection.select('P22')
   const initial = [...state.hidden].sort()
-  modes.allGroup('soft')
-  assert.equal(state.hidden.size, initial.length - 23)
-  assert.equal(parts.filter(p => p.group === 'soft' && !state.hidden.has(p.id)).length, 23)
-  modes.allGroup('soft')
+  modes.allGroup('fat')
+  assert.equal(state.hidden.size, initial.length - 16)
+  assert.equal(parts.filter(p => p.group === 'soft' && !state.hidden.has(p.id)).length, 16)
+  modes.allGroup('fat')
   assert.deepEqual([...state.hidden].sort(), initial)
-  modes.onlyGroup('soft')
-  assert.equal(state.hidden.size, 152)
-  modes.onlyGroup('soft')
+  modes.onlyGroup('fat')
+  assert.equal(state.hidden.size, 159)
+  modes.onlyGroup('fat')
   assert.deepEqual([...state.hidden].sort(), initial)
 })
 
-test('五官单独显示全部与仅看五官不牵动筋膜、腮腺和脂肪', () => {
+test('眼部单独显示全部与仅看眼部不牵动鼻部、口部、外耳、筋膜、腮腺和脂肪', () => {
   const { state, modes, selection } = setup()
   selection.select('P22')
   const initial = [...state.hidden].sort()
-  modes.allGroup('organ')
-  assert.equal(state.hidden.size, initial.length - 28)
-  assert.equal(parts.filter(p => p.group === 'soft' && !state.hidden.has(p.id)).length, 28)
-  assert.ok(state.hidden.has('H01') && state.hidden.has('J01.L') && state.hidden.has('B01.L'))
-  modes.allGroup('organ')
+  modes.allGroup('eye')
+  assert.equal(state.hidden.size, initial.length - 10)
+  assert.equal(parts.filter(p => p.group === 'soft' && !state.hidden.has(p.id)).length, 10)
+  assert.ok(state.hidden.has('H01') && state.hidden.has('J01.L') && state.hidden.has('B01.L') &&
+    state.hidden.has('N01') && state.hidden.has('L01') && state.hidden.has('A01.L'))
+  modes.allGroup('eye')
   assert.deepEqual([...state.hidden].sort(), initial)
-  modes.onlyGroup('organ')
-  assert.equal(state.hidden.size, 147)
-  modes.onlyGroup('organ')
+  modes.onlyGroup('eye')
+  assert.equal(state.hidden.size, 165)
+  modes.onlyGroup('eye')
   assert.deepEqual([...state.hidden].sort(), initial)
 })
 
@@ -152,7 +153,8 @@ test('视图层可连续切换，左右对照回到正面并关闭搜索', () =>
     if (layer.id === '16' || layer.id === '17') {
       assert.equal(state.searchOpen, false)
       assert.equal(state.query, '')
-      assert.equal(state.filter, 'soft')
+      // 原「其他」已拆分：第 16 层落到帽状腱膜所属的「筋膜与腱膜」，第 17 层落到深层脂肪所属的「脂肪」。
+      assert.equal(state.filter, layer.id === '16' ? 'fascia' : 'fat')
       assert.deepEqual(actions.at(-1), ['preset', 'front'])
     }
     assert.equal(matchingLayer(state.hidden, state.spread)?.id, layer.id)
@@ -267,7 +269,7 @@ test('独立显示期间切换分件保留首次快照，恢复还原显隐、�
 })
 
 test('仅看各分类后点隐藏全部恢复进入前状态，无快照时拒绝清空并提示', () => {
-  for (const group of ['muscle', 'organ', 'soft']) {
+  for (const group of ['muscle', 'eye', 'nose', 'mouth', 'ear', 'fat', 'fascia', 'parotid']) {
     const { state, selection, modes, messages } = setup()
     selection.select('P22')
     const before = new Set(state.hidden)
@@ -297,7 +299,7 @@ test('仅看分类时逐组收回减号不会清空画布，最后一组保留�
   assert.match(muscle.messages.at(-1), /至少保留一个可见分件/)
 
   const organ = setup()
-  organ.modes.onlyGroup('organ')
+  organ.modes.onlyGroup('eye')
   for (let index = 0; index < organSections.length; index++) organ.modes.removeOrgans()
   assert.equal(parts.length - organ.state.hidden.size, organSections[0].ids.length)
   assert.match(organ.messages.at(-1), /至少保留一个可见分件/)
@@ -368,19 +370,19 @@ test('仅看某一分类时选择其它分类分件只补显目标，不显示�
   assert.equal(state.hidden.has('P01'), true)
   assert.equal(parts.filter(p => p.group === 'muscle' && !state.hidden.has(p.id)).length, 70)
 
-  const organ = setup()
-  organ.modes.onlyGroup('organ')
-  assert.equal(parts.length - organ.state.hidden.size, 28)
-  organ.modes.choose('P01', true)
-  assert.equal(parts.length - organ.state.hidden.size, 29)
-  assert.equal(organ.state.selected, 'P01')
-  assert.equal(organ.state.hidden.has('P01'), false)
-  assert.equal(organ.state.hidden.has('P02'), true)
+  const eye = setup()
+  eye.modes.onlyGroup('eye')
+  assert.equal(parts.length - eye.state.hidden.size, 10)
+  eye.modes.choose('P01', true)
+  assert.equal(parts.length - eye.state.hidden.size, 11)
+  assert.equal(eye.state.selected, 'P01')
+  assert.equal(eye.state.hidden.has('P01'), false)
+  assert.equal(eye.state.hidden.has('P02'), true)
 })
 
-test('牙列与三分类嵌套切换保留最初进入牙列前的状态（仅看返回与分类恢复两种路径）', () => {
+test('牙列与各分类嵌套切换保留最初进入牙列前的状态（仅看返回与分类恢复两种路径）', () => {
   for (const entry of ['spread', 'arch']) {
-    for (const group of ['muscle', 'organ', 'soft']) {
+    for (const group of ['muscle', 'eye', 'nose', 'mouth', 'ear', 'fat', 'fascia', 'parotid']) {
       for (const via of ['onlyGroup', 'allGroup']) {
         const { state, selection, modes, actions } = setup()
         selection.select('P22')

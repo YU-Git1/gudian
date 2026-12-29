@@ -42,7 +42,4 @@
 .tag.tooth.index-tag:not(.sel) { background: transparent; box-shadow: none; border: 0; color: #fdeef4; backdrop-filter: none; }
 @media (min-width: bp.$desktop) {
   #app:has(.tab[data-filter="teeth"].active) .inspector-dental { display: none; }
-  #app:has(.tab[data-filter="soft"].active) .inspector-soft { display: none; }
-  #app:has(.tab[data-filter="organ"].active) .inspector-organ { display: none; }
-  #app:has(.tab[data-filter="muscle"].active) .inspector-muscle { display: none; }
 }

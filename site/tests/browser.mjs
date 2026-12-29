@@ -348,12 +348,57 @@ async function checkStickyDetail() {
   check(true, '滚动到底部后吸顶折叠按钮可点击并收起详情')
 }
 
+// 目录顶部 10 个分类单行横向排列：数量准确、文字完整、可滚动、选中后完整可见，切换不改变模型显隐。
+async function checkCatalogTabs() {
+  const track = find('.tabs-track')
+  const tabs = [...track.querySelectorAll('.tab')]
+  const labels = tabs.map(tab => tab.textContent.replace(/\s+/g, ''))
+  check(labels.join(' ') === '骨骼(22) 牙齿(32) 肌肉(70) 眼部(10) 鼻部(8) 口部(4) 外耳(6) 脂肪(16) 筋膜与腱膜(5) 腮腺(2)',
+    '目录顶部按顺序显示 10 个分类及数量，合计 175 件')
+  const boxes = tabs.map(tab => tab.getBoundingClientRect())
+  const style = win.getComputedStyle(track)
+  const button = win.getComputedStyle(tabs[0])
+  check(boxes.every(box => Math.abs(box.top - boxes[0].top) < 1) &&
+    tabs.every(tab => tab.scrollWidth <= tab.clientWidth + 1) &&
+    boxes.every((box, i) => i === 0 || box.left >= boxes[i - 1].right) &&
+    boxes.every(box => box.height === 32) && button.fontSize === '13px' && button.borderTopLeftRadius === '8px' &&
+    Math.round(boxes[1].left - boxes[0].right) === 4,
+    '分类单行不换行，按钮按文字自适应，高度、字号、圆角与间距保持原样，文字无裁切')
+  check(style.overflowX === 'auto' && track.scrollWidth > track.clientWidth && style.scrollbarWidth === 'none' &&
+    style.touchAction === 'pan-x',
+    '分类超出宽度时横向滚动，隐藏原生滚动条并支持触摸滑动')
+  const hidden = [...atlas().state.hidden].sort().join()
+  check(track.scrollLeft === 0 && track.classList.contains('fade-right') && !track.classList.contains('fade-left'),
+    '分类条起始位置只在右侧显示渐隐提示')
+  track.dispatchEvent(new win.WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true }))
+  await painted()
+  check(track.scrollLeft > 0 && track.classList.contains('fade-left'), '鼠标滚轮可横向滚动分类条并显示左侧渐隐')
+  track.scrollLeft = 0
+  await painted()
+  await click('[data-filter="parotid"]')
+  await until(() => {
+    const box = track.getBoundingClientRect()
+    const rect = find('[data-filter="parotid"]').getBoundingClientRect()
+    return rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5 && track.scrollLeft > 0
+  }, '选中腮腺后自动滚动至完整可见')
+  check(find('[data-filter="parotid"]').classList.contains('active') &&
+    !track.classList.contains('fade-right') && track.classList.contains('fade-left') &&
+    atlas().state.filter === 'parotid' && visible().length === 54 && [...atlas().state.hidden].sort().join() === hidden,
+    '选中靠右分类后完整可见且右侧渐隐消失，模型显隐保持不变')
+  check(find('#partList .catalog-section .section-fold').textContent.includes('腮腺'), '切换分类后下方显示对应分组')
+  await click('[data-filter="bone"]')
+  await until(() => track.scrollLeft === 0, '切回骨骼')
+  check(atlas().state.filter === 'bone' && visible().length === 54 && [...atlas().state.hidden].sort().join() === hidden,
+    '切换分类不改变默认显隐，回到骨骼后分类条复位')
+}
+
 // 桌面 1366×850 新页面：独立显示换件恢复、仅看分类的恢复/禁用、展开牙列叠加其它分类与仅看分类补显。
 async function checkInteractionFixes() {
   const toastText = () => find('#toast').textContent.trim()
   const rows = () => new Set(visible().map(e => (e.mesh.position.y + e.center.y).toFixed(2))).size
   const isVisible = id => visible().some(entry => entry.part.id === id)
 
+  await checkCatalogTabs()
   await click('[data-section="bone-0"] .section-fold')
   await click('.row[data-id="P01"]')
   await until(() => atlas().state.selected === 'P01' && atlas().state.focusId === 'P01', '选中额骨并聚焦')
@@ -385,18 +430,19 @@ async function checkInteractionFixes() {
   // 恢复时选中项回到额骨，目录会自动切回「骨骼」页签；切回肌肉确认按钮文案。
   await click('[data-filter="muscle"]')
   check(find('#dentalActions [data-muscle="all"]').textContent.trim() === '显示全部', '恢复后肌肉按钮回到常态')
-  await click('[data-filter="organ"]')
-  check(find('#dentalActions [data-organ="solo"]').textContent.trim() === '仅看五官', '恢复后分类按钮回到常态')
+  await click('[data-filter="eye"]')
+  check(find('#dentalActions [data-eye="solo"]').textContent.trim() === '仅看眼部' &&
+    find('#dentalActions [data-eye="all"]').textContent.trim() === '显示全部', '恢复后分类按钮回到常态')
 
-  await click('#dentalActions [data-organ="solo"]')
-  await until(() => visible().length === 28, '仅看五官')
-  for (let index = 0; index < 7; index++) await click('#btnOrgansDown')
+  await click('#dentalActions [data-eye="solo"]')
+  await until(() => visible().length === 10, '仅看眼部')
+  for (let index = 0; index < 2; index++) await click('#btnOrgansDown')
   check(find('#btnOrgansDown').disabled && visible().length === 2 &&
-    find('.organ-step').title.includes('至少保留一个可见分件'), '仅看五官逐组收回至最后一组时减号禁用并提示')
-  await click('#dentalActions [data-organ="all"]')
-  await until(() => visible().length === 28, '重新显示全部五官')
-  await click('#dentalActions [data-organ="all"]')
-  await until(() => visible().length === 54, '仅看五官后恢复进入前显示')
+    find('.organ-step').title.includes('至少保留一个可见分件'), '仅看眼部逐组收回至最后一组时减号禁用并提示')
+  await click('#dentalActions [data-eye="all"]')
+  await until(() => visible().length === 10, '重新显示全部眼部')
+  await click('#dentalActions [data-eye="all"]')
+  await until(() => visible().length === 54, '仅看眼部后恢复进入前显示')
 
   await click('[data-filter="teeth"]')
   await click('#dentalActions [data-dental="spread"]')
@@ -423,14 +469,14 @@ async function checkInteractionFixes() {
   check(visible().filter(entry => entry.part.group === 'muscle').length === 70 && isVisible('P22') &&
     atlas().state.hidden.has('P01'), '仅看肌肉时选择下颌骨显示 71 件，不显示全部 175 件')
 
-  await click('[data-filter="organ"]')
-  await click('#dentalActions [data-organ="solo"]')
-  await until(() => visible().length === 28, '仅看五官')
+  await click('[data-filter="eye"]')
+  await click('#dentalActions [data-eye="solo"]')
+  await until(() => visible().length === 10, '仅看眼部')
   await click('[data-filter="bone"]')
   await click('.row[data-id="P01"]')
-  await until(() => visible().length === 29 && atlas().state.selected === 'P01', '仅看五官时选择额骨')
+  await until(() => visible().length === 11 && atlas().state.selected === 'P01', '仅看眼部时选择额骨')
   check(isVisible('P01') && atlas().state.hidden.has('P02') && atlas().state.hidden.has('H01') &&
-    visible().length === 29, '仅看五官时选择额骨显示 29 件，不显示全部 175 件')
+    visible().length === 11, '仅看眼部时选择额骨显示 11 件，不显示全部 175 件')
 }
 
 async function run() {
@@ -696,6 +742,25 @@ async function run() {
   await until(() => find('#sidebar').classList.contains('open') && !atlas().state.sheetOpen, '手机点击左上角品牌区打开侧栏')
   check(!find('.ov-title') && !find('.ov-stats') && !find('.tooth-chart') && !find('.tooth-key'),
     '手机端不再显示图谱总览与牙位图内容')
+  // 手机目录分类条：单行横向滑动、文字完整，点选靠右分类自动完整可见，切换分类不改变显隐。
+  {
+    const track = find('.tabs-track')
+    const style = win.getComputedStyle(track)
+    check(style.overflowX === 'auto' && style.touchAction === 'pan-x' && style.scrollbarWidth === 'none' &&
+      track.scrollWidth > track.clientWidth && track.classList.contains('fade-right') &&
+      [...track.querySelectorAll('.tab')].every(tab => tab.scrollWidth <= tab.clientWidth + 1),
+      '手机目录分类条支持手指横向滑动，单行不裁字且隐藏滚动条')
+    await click('[data-filter="ear"]')
+    await until(() => {
+      const box = track.getBoundingClientRect()
+      const rect = find('[data-filter="ear"]').getBoundingClientRect()
+      return rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5 && track.scrollLeft > 0
+    }, '手机点选外耳后分类自动完整可见')
+    check(atlas().state.filter === 'ear' && visible().length === 54 &&
+      [...win.document.querySelectorAll('.tabs .tab')].every(tab => tab.getBoundingClientRect().top === find('[data-filter="ear"]').getBoundingClientRect().top),
+      '手机点选分类后完整可见、保持单行且不改变模型显隐')
+    await click('[data-filter="bone"]')
+  }
   await click('#sidebarClose')
   await until(() => !find('#sidebar').classList.contains('open'), '手机收起侧栏')
   await click('.lead')

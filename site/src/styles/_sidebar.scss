@@ -29,9 +29,30 @@
 .tabs, .lp-mode, .part-search {
   display: grid; gap: 2px; padding: 4px; border-radius: 12px; flex: none; background: var(--panel-2);
 }
-.tabs { grid-template-columns: repeat(3,1fr) 0.95fr 1.2fr; margin: 0 0 5px; }
+.tabs { margin: 0 0 5px; }
+/* 分类条单行横向滚动：宽度随文字自适应，不换行、不显示原生滚动条 */
+.tabs-track {
+  display: flex; align-items: center; gap: 4px; min-width: 0;
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scrollbar-width: none; -ms-overflow-style: none;
+  touch-action: pan-x; -webkit-overflow-scrolling: touch;
+}
+.tabs-track::-webkit-scrollbar { display: none; }
+.tabs-track.fade-left {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 100%);
+}
+.tabs-track.fade-right {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 14px), transparent 100%);
+}
+.tabs-track.fade-left.fade-right {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+}
 .tab, .lp-mode button { border-radius: 8px; height: 32px; font-weight: 400; color: var(--ink); transition: background .15s; }
-.tab { font-size: 13px; white-space: nowrap; }
+.tab { flex: 0 0 auto; padding: 0 10px; font-size: 13px; white-space: nowrap; }
+.tab:focus-visible { outline-offset: -2px; }
 .tab-n { font-size: 12px; font-variant-numeric: tabular-nums; margin-left: 3px; color: #c9c9c9; }
 .tab:hover, .lp-mode button:hover { background: #444; }
 .tab.active, .lp-mode button.on { background: #5d5d5d; color: #fff; }

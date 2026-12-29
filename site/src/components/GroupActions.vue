@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useAtlas } from '../atlas/useAtlas'
+import { categoryNames } from '../model/catalog'
 import { categoryOf, parts } from '../model/parts'
 import { isAllGroup, isOnlyGroup, type SoloGroup } from '../model/visibility'
 import Icon from './Icon.vue'
@@ -12,8 +13,7 @@ const choices = [
   { id: 'spread', icon: 'layers', label: '展开牙列' },
 ] as const
 const dental = modes.dental
-const names: Record<SoloGroup, string> = { muscle: '肌肉', organ: '五官', soft: '其他' }
-const name = computed(() => props.group === 'teeth' ? '' : names[props.group])
+const name = computed(() => props.group === 'teeth' ? '' : categoryNames[props.group])
 const count = computed(() => props.group === 'teeth' ? 0 : parts.filter(part => categoryOf(part) === props.group).length)
 const label = computed(() => `仅看${name.value}`)
 const active = computed(() => props.group !== 'teeth' && isOnlyGroup(state.hidden, props.group))

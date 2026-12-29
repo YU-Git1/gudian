@@ -1,8 +1,8 @@
 import catalog from '../assets/models/parts.json' with { type: 'json' }
 import layers from '../assets/models/layers.json' with { type: 'json' }
-import { organIdSet } from './organs.ts'
 
-export type Category = 'bone' | 'muscle' | 'teeth' | 'organ' | 'soft'
+export type Category =
+  | 'bone' | 'teeth' | 'muscle' | 'eye' | 'nose' | 'mouth' | 'ear' | 'fat' | 'fascia' | 'parotid'
 export type Group = 'cranium' | 'facial' | 'teeth' | 'muscle' | 'soft'
 export type Side = 'M' | 'L' | 'R'
 
@@ -40,10 +40,25 @@ export const parts: readonly Part[] = catalog as Part[]
 export const viewLayers = layers
 export const partById = new Map(parts.map(part => [part.id, part]))
 
-/** 目录与统计使用的分类：五官从软组织中单列（显示为「五官」），其余软组织显示为「其他」（腱膜、筋膜、腮腺与脂肪）。 */
+/** 软组织按 sgroup（缺省取 kind，鼻软骨为 cartilage）归入细分组。 */
+export function tissueGroup(part: Part) {
+  return part.sgroup ?? (part.kind === 'cartilage' ? 'nose' : part.kind ?? '')
+}
+
+const softCategory: Record<string, Category> = {
+  eye: 'eye', tarsus: 'eye', eyelid: 'eye',
+  nose: 'nose', nosesoft: 'nose',
+  gum: 'mouth', lip: 'mouth',
+  ear: 'ear',
+  deepFat: 'fat', superficialFat: 'fat',
+  fascia: 'fascia', aponeurosis: 'fascia',
+  parotid: 'parotid',
+}
+
+/** 目录与统计使用的 10 个分类：脑颅与面颅合为骨骼，牙齿、肌肉单列，软组织按部位与层次细分。 */
 export function categoryOf(part: Part): Category {
   if (part.group === 'cranium' || part.group === 'facial') return 'bone'
-  if (part.group === 'soft' && organIdSet.has(part.id)) return 'organ'
+  if (part.group === 'soft') return softCategory[tissueGroup(part)]
   return part.group
 }
 

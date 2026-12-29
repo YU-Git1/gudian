@@ -1,5 +1,6 @@
 import { computed } from 'vue'
-import { categoryOf, defaultHidden, partById, parts, viewLayers } from '../model/parts.ts'
+import { categories, categoryNames } from '../model/catalog.ts'
+import { categoryOf, defaultHidden, partById, parts, viewLayers, type Category } from '../model/parts.ts'
 import {
   lastShownMuscleGroup, lastShownOrganGroup, muscleCount, muscleLevel, muscleSections, muscleStepLabel,
   musclesShownCount, nextMuscleGroup, nextOrganGroup, organCount, organLevel, organSections, organsShownCount,
@@ -12,7 +13,8 @@ import type { AfterLayout, Panels } from './panels'
 import type { Selection } from './selection'
 
 type Group = SoloGroup | 'teeth'
-const soloNames: Record<SoloGroup, string> = { muscle: '肌肉', organ: '五官', soft: '其他' }
+/** 原「其他」分类拆出的三个组织分类，用于视图层切换时定位目录页签。 */
+const softExtras = new Set<Category>(['fat', 'fascia', 'parotid'])
 interface Snapshot {
   hidden: Set<string>
   spread: boolean
@@ -88,7 +90,7 @@ export function createModes(
     clear()
     state.hidden = new Set()
     afterLayout(rig => rig.fit(520, true))
-    if (notify) toast(`已恢复全部 ${parts.length} 件（骨骼 · 牙齿 · 五官 · 肌肉 · 其他）`)
+    if (notify) toast(`已恢复全部 ${parts.length} 件（${categories.map(category => category.name).join(' · ')}）`)
   }
 
   function onlyGroup(group: SoloGroup) {
@@ -98,7 +100,7 @@ export function createModes(
     const shown = parts.filter(p => categoryOf(p) === group)
     state.hidden = hideExcept(shown.map(p => p.id))
     afterLayout(rig => rig.fit(520, true))
-    toast(`仅看${soloNames[group]}（${shown.length} 件）`)
+    toast(`仅看${categoryNames[group]}（${shown.length} 件）`)
   }
 
   /**
@@ -110,7 +112,7 @@ export function createModes(
     const shown = parts.filter(p => categoryOf(p) === group)
     if (isOnlyGroup(state.hidden, group)) {
       if (saved.has(group)) return restore(group)
-      toast(`当前仅显示${soloNames[group]}，至少保留一个可见分件`)
+      toast(`当前仅显示${categoryNames[group]}，至少保留一个可见分件`)
       return
     }
     const next = new Set(state.hidden)
@@ -126,7 +128,7 @@ export function createModes(
     const leftDental = !hide && leaveDental()
     state.hidden = next
     if (leftDental) afterLayout(rig => rig.fit(520, true))
-    toast(`${hide ? '已隐藏全部' : '已显示全部'}${soloNames[group]}（${shown.length} 件）`)
+    toast(`${hide ? '已隐藏全部' : '已显示全部'}${categoryNames[group]}（${shown.length} 件）`)
   }
 
   function teeth(mode: DentalMode) {
@@ -156,9 +158,10 @@ export function createModes(
     state.hidden = hideExcept(layer.parts)
     const compareSides = id === '16' || id === '17'
     if (id === '15' || compareSides) {
+      const extra = layer.parts.map(partId => partById.get(partId)!).find(part => softExtras.has(categoryOf(part)))
       state.searchOpen = false
       state.query = ''
-      state.filter = 'soft'
+      state.filter = categoryOf(extra ?? partById.get(layer.parts[0])!)
     }
     afterLayout(rig => compareSides ? rig.preset('front', 450) : rig.fit(420, true))
     toast(`${id} · ${layer.name} · ${layer.parts.length} 件`)

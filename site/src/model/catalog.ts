@@ -1,10 +1,13 @@
 import { organSections } from './organs.ts'
-import { categoryOf, partById, parts, toothPosition, type Category, type Part } from './parts.ts'
+import { categoryOf, partById, parts, tissueGroup, toothPosition, type Category, type Part } from './parts.ts'
 import { muscleSectionParts, muscleSections } from './tissue.ts'
 
 const tabs = [
-  ['bone', '骨骼'], ['teeth', '牙齿'], ['organ', '五官'], ['muscle', '肌肉'], ['soft', '其他'],
+  ['bone', '骨骼'], ['teeth', '牙齿'], ['muscle', '肌肉'], ['eye', '眼部'], ['nose', '鼻部'],
+  ['mouth', '口部'], ['ear', '外耳'], ['fat', '脂肪'], ['fascia', '筋膜与腱膜'], ['parotid', '腮腺'],
 ] as const
+
+export const categoryNames = Object.fromEntries(tabs) as Record<Category, string>
 
 export const categories = tabs.map(([id, name]) => ({
   id, name, parts: parts.filter(part => categoryOf(part) === id),
@@ -20,10 +23,7 @@ const tissues: Record<string, string> = {
   aponeurosis: '帽状腱膜', fascia: '筋膜', parotid: '腮腺', deepFat: '深层脂肪', superficialFat: '浅层脂肪',
   eye: '眼球', gum: '牙龈', nose: '鼻软骨', ear: '外耳', eyelid: '眼睑', tarsus: '睑板', nosesoft: '外鼻软组织', lip: '口唇',
 }
-/** 其他页（不含五官）的分组：帽状腱膜、筋膜、腮腺与深浅层脂肪。 */
-const softGroups = ['aponeurosis', 'fascia', 'parotid', 'deepFat', 'superficialFat'] as const
 export const sideLabels = { M: '中线', L: '左侧', R: '右侧' }
-const tissueGroup = (part: Part) => part.sgroup ?? (part.kind === 'cartilage' ? 'nose' : part.kind ?? '')
 
 export function groupLabel(part: Part) {
   if (part.group === 'muscle') return muscles[part.mg!]
@@ -36,19 +36,30 @@ export interface Section {
   parts: Part[]
 }
 
+function organSection(name: string): Section {
+  const section = organSections.find(item => item.name === name)!
+  return { name, parts: section.ids.map(id => partById.get(id)!) }
+}
+
+function softSection(key: string): Section {
+  return { name: tissues[key], parts: parts.filter(p => p.group === 'soft' && tissueGroup(p) === key) }
+}
+
+/** 10 个分类下的分组：骨骼、牙齿、肌肉沿用原有分组，软组织按眼部、鼻部、口部、外耳、脂肪、筋膜与腱膜、腮腺拆分。 */
 export const sections: Record<Category, Section[]> = {
   bone: [
     { name: '脑颅', parts: bones.filter(p => p.group === 'cranium') },
     { name: '面颅', parts: bones.filter(p => p.group === 'facial') },
   ],
-  muscle: muscleSections.map(section => ({ name: section.name, parts: muscleSectionParts(section) })),
   teeth: ['上颌', '下颌'].map(jaw => ({ name: jaw + '牙列', parts: parts.filter(p => p.jaw === jaw) })),
-  organ: organSections.map(section => ({
-    name: section.name, parts: section.ids.map(id => partById.get(id)!),
-  })),
-  soft: softGroups.map(key => ({
-    name: tissues[key], parts: parts.filter(p => p.group === 'soft' && tissueGroup(p) === key),
-  })),
+  muscle: muscleSections.map(section => ({ name: section.name, parts: muscleSectionParts(section) })),
+  eye: ['眼球', '睑板', '眼睑'].map(organSection),
+  nose: ['鼻软骨', '外鼻软组织'].map(organSection),
+  mouth: ['口唇', '牙龈'].map(organSection),
+  ear: ['外耳'].map(organSection),
+  fat: ['deepFat', 'superficialFat'].map(softSection),
+  fascia: ['fascia', 'aponeurosis'].map(softSection),
+  parotid: ['parotid'].map(softSection),
 }
 
 const searchIndex = parts.map(part => {
@@ -74,7 +85,7 @@ export function searchCatalog(text: string): Section[] {
     .filter(section => section.parts.length > 0)
 }
 
-/** 详情页翻页范围：脑颅、面颅各自成组，五官、肌肉、牙齿与其余组织分别成组。 */
+/** 详情页翻页范围：脑颅、面颅各自成组，其余按目录分类分别成组。 */
 function adjacentKey(part: Part) {
   const category = categoryOf(part)
   return category === 'bone' ? part.group : category
