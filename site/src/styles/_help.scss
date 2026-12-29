@@ -21,34 +21,20 @@
 .help-list [data-ico] svg { width: 18px; height: 18px; }
 .help-list b { display: block; font-size: 14.5px; font-weight: 700; }
 .help-list span { display: block; margin-top: 1px; font-size: 13px; color: var(--ink-3); line-height: 1.5; }
-.help-keys { margin: 12px 0 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.6; }
-.help-foot-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-.help-foot { flex: 1; min-width: 0; margin: 0; font-size: 12px; color: var(--ink-3); line-height: 1.6; }
-.help-log {
-  flex: none; display: inline-flex; align-items: center; gap: 2px; height: 30px; padding: 0 11px; border-radius: 999px;
-  font-size: 12.5px; font-weight: 650; color: var(--brand-ink); background: var(--brand-soft);
-  transition: background .15s;
+.source-body { padding: 4px 0 2px; }
+.source-lead { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--ink-2); }
+.source-lead b { color: var(--ink); font-weight: 700; }
+.source-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px;
+  margin: 12px 0 0; padding: 12px 0; border-block: 1px solid var(--line-2);
 }
-.help-log::after { content: '›'; font-size: 15px; line-height: 1; margin-top: -1px; }
-.help-log:hover { background: #643348; }
-
-/* 模型参考对象 */
-.help-src {
-  margin: 14px 0 0; padding: 12px 14px; border-radius: 14px;
-  background: var(--panel-2); border: 1px solid var(--line-2);
-}
-.help-src h4 { margin: 0 0 6px; font-size: 13px; font-weight: 750; letter-spacing: .01em; color: var(--ink); display: flex; align-items: center; gap: 6px; }
-.help-src h4::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); flex: none; }
-.help-src p { margin: 0; font-size: 12.5px; line-height: 1.65; color: var(--ink-2); }
-.help-src b { font-weight: 700; color: var(--ink); }
-.src-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px dashed rgba(224, 72, 123, .14); }
-.src-grid div { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.src-grid div.wide { grid-column: 1 / -1; }
-.src-grid dt { flex: none; font-size: 12px; color: var(--ink-3); }
-.src-grid dd { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
-.help-src .src-note { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(224, 72, 123, .14); color: var(--ink-3); font-size: 12px; }
-.help-src a { color: var(--brand-ink); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(224, 72, 123, .32); }
-.help-src a:hover { text-decoration-color: currentColor; }
+.source-grid div { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.source-grid dt { flex: none; font-size: 12.5px; color: var(--ink-3); }
+.source-grid dd { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+.source-note { margin: 12px 0 0; font-size: 12.5px; line-height: 1.65; color: var(--ink-3); }
+.source-credit { margin: 14px 0 0; font-size: 12px; line-height: 1.7; color: var(--ink-3); }
+.source-body a { color: var(--brand-ink); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(224, 72, 123, .32); }
+.source-body a:hover { text-decoration-color: currentColor; }
 
 /* 更新日志 */
 .cl-list { list-style: none; margin: 8px 0 0; padding: 0; }

@@ -23,6 +23,7 @@ export interface AtlasState {
   sideCollapsed: boolean
   inspectorCollapsed: boolean
   helpOpen: boolean
+  sourceOpen: boolean
   changelogOpen: boolean
   lightOpen: boolean
   hintGone: boolean
@@ -55,6 +56,7 @@ export function createState(mobile: boolean): AtlasState {
     sideCollapsed: false,
     inspectorCollapsed: true,
     helpOpen: false,
+    sourceOpen: false,
     changelogOpen: false,
     lightOpen: false,
     hintGone: false,

@@ -26,20 +26,25 @@ function trapFocus(event: KeyboardEvent, modal: HTMLElement) {
 export function useKeyboard(state: AtlasState, panels: Panels, selection: Selection, actions: Actions) {
   let previousFocus: HTMLElement | null = null
 
+  const modalIds = { help: 'helpModal', source: 'sourceModal', changes: 'changelogModal' } as const
+  function activeModal() {
+    return state.changelogOpen ? 'changes' : state.sourceOpen ? 'source' : state.helpOpen ? 'help' : null
+  }
+
   function showModal(name: 'help' | 'source' | 'changes') {
-    if (!state.helpOpen && !state.changelogOpen) previousFocus = document.activeElement as HTMLElement | null
+    if (!activeModal()) previousFocus = document.activeElement as HTMLElement | null
     state.changelogOpen = name === 'changes'
-    state.helpOpen = !state.changelogOpen
+    state.sourceOpen = name === 'source'
+    state.helpOpen = name === 'help'
     nextTick(() => {
-      const modal = document.getElementById(state.changelogOpen ? 'changelogModal' : 'helpModal')!
+      const modal = document.getElementById(modalIds[name])!
       modal.querySelector('button')?.focus({ preventScroll: true })
-      if (name === 'source') modal.querySelector('.help-src')?.scrollIntoView({ block: 'start' })
-      else modal.querySelector('.modal-card')!.scrollTop = 0
+      modal.querySelector('.modal-card')!.scrollTop = 0
     })
   }
 
   function closeModal() {
-    state.helpOpen = state.changelogOpen = false
+    state.helpOpen = state.sourceOpen = state.changelogOpen = false
     const target = previousFocus
     previousFocus = null
     nextTick(() => {
@@ -53,12 +58,13 @@ export function useKeyboard(state: AtlasState, panels: Panels, selection: Select
   function onKey(event: KeyboardEvent) {
     if (!actions.ready() || event.defaultPrevented || document.querySelector('dialog[open]')) return
     const { key } = event
-    if (state.changelogOpen || state.helpOpen) {
+    const modal = activeModal()
+    if (modal) {
       if (key === 'Escape') {
         event.preventDefault()
         closeModal()
       }
-      if (key === 'Tab') trapFocus(event, document.getElementById(state.changelogOpen ? 'changelogModal' : 'helpModal')!)
+      if (key === 'Tab') trapFocus(event, document.getElementById(modalIds[modal])!)
       return
     }
     const target = event.target as HTMLElement | null

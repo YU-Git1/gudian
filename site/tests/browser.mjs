@@ -504,8 +504,8 @@ async function run() {
   await viewport(1366, 850)
   const resources = await load('/')
   const version = find('meta[name="application-version"]').content
-  check(['#openVersion', '.app-version', '.help-foot', '.cl-ver'].every(id => find(id).textContent.includes(version)),
-    '页面元信息、目录、设置、帮助和更新日志版本一致')
+  check(['#openVersion', '.app-version', '.source-credit', '.cl-ver'].every(id => find(id).textContent.includes(version)),
+    '页面元信息、目录、设置、数据来源和更新日志版本一致')
   check(find('#sidebar').offsetWidth === 344 && !find('.section-fold[aria-expanded="true"]'), '桌面目录布局与初始折叠状态')
   const toolStack = find('.tool-stack').getBoundingClientRect()
   const tissueTools = find('.tissue-tools').getBoundingClientRect()
@@ -662,8 +662,32 @@ async function run() {
     !find('#settingsPane').textContent.includes('视图层') &&
     [...win.document.querySelectorAll('#settingsPane .pref-row')].map(row => row.id).join() === 'btnHelp,dataSource,prefVersion',
   '设置只保留操作说明、数据来源与版本信息，不再显示视图层入口')
-  await click('#prefClose')
-  await until(() => !find('#preferences').open, '关闭设置')
+  // 操作说明、数据来源、更新日志各自独立成窗，互不混排，且去掉冗余小字。
+  await click('#btnHelp')
+  await until(() => find('#helpTitle').getClientRects().length && find('#helpTitle').textContent.trim() === '操作说明', '打开操作说明')
+  check(!find('#helpModal .source-body') && !find('#helpModal .help-src') && !find('#helpModal').textContent.includes('BodyParts3D') &&
+    !find('#helpModal').textContent.includes('模型参考对象') && !find('#helpModal .help-keys') && !find('#helpModal .help-foot'),
+  '操作说明弹窗只含简洁说明，不混入数据来源与许可小字')
+  await click('#helpClose')
+  await until(() => find('#helpModal').hidden, '关闭操作说明')
+  await click('#openSettings')
+  await until(() => find('#dataSource').getClientRects().length, '重新打开设置')
+  await click('#dataSource')
+  await until(() => find('#sourceTitle').getClientRects().length && find('#sourceTitle').textContent.trim() === '数据来源', '打开数据来源')
+  check(find('#sourceModal').textContent.includes('BodyParts3D') && !find('#sourceModal').querySelector('.help-list') &&
+    !find('#sourceModal').textContent.includes('操作说明') && !find('#sourceModal').querySelector('#openChangelog'),
+  '数据来源弹窗独立，只保留参考对象、来源、许可与必要说明')
+  await click('#sourceClose')
+  await until(() => find('#sourceModal').hidden, '关闭数据来源')
+  await click('#openSettings')
+  await until(() => find('#prefVersion').getClientRects().length, '再次打开设置')
+  await click('#prefVersion')
+  await until(() => find('#versionLog').getClientRects().length, '版本信息')
+  await click('#versionLog')
+  await until(() => find('#clTitle').getClientRects().length && find('#clTitle').textContent.trim() === '更新日志', '打开更新日志')
+  check(!find('#changelogModal').querySelector('.help-list, .source-body'), '更新日志保持独立弹窗')
+  await click('#clClose')
+  await until(() => find('#changelogModal').hidden, '关闭更新日志')
   atlas().layer('17')
   await until(() => visible().length === 158 && atlas().state.view === 'front', '手机切换鼻翼与颊脂肪对照')
   const shown = new Set(visible().map(entry => entry.part.id))

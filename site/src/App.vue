@@ -9,6 +9,7 @@ import ChangelogDialog from './dialogs/ChangelogDialog.vue'
 import HelpDialog from './dialogs/HelpDialog.vue'
 import PreferencesDialog from './dialogs/PreferencesDialog.vue'
 import ShareDialog from './dialogs/ShareDialog.vue'
+import SourceDialog from './dialogs/SourceDialog.vue'
 import PartInspector from './inspector/PartInspector.vue'
 import LightPanel from './lighting/LightPanel.vue'
 
@@ -21,7 +22,7 @@ const share = useTemplateRef('share')
 <template>
   <BrandSymbol />
   <AtlasStartup />
-  <div id="app" :inert="startup !== 'ready' || state.helpOpen || state.changelogOpen" :class="{
+  <div id="app" :inert="startup !== 'ready' || state.helpOpen || state.sourceOpen || state.changelogOpen" :class="{
     'insp-collapsed': state.inspectorCollapsed,
     'side-collapsed': state.sideCollapsed,
     'color-atlas': state.renderMode === 'atlas',
@@ -37,5 +38,6 @@ const share = useTemplateRef('share')
   <ShareDialog ref="share" />
   <PreferencesDialog ref="preferences" />
   <HelpDialog />
+  <SourceDialog />
   <ChangelogDialog />
 </template>
