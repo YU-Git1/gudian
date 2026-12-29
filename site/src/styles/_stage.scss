@@ -180,5 +180,12 @@
   transition: opacity .25s, transform .25s var(--ease);
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* 目录展开时提示条改在右侧剩余视图居中，避免被侧栏盖住。 */
+@media (min-width: 640px) {
+  #sidebar[aria-hidden="false"] ~ .stage .toast {
+    left: calc(50% + (var(--side) + 12px) / 2);
+    width: max-content; max-width: min(calc(100% - var(--side) - 12px - 32px), 560px);
+  }
+}
 
 /* 手机横屏低高度：工具布局在 _landscape.scss 中改为横向并排，保持按钮尺寸 */

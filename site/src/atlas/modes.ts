@@ -2,8 +2,8 @@ import { computed } from 'vue'
 import { categories, categoryNames } from '../model/catalog.ts'
 import { categoryOf, defaultHidden, partById, parts, viewLayers, type Category } from '../model/parts.ts'
 import {
-  lastShownMuscleGroup, lastShownOrganGroup, muscleCount, muscleLevel, muscleSections, muscleStepLabel,
-  musclesShownCount, nextMuscleGroup, nextOrganGroup, organCount, organLevel, organSections, organsShownCount,
+  lastShownMuscleGroup, lastShownOrganGroup, muscleCount, muscleSections,
+  nextMuscleGroup, nextOrganGroup, organCount, organSections,
   setMuscleGroup, setOrganGroup,
 } from '../model/tissue.ts'
 import { dentalMode, hideExcept, isAllGroup, isOnlyGroup, type DentalMode, type SoloGroup } from '../model/visibility.ts'
@@ -196,12 +196,12 @@ export function createModes(
       toast(`全部 ${muscleSections.length} 组（${muscleCount} 件）肌肉已显示`)
       return
     }
-    const names = group.steps.filter(step => step.ids.some(id => state.hidden.has(id))).map(muscleStepLabel)
+    const names = group.steps.filter(step => step.ids.some(id => state.hidden.has(id))).map(step => step.name)
     const next = setMuscleGroup(state.hidden, muscleSections.indexOf(group), true)
     const leftDental = leaveDental()
     state.hidden = next
     if (leftDental) afterLayout(rig => rig.fit(520, true))
-    toast(`已添加「${group.name}」：${names.join('、')}（${muscleLevel(next)}/${muscleSections.length} 组 · ${musclesShownCount(next)}/${muscleCount} 件）`)
+    toast(`已添加${names.join('、')}`)
   }
 
   /** 肌肉 −：从最浅的一组开始整组收回（左右成对同步），提示具体移除了哪些肌肉。 */
@@ -216,9 +216,9 @@ export function createModes(
       toast('当前仅剩最后一组肌肉可见，至少保留一个可见分件')
       return
     }
-    const names = group.steps.filter(step => step.ids.some(id => !state.hidden.has(id))).map(muscleStepLabel)
+    const names = group.steps.filter(step => step.ids.some(id => !state.hidden.has(id))).map(step => step.name)
     state.hidden = next
-    toast(`已移除「${group.name}」：${names.join('、')}（${muscleLevel(next)}/${muscleSections.length} 组 · ${musclesShownCount(next)}/${muscleCount} 件）`)
+    toast(`已移除${names.join('、')}`)
   }
 
   /** 五官 +：按由深到浅的顺序一次添加一组五官（对称结构左右一起添加）。 */
@@ -233,7 +233,7 @@ export function createModes(
     const leftDental = leaveDental()
     state.hidden = next
     if (leftDental) afterLayout(rig => rig.fit(520, true))
-    toast(`已添加「${group.name}」：${names.join('、')}（${organLevel(next)}/${organSections.length} 组 · ${organsShownCount(next)}/${organCount} 件）`)
+    toast(`已添加${names.join('、')}`)
   }
 
   /** 五官 −：按添加的逆序整组收回五官（对称结构左右一起收回）。 */
@@ -250,7 +250,7 @@ export function createModes(
     }
     const names = group.ids.filter(id => !state.hidden.has(id)).map(id => partById.get(id)!.zh)
     state.hidden = next
-    toast(`已移除「${group.name}」：${names.join('、')}（${organLevel(next)}/${organSections.length} 组 · ${organsShownCount(next)}/${organCount} 件）`)
+    toast(`已移除${names.join('、')}`)
   }
 
   return {

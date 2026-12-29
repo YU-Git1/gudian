@@ -538,29 +538,29 @@ async function run() {
   const isVisible = id => visible().some(entry => entry.part.id === id)
   await click('#btnMuscleUp')
   await until(() => muscleShown() === 8, '添加第一组肌肉')
-  check(toastText() === '已添加「直肌」：上直肌（左右）、下直肌（左右）、内直肌（左右）、外直肌（左右）（1/12 组 · 8/70 件）' &&
+  check(toastText() === '已添加上直肌、下直肌、内直肌、外直肌' &&
     find('.muscle-step').dataset.level === '1' && !find('#btnMuscleDown').disabled && isVisible('O01.L') && isVisible('O01.R'),
     '点一次肌肉 + 添加整组直肌（左右成对），并在提示条列出具体肌肉')
   await click('#btnMuscleDown')
   await until(() => muscleShown() === 0, '收回第一组肌肉')
-  check(toastText() === '已移除「直肌」：上直肌（左右）、下直肌（左右）、内直肌（左右）、外直肌（左右）（0/12 组 · 0/70 件）' &&
+  check(toastText() === '已移除上直肌、下直肌、内直肌、外直肌' &&
     find('#btnMuscleDown').disabled, '点一次肌肉 − 整组收回并提示具体移除内容')
   await click('#btnOrgansUp')
   await until(() => visible().length === 56, '添加第一组五官（左右眼球）')
-  check(toastText() === '已添加「眼球」：左眼球、右眼球（1/8 组 · 2/28 件）' && organLevel() === 1 &&
+  check(toastText() === '已添加左眼球、右眼球' && organLevel() === 1 &&
     isVisible('E01') && isVisible('E02') && !find('#btnOrgansDown').disabled,
     '点一次五官 + 同时添加左右眼球，提示条列出两只眼球')
   await click('#btnOrgansDown')
   await until(() => visible().length === 54, '收回第一组五官')
-  check(toastText() === '已移除「眼球」：左眼球、右眼球（0/8 组 · 0/28 件）' && organLevel() === 0 &&
+  check(toastText() === '已移除左眼球、右眼球' && organLevel() === 0 &&
     find('#btnOrgansDown').disabled, '点一次五官 − 同时收回左右眼球并提示具体内容')
   for (let index = 0; index < 12; index++) await click('#btnMuscleUp')
   await until(() => muscleShown() === 70 && find('#btnMuscleUp').disabled, '12 组肌肉全部添加')
-  check(!find('#btnMuscleDown').disabled && toastText().includes('12/12 组 · 70/70 件'),
+  check(!find('#btnMuscleDown').disabled && toastText() === '已添加耳前肌、耳上肌、耳后肌',
     '12 组肌肉全部添加后加号禁用')
   for (let index = 0; index < 8; index++) await click('#btnOrgansUp')
   await until(() => organLevel() === 8 && find('#btnOrgansUp').disabled, '8 组五官全部添加')
-  check(!find('#btnOrgansDown').disabled && toastText() === '已添加「口唇」：上唇、下唇（8/8 组 · 28/28 件）' && visible().length === 152,
+  check(!find('#btnOrgansDown').disabled && toastText() === '已添加上唇、下唇' && visible().length === 152,
     '8 组五官按组添加完成后加号禁用并提示最后一组')
   for (let index = 0; index < 8; index++) await click('#btnOrgansDown')
   await until(() => organLevel() === 0, '按组收回全部五官')
@@ -658,6 +658,7 @@ async function run() {
   await click('#menuBtn')
   await click('#openSettings')
   await until(() => find('#btnHelp').getClientRects().length, '手机打开设置')
+  check(!atlas().state.sidebarOpen && !find('#sidebar').classList.contains('open'), '手机点侧栏设置后侧栏自动收起')
   check(!find('#layerSelect') && !find('#prefOverview') && !find('.pref-section') &&
     !find('#settingsPane').textContent.includes('视图层') &&
     [...win.document.querySelectorAll('#settingsPane .pref-row')].map(row => row.id).join() === 'btnHelp,dataSource,prefVersion',
@@ -670,8 +671,10 @@ async function run() {
   '操作说明弹窗只含简洁说明，不混入数据来源与许可小字')
   await click('#helpClose')
   await until(() => find('#helpModal').hidden, '关闭操作说明')
+  await click('#menuBtn')
+  await until(() => atlas().state.sidebarOpen && find('#dataSource').getClientRects().length, '重新打开手机侧栏')
   await click('#openSettings')
-  await until(() => find('#dataSource').getClientRects().length, '重新打开设置')
+  await until(() => find('#dataSource').getClientRects().length && !atlas().state.sidebarOpen, '重新打开设置并收起侧栏')
   await click('#dataSource')
   await until(() => find('#sourceTitle').getClientRects().length && find('#sourceTitle').textContent.trim() === '数据来源', '打开数据来源')
   check(find('#sourceModal').textContent.includes('BodyParts3D') && !find('#sourceModal').querySelector('.help-list') &&
@@ -679,10 +682,11 @@ async function run() {
   '数据来源弹窗独立，只保留参考对象、来源、许可与必要说明')
   await click('#sourceClose')
   await until(() => find('#sourceModal').hidden, '关闭数据来源')
-  await click('#openSettings')
-  await until(() => find('#prefVersion').getClientRects().length, '再次打开设置')
-  await click('#prefVersion')
-  await until(() => find('#versionLog').getClientRects().length, '版本信息')
+  await click('#menuBtn')
+  await until(() => atlas().state.sidebarOpen, '再次打开手机侧栏')
+  await click('#openVersion')
+  await until(() => find('#versionLog').getClientRects().length && !atlas().state.sidebarOpen, '版本信息打开且侧栏收起')
+  check(find('#preferences').open && find('#dialogTitle').textContent.trim() === '版本信息', '点侧栏版本号直接打开版本信息并隐藏侧栏')
   await click('#versionLog')
   await until(() => find('#clTitle').getClientRects().length && find('#clTitle').textContent.trim() === '更新日志', '打开更新日志')
   check(!find('#changelogModal').querySelector('.help-list, .source-body'), '更新日志保持独立弹窗')
@@ -723,7 +727,7 @@ async function run() {
     '横屏选中下颌骨时肌肉减号命中目标正确，不被更多按钮或底栏遮挡')
   await click('#btnMuscleDown')
   await until(() => muscleShown() === 0 && visible().length === 54, '横屏肌肉减号收回肌肉')
-  check(toastText().includes('已移除「直肌」') && atlas().state.selected === 'P22',
+  check(toastText() === '已移除上直肌、下直肌、内直肌、外直肌' && atlas().state.selected === 'P22',
     '横屏点肌肉减号直接移除整组肌肉并保留下颌选中')
   // 下颌播放与平滑闭合期间持续调度，暂停、闭口及镜头校准结束后停止。
   const beforeJaw = frames.requested
