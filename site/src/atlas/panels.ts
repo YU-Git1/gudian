@@ -48,10 +48,11 @@ export function createPanels(state: AtlasState, afterLayout: AfterLayout) {
 
   function closeInspector() {
     if (state.mobile) {
-      if (!state.sheetOpen) return
+      const wasOpen = state.sheetOpen
       state.sheetOpen = state.sheetExpanded = false
       // 关闭总览或取消选择时回到完整全局视图，不保留聚焦时的局部缩放比例。
-      afterLayout(rig => rig.fit(360, true))
+      // 取消选择时即使底栏已提前收起，也要回到完整全局视图。
+      if (wasOpen || !state.selected) afterLayout(rig => rig.fit(360, true))
     } else {
       if (document.activeElement?.closest('#inspector')) focus('#viewToggle')
       state.inspectorCollapsed = true
@@ -73,7 +74,12 @@ export function createPanels(state: AtlasState, afterLayout: AfterLayout) {
   }
 
   function desktopInspector(open: boolean) {
-    if (state.mobile || open === !state.inspectorCollapsed) return
+    if (state.mobile) return
+    if (open === !state.inspectorCollapsed) {
+      // 详情栏已收起时取消选择，仍要退回完整全局视图。
+      if (!open) afterLayout(rig => rig.fit(360, true))
+      return
+    }
     state.inspectorCollapsed = !open
     afterLayout(rig => rig.offset())
     cancelSettle()

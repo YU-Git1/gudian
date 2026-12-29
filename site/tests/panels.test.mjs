@@ -67,6 +67,36 @@ test('取消选择收起面板时回到完整全局视图，不保留聚焦时�
   assert.deepEqual(second.calls, [['offset'], ['fit', 360, true]])
 })
 
+test('面板已提前收起时取消选择仍回到完整全局视图', async t => {
+  const mobile = {
+    mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false,
+    sheetOpen: false, sheetExpanded: false, selected: null,
+  }
+  const first = setup(t, mobile)
+  first.panels.selectionChanged(false)
+  await first.settle()
+  assert.deepEqual(first.calls, [['fit', 360, true]])
+
+  const desktop = {
+    mobile: false, sidebarOpen: false, sideCollapsed: false, searchOpen: false,
+    sheetOpen: false, sheetExpanded: false, inspectorCollapsed: true, selected: null,
+  }
+  const second = setup(t, desktop)
+  second.panels.selectionChanged(false)
+  await second.settle()
+  assert.deepEqual(second.calls, [['fit', 360, true]])
+
+  // 只收起面板、不清空选中时保持原有取景，不误复位。
+  const selectedMobile = {
+    mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false,
+    sheetOpen: false, sheetExpanded: false, selected: 'P01',
+  }
+  const third = setup(t, selectedMobile)
+  third.panels.closeInspector()
+  await third.settle()
+  assert.deepEqual(third.calls, [])
+})
+
 test('手机端未打开总览时展开目录保持原投影平移；桌面端仍可同时显示目录与详情', async t => {
   const mobile = {
     mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false,

@@ -158,6 +158,8 @@ export function createCamera(
   function fit(duration = 480, resetZoom = false) {
     const box = bounds()
     state.focusId = null
+    // 没有可见分件时保持镜头不动，避免空包围盒把相机拉到模型中心。
+    if (!box.points.length) return
     const current = transition?.fitting ? transition.position.distanceTo(transition.target) : controls.getDistance()
     const ratio = resetZoom ? 1 : clamp(current / distance, 0.38, 2.6)
     const direction = camera.position.clone().sub(controls.target)

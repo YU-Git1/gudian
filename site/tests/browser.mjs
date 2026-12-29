@@ -515,6 +515,25 @@ async function run() {
     '截图左上角水印距左/上各 8，图标 32 与「骨点」合计 68×32')
   await click('#shareClose')
   await until(() => !find('#shareDialog')?.open, '关闭截图分享')
+  // 手机端选中分件、放大查看局部后点底栏关闭，应退回完整全局视图而不是停在局部特写。
+  await viewport(390, 844)
+  await load('/')
+  const gap = () => atlas().camera.position.distanceTo(atlas().controls.target)
+  const fullGap = gap()
+  await click('#menuBtn')
+  await click('[data-section="bone-0"] .section-fold')
+  await click('.row[data-id="P01"]')
+  await until(() => atlas().state.selected === 'P01' && atlas().state.focusId === 'P01', '手机选中额骨并聚焦')
+  await delay(900)
+  atlas().camera.position.sub(atlas().controls.target).multiplyScalar(0.45).add(atlas().controls.target)
+  await painted()
+  await click('#inspector [data-act="close"]')
+  await until(() => !atlas().state.selected && !atlas().state.focusId, '手机取消选中')
+  const tail = atlas().controls.target
+  const globalView = () => Math.hypot(tail.x, tail.y, tail.z) < 12 && Math.abs(gap() - fullGap) < fullGap * 0.08
+  await until(globalView, '手机取消选中后回到完整全局视图')
+  await until(() => !find('#inspector').classList.contains('open'), '手机底栏收起')
+  check(globalView(), '手机取消选中后退回完整全局视图，不保留聚焦时的局部放大')
   if (!offline) {
     await fetch('/fail-model', { method: 'POST' })
     await load('/share/', true)
