@@ -56,7 +56,7 @@ function drawWatermark(ctx: CanvasRenderingContext2D, logo: HTMLImageElement, wi
 
 export async function capturePortrait(
   renderer: WebGLRenderer, render: (camera: PerspectiveCamera) => void, rig: CameraRig, viewport: Viewport,
-  entries: Entry[], focused: boolean, format: ImageFormat,
+  entries: Entry[], focused: boolean, format: ImageFormat, background: string,
 ) {
   const width = 1200, height = 1600
   const logo = await loadLogo()
@@ -100,7 +100,7 @@ export async function capturePortrait(
   const ctx = canvas.getContext('2d', { alpha: true })
   if (!ctx) throw new Error('无法创建截图画布')
   if (jpeg) {
-    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
+    ctx.fillStyle = background || getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
     ctx.fillRect(0, 0, width, height)
   }
   try {

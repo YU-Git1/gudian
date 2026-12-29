@@ -12,7 +12,8 @@
   position: absolute; inset: 0; overflow: hidden;
   background: var(--bg);
 }
-// 舞台、截图预览和 JPG 合成共用同一个底色，原色、彩色与专业模式保持一致；WebGL 画布保持透明。
+// 舞台、截图预览和 JPG 合成共用同一个底色：原色与彩色为 #141414，专业模式为黑色 #000；WebGL 画布保持透明。
+.stage.pro { background: #000; }
 .stage:is(.bone, .pro) .hint { background: rgba(14, 20, 18, .62); color: #e4ede9; }
 .stage:is(.bone, .pro) .tag.sel { box-shadow: 0 6px 18px rgba(18, 56, 170, .45); }
 

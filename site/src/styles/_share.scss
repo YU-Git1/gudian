@@ -20,6 +20,7 @@ body:has(#shareDialog[open]) :is(#sidebarFold, .side-footer button) { background
   background: var(--bg); color: #ccc; text-align: center;
   border-radius: 12px; overflow: hidden;
 }
+.share-frame.pro { background: #000; }
 #shareImage { display: block; width: 100%; height: auto; -webkit-touch-callout: default; user-select: auto; }
 #sharePlaceholder { max-width: 90%; font-size: 13px; }
 /* 格式胶囊：默认 69×32 全圆角；展开后按钮随菜单拉宽到 100，箭头推到右端。 */

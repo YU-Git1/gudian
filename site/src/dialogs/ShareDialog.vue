@@ -227,7 +227,7 @@ defineExpose({ open })
       <h2 id="shareTitle">截图分享</h2>
       <button type="button" class="icon-btn" id="shareClose" data-ico="close" aria-label="关闭截图分享" @click="dialog?.close()"><Icon name="close" /></button>
     </header>
-    <div class="share-frame">
+    <div class="share-frame" :class="{ pro: atlas.state.renderMode === 'pro' }">
       <img id="shareImage" ref="preview" :src="image?.url" alt="当前模型的截图预览" :hidden="!ready">
       <span id="sharePlaceholder" role="status" :hidden="ready">{{ placeholder }}</span>
       <div class="share-format" ref="formatBox" @focusout="formatFocusOut">

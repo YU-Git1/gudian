@@ -254,7 +254,8 @@ export function createViewer(
     // 截图始终按完整阴影、接触遮蔽与 1200×1600 画布输出。
     lights.invalidateShadows()
     contact.invalidate()
-    return capturePortrait(renderer, contact.render, rig, viewport, model.entries, !!state.focusId, format)
+    return capturePortrait(renderer, contact.render, rig, viewport, model.entries, !!state.focusId, format,
+      getComputedStyle(stage).backgroundColor)
   }
 
   function touch() {
