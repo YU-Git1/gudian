@@ -1,19 +1,16 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, useTemplateRef } from 'vue'
+import { nextTick, onUnmounted, ref, useTemplateRef } from 'vue'
 import { useAtlas } from '../atlas/useAtlas'
 import Icon from '../components/Icon.vue'
-import { matchingLayer, parts, viewLayers } from '../model/parts'
 import { appVersion } from '../version'
 import { closeOnBackdrop, deployedVersion } from './dialog'
 
-const { dialogs, modes, state } = useAtlas()
+const { dialogs } = useAtlas()
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const closeButton = useTemplateRef<HTMLButtonElement>('close')
 const version = ref(false)
 const checking = ref(false)
 const status = ref('')
-const current = computed(() => matchingLayer(state.hidden, state.spread)?.id ?? '')
-const shortcuts = { '05': '基础头骨', '15': '新增组织', '16': '左右对照' }
 let controller: AbortController | undefined
 
 async function open(showVersion: boolean) {
@@ -25,14 +22,9 @@ async function open(showVersion: boolean) {
   closeButton.value?.focus({ preventScroll: true })
   dialog.value.scrollTop = 0
 }
-function choose(id: string) {
+function navigate(page: 'help' | 'changes' | 'source') {
   dialog.value?.close()
-  modes.layer(id)
-}
-function navigate(page: 'help' | 'changes' | 'source' | 'overview') {
-  dialog.value?.close()
-  if (page === 'overview') modes.overview()
-  else dialogs.showModal(page)
+  dialogs.showModal(page)
 }
 
 async function checkUpdate() {
@@ -68,21 +60,6 @@ defineExpose({ open })
         @click="dialog?.close()"><Icon name="close" /></button>
     </header>
     <div id="settingsPane" :hidden="version">
-      <div class="pref-section">
-        <div class="layer-caption"><b>视图层</b><span id="visibleCount">显示 {{ parts.length - state.hidden.size }} / {{ parts.length }}</span></div>
-        <select id="layerSelect" :value="current" aria-label="选择模型视图层" @change="choose(($event.target as HTMLSelectElement).value)">
-          <option value="" disabled>自定义显示</option>
-          <option v-for="layer in viewLayers" :key="layer.id" :value="layer.id">{{ layer.id + '  ' + layer.name + '（' + layer.parts.length + '）' }}</option>
-        </select>
-        <div class="layer-shortcuts">
-          <button v-for="id in ['05', '15', '16'] as const" :key="id" type="button" :data-layer="id"
-            :aria-pressed="current === id" @click="choose(id)">{{ shortcuts[id] }}</button>
-        </div>
-        <p>左右以模型本人为准。第 16 层对照两侧轮廓，第 17 层对照鼻翼、鼻肌与颊脂肪。第 18 层露出眼球、鼻软骨和面部骨点。</p>
-      </div>
-      <button id="prefOverview" class="pref-row" @click="navigate('overview')">
-        <i data-ico="layers"><Icon name="layers" /></i>图谱总览<i data-ico="next"><Icon name="next" /></i>
-      </button>
       <button id="btnHelp" type="button" class="pref-row" @click="navigate('help')">
         <i data-ico="help"><Icon name="help" /></i>操作说明<i data-ico="next"><Icon name="next" /></i>
       </button>

@@ -22,17 +22,11 @@
 #checkUpdate:hover { background: #505050; }
 #checkUpdate:disabled { cursor: progress; }
 #versionLog { font-size: 14px; line-height: 32px; margin-top: 8px; color: #d2d2d2; }
-.pref-section { margin: 2px 0 12px; border-radius: 14px; background: #323232; padding: 14px; }
-.layer-caption, .pref-row { display: flex; align-items: center; gap: 8px; }
-.layer-caption { justify-content: space-between; }
-.layer-caption span, .pref-section p, .pref-row small { color: #bdbdbd; font-size: 12px; font-weight: 400; }
-#layerSelect { display: block; padding: 7px 10px; width: 100%; font-family: inherit; cursor: pointer; margin: 10px 0 8px; color: #fff; }
-.pref-section p { margin: 10px 0 0; line-height: 1.6; }
-.pref-row { height: 44px; width: 100%; border-radius: 10px; padding: 0 10px; }
+#settingsPane { padding-top: 2px; }
+.pref-row { display: flex; align-items: center; gap: 8px; height: 44px; width: 100%; border-radius: 10px; padding: 0 10px; }
 .pref-row:hover { background: #383838; }
 .pref-row small, .pref-row i:last-child { margin-left: auto; color: #aaa; }
 .pref-row small + i:last-child { margin-left: 0; }
 @media (max-width: 400px) {
   #preferences, #shareDialog { padding-inline: 14px; }
-  .pref-section { padding: 10px; }
 }

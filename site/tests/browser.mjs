@@ -431,18 +431,19 @@ async function run() {
   await click('#lightClose')
   await click('#menuBtn')
   await click('#openSettings')
-  await until(() => find('#layerSelect').getClientRects().length, '手机打开视图层')
-  const layer = find('#layerSelect')
-  layer.value = '17'
-  layer.dispatchEvent(new win.Event('change', { bubbles: true }))
+  await until(() => find('#btnHelp').getClientRects().length, '手机打开设置')
+  check(!find('#layerSelect') && !find('#prefOverview') && !find('.pref-section') &&
+    !find('#settingsPane').textContent.includes('视图层') &&
+    [...win.document.querySelectorAll('#settingsPane .pref-row')].map(row => row.id).join() === 'btnHelp,dataSource,prefVersion',
+  '设置只保留操作说明、数据来源与版本信息，不再显示视图层与图谱总览入口')
+  await click('#prefClose')
+  await until(() => !find('#preferences').open, '关闭设置')
+  atlas().layer('17')
   await until(() => visible().length === 158 && atlas().state.view === 'front', '手机切换鼻翼与颊脂肪对照')
   const shown = new Set(visible().map(entry => entry.part.id))
   check(shown.has('S02.L') && shown.has('F07.R') && shown.has('B05.L') && shown.has('F13.L') &&
     !shown.has('S01') && !shown.has('B06.L'), '对照层露出鼻软骨及左面颊肌肉')
-  await click('#menuBtn')
-  await click('#openSettings')
-  layer.value = '18'
-  layer.dispatchEvent(new win.Event('change', { bubbles: true }))
+  atlas().layer('18')
   await until(() => visible().length === 124, '切换第 18 层')
   check(atlas().state.renderMode === 'pro' && visible().every(e => e.mesh.material === e.proMat),
     '视图层只改变分件组合，新增可见分件沿用当前风格')
