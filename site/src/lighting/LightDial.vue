@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { createDialControls, projectDial } from './dial'
 import { lightColor, type Direction, type Light } from './light'
 
-const props = defineProps<{ light: Light }>()
+const props = defineProps<{ light: Light; locked?: boolean }>()
 const emit = defineEmits<{ update: [direction: Direction]; commit: [] }>()
 const controls = createDialControls(() => props.light, next => emit('update', next), () => emit('commit'))
 const globe = computed(() => projectDial(props.light))
@@ -16,11 +16,14 @@ const tint = computed(() => {
 
 <template>
   <div
-    id="lightDial" class="lp-dial" role="slider" tabindex="0" :style="tint"
-    aria-label="光源位置球，左右键调方位，上下键调仰角，按住 Shift 加快"
-    aria-valuemin="-180" aria-valuemax="180" :aria-valuenow="Math.round(light.az)" :aria-valuetext="globe.description"
-    @pointerdown="controls.start" @pointermove="controls.move" @pointerup="controls.end"
-    @pointercancel="controls.end" @lostpointercapture="controls.end" @keydown="controls.keydown"
+    id="lightDial" class="lp-dial" :class="{ 'is-locked': locked }" role="slider" :tabindex="locked ? -1 : 0" :style="tint"
+    :aria-disabled="locked || undefined"
+    :aria-label="locked ? '内窥镜光源跟随镜头，无需调整光位' : '光源位置球，左右键调方位，上下键调仰角，按住 Shift 加快'"
+    aria-valuemin="-180" aria-valuemax="180" :aria-valuenow="Math.round(light.az)"
+    :aria-valuetext="locked ? '跟随镜头' : globe.description"
+    @pointerdown="!locked && controls.start($event)" @pointermove="!locked && controls.move($event)"
+    @pointerup="!locked && controls.end($event)" @pointercancel="!locked && controls.end($event)"
+    @lostpointercapture="!locked && controls.end($event)" @keydown="!locked && controls.keydown($event)"
   >
     <svg class="dial-globe" viewBox="0 0 100 100" aria-hidden="true">
       <defs>
@@ -51,5 +54,6 @@ const tint = computed(() => {
     </svg>
     <span id="lightDot" class="lp-dot" :class="{ 'is-back': globe.back }" aria-hidden="true"
       :style="{ left: globe.left.toFixed(3) + '%', top: globe.top.toFixed(3) + '%' }"></span>
+    <span v-if="locked" class="lp-lock" aria-hidden="true">跟随镜头</span>
   </div>
 </template>

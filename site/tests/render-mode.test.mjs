@@ -54,6 +54,38 @@ test('环境光调到 0 时关闭全部环境光，只保留主光', () => {
   }
 })
 
+test('专业模式内窥镜光源跟随镜头，关闭补光轮廓光与投影', () => {
+  const scene = new Scene(), camera = new PerspectiveCamera(), center = new Vector3(2, -3, 4)
+  camera.position.set(120, 80, 600)
+  camera.lookAt(center)
+  const lights = createLights(scene, camera, center)
+  const { keyLight, fillLight, rimLight, hemiLight } = lights
+  const studio = presetLight('pro')
+  lights.apply(studio, 'pro')
+  const original = [keyLight.position.toArray(), keyLight.intensity, keyLight.shadow.intensity]
+  const scopeLight = { ...studio, kind: 'scope' }
+  lights.apply(scopeLight, 'pro')
+  const towardCamera = new Vector3(0, 0, 1).applyQuaternion(camera.quaternion)
+  const position = keyLight.position.clone().sub(center).normalize()
+  assert.ok(position.distanceTo(towardCamera) < 1e-6, '主光位于镜头一侧')
+  assert.ok(keyLight.intensity > 0)
+  assert.deepEqual([fillLight.intensity, rimLight.intensity, keyLight.shadow.intensity], [0, 0, 0])
+  assert.ok(hemiLight.intensity > 0 && scene.environmentIntensity > 0)
+  // 切回常规光源完整恢复棚拍布光。
+  lights.apply(studio, 'pro')
+  assert.deepEqual([keyLight.position.toArray(), keyLight.intensity, keyLight.shadow.intensity], original)
+  assert.ok(fillLight.intensity > 0 && rimLight.intensity > 0)
+  // 镜头转动后内窥镜主光继续跟随。
+  lights.apply(scopeLight, 'pro')
+  camera.position.set(-260, 40, 520)
+  camera.lookAt(center)
+  camera.updateMatrixWorld()
+  lights.orient(scopeLight)
+  const next = keyLight.position.clone().sub(center).normalize()
+  assert.ok(next.distanceTo(new Vector3(0, 0, 1).applyQuaternion(camera.quaternion)) < 1e-6)
+  assert.ok(next.distanceTo(position) > 0.1)
+})
+
 test('全部肌束都能归一化纵向坐标，轮匝肌保留负值起点', () => {
   const muscles = parts.filter(p => p.kind === 'muscle')
   assert.equal(muscles.length, 70)

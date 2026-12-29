@@ -8,13 +8,17 @@ export interface Direction {
   el: number
 }
 
+export const lightKinds = { studio: '常规', scope: '内窥镜' } as const
+export type LightKind = keyof typeof lightKinds
+
 export interface Light extends Direction {
   bright: number
   temp: number
   ambient: number
+  kind: LightKind
 }
 
-export const defaultLight: Readonly<Light> = { az: 26, el: 35, bright: 164, temp: 0, ambient: 30 }
+export const defaultLight: Readonly<Light> = { az: 26, el: 35, bright: 164, temp: 0, ambient: 30, kind: 'studio' }
 
 export const presets = [
   { id: 'soft', label: '柔光', hint: '恢复默认布光', az: 26, el: 35 },
@@ -31,11 +35,12 @@ export function presetLight(mode: RenderMode, preset: typeof presets[number] = p
     ...defaultLight, az, el,
     bright: id === 'rim' ? 200 : defaultLight.bright,
     ambient: id === 'soft' && mode === 'atlas' ? 50 : defaultLight.ambient,
+    kind: 'studio',
   }
 }
 
 export function lightMatches(light: Light, preset: Light) {
-  return Math.round(light.az) === preset.az && Math.round(light.el) === preset.el &&
+  return light.kind === preset.kind && Math.round(light.az) === preset.az && Math.round(light.el) === preset.el &&
     light.bright === preset.bright && light.temp === preset.temp && light.ambient === preset.ambient
 }
 

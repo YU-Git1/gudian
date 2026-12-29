@@ -40,7 +40,7 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
 
   const fill = new Vector3(-340, 90, 250), rim = new Vector3(-150, 260, -400)
   const key = new Vector3(), rotation = new Euler(), lastRotation = new Quaternion()
-  let lastAz = NaN, lastEl = NaN, professional: boolean | null = null, cachedTemp = NaN
+  let lastAz = NaN, lastEl = NaN, lastKind: boolean | null = null, professional: boolean | null = null, cachedTemp = NaN
 
   // 只改变色温、亮度或悬停高亮时，专业模式可沿用两盏定向光的投影。
   function invalidateShadows() {
@@ -53,14 +53,21 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
   function orient(light: Light, deferRim = false) {
     const { quaternion } = camera
     const rotated = !lastRotation.equals(quaternion)
-    if (lastAz === light.az && lastEl === light.el && !rotated) return
+    const scope = light.kind === 'scope'
+    if (lastKind === scope && lastAz === light.az && lastEl === light.el && !rotated) return
     shadow.needsUpdate = true
     if (rotated && (!deferRim || (frameTick++ & 1) === 0)) rimShadow.needsUpdate = true
     lastRotation.copy(quaternion)
     lastAz = light.az
     lastEl = light.el
-    const { x, y, z } = lightVector(light)
-    key.set(x, y, z).applyQuaternion(quaternion)
+    lastKind = scope
+    // 内窥镜：主光固定在镜头一侧，沿视线方向照进模型，随镜头转动。
+    if (scope) key.set(0, 0, 1)
+    else {
+      const { x, y, z } = lightVector(light)
+      key.set(x, y, z)
+    }
+    key.applyQuaternion(quaternion)
     keyLight.position.copy(center).addScaledVector(key, 620)
     fillLight.position.copy(fill).applyQuaternion(quaternion).add(center)
     rimLight.position.copy(rim).applyQuaternion(quaternion).add(center)
@@ -90,16 +97,18 @@ export function createLights(scene: Scene, camera: PerspectiveCamera, center: Ve
       lastAz = NaN
     }
     const ambient = light.ambient / 100
+    const scope = pro && light.kind === 'scope'
     if (light.temp !== cachedTemp) {
       cachedTemp = light.temp
       keyLight.color.copy(lightColor(light.temp))
     }
     // 柔和摄影棚布光：略降主光、抬高补光与环境光，避免硬质高光与眼眶/鼻底/口角死黑。
-    keyLight.intensity = (pro ? 1.68 : 1.74) * (light.bright / 100)
-    // 环境 0 时关闭半球光、补光、轮廓光与环境贴图，只保留主光，阴影不再被垫亮。
+    // 内窥镜只保留镜头侧主光与环境底光，关掉补光、轮廓光和投影，避免从背侧垫亮。
+    keyLight.intensity = (pro ? 1.68 : 1.74) * (light.bright / 100) * (scope ? 0.86 : 1)
+    shadow.intensity = scope ? 0 : (pro ? 0.80 : 0.62)
     hemiLight.intensity = (pro ? 0.50 : 0.66) * ambient
-    fillLight.intensity = (pro ? 1.30 : 0.84) * ambient
-    rimLight.intensity = (pro ? 1.62 : 0.68) * ambient
+    fillLight.intensity = scope ? 0 : (pro ? 1.30 : 0.84) * ambient
+    rimLight.intensity = scope ? 0 : (pro ? 1.62 : 0.68) * ambient
     scene.environmentIntensity = (pro ? 0.26 : 0.52) * ambient
     orient(light)
   }

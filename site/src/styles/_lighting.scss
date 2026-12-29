@@ -21,8 +21,9 @@
 .lp-head .icon-btn { width: 32px; height: 32px; }
 .lp-mode { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lp-mode button { white-space: nowrap; }
+.lp-kind { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 6px; }
 .lp-main { display: flex; align-items: center; gap: 20px; margin: 20px 12px 20px 4px; }
-.lp-dial-wrap { flex: none; }
+.lp-dial-wrap { position: relative; flex: none; }
 .lp-dial {
   position: relative; touch-action: none; cursor: grab; width: 144px; aspect-ratio: 1;
   border-radius: 50%; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
@@ -47,6 +48,13 @@
 }
 .lp-dial:active .lp-dot { --ds: 1.16; }
 .lp-dial:active .lp-dot.is-back { --ds: 1.05; }
+.lp-dial.is-locked { cursor: default; opacity: .5; }
+.lp-dial.is-locked .lp-dot { opacity: 0; }
+.lp-lock {
+  position: absolute; left: 50%; top: 50%; z-index: 3; transform: translate(-50%, -50%);
+  padding: 3px 9px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  font-size: 12px; font-weight: 550; color: #fff; background: #2a1019d9; border: 1px solid #ff9fbe59;
+}
 .lp-sliders { flex: 1; min-width: 0; display: grid; gap: 10px; }
 .lp-row { position: relative; display: grid; align-items: center; grid-template-columns: 30px minmax(0,1fr); gap: 7px; }
 .lp-row input {
@@ -67,6 +75,8 @@
 .lp-presets button { font-weight: 550; font-size: 14px; border: 1px solid var(--line); border-radius: 12px; height: 33px; }
 .lp-presets button:hover { background: #393939; }
 .lp-presets button.on { background: var(--brand-soft); border-color: var(--brand); color: #fff; }
+.lp-presets button:disabled { opacity: .38; cursor: default; }
+.lp-presets button:disabled:hover { background: rgba(255, 255, 255, .06); }
 @media (max-width: 600px), (max-width: bp.$mobile) and (max-height: bp.$landscape-height) {
   .lp-main { margin: 13px 6px 13px 4px; gap: 14px; }
   .lp-dial { width: clamp(112px,34vw,144px); }
