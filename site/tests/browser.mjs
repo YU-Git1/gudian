@@ -672,7 +672,7 @@ async function run() {
   await click('#helpClose')
   await until(() => find('#helpModal').hidden, '关闭操作说明')
   await click('#menuBtn')
-  await until(() => atlas().state.sidebarOpen && find('#dataSource').getClientRects().length, '重新打开手机侧栏')
+  await until(() => atlas().state.sidebarOpen && find('#openSettings').getClientRects().length, '重新打开手机侧栏')
   await click('#openSettings')
   await until(() => find('#dataSource').getClientRects().length && !atlas().state.sidebarOpen, '重新打开设置并收起侧栏')
   await click('#dataSource')

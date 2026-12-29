@@ -9,7 +9,7 @@ import { appVersion } from '../version'
 import CatalogSection from './CatalogSection.vue'
 import PartRow from './PartRow.vue'
 
-defineEmits<{ settings: [version: boolean] }>()
+const emit = defineEmits<{ settings: [version: boolean] }>()
 const { state, panels, hover } = useAtlas()
 const list = useTemplateRef<HTMLElement>('list')
 const input = useTemplateRef<HTMLInputElement>('input')
@@ -25,6 +25,10 @@ let tabObserver: ResizeObserver | undefined
 function toggle(id: string) {
   if (expanded.has(id)) expanded.delete(id)
   else expanded.add(id)
+}
+function openSettings(version: boolean) {
+  panels.closeSidebar()
+  emit('settings', version)
 }
 
 function resetScroll() {
@@ -245,11 +249,11 @@ onBeforeUnmount(() => tabObserver?.disconnect())
       </template>
     </div>
     <footer class="side-footer">
-      <button id="openSettings" type="button" aria-haspopup="dialog" @click="$emit('settings', false)">
+      <button id="openSettings" type="button" aria-haspopup="dialog" @click="openSettings(false)">
         <i data-ico="gear"><Icon name="gear" /></i>设置
       </button>
       <button id="openVersion" type="button" :aria-label="'版本信息 v' + appVersion" aria-haspopup="dialog"
-        @click="$emit('settings', true)">v {{ appVersion }}</button>
+        @click="openSettings(true)">v {{ appVersion }}</button>
     </footer>
   </aside>
 </template>
