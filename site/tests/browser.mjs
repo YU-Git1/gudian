@@ -400,7 +400,11 @@ async function checkCatalogTabs() {
   await until(() => {
     const box = track.getBoundingClientRect()
     const rect = find('[data-filter="parotid"]').getBoundingClientRect()
-    return rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5 && track.scrollLeft > 0
+    const max = track.scrollWidth - track.clientWidth
+    // 平滑滚动到末尾并等 scroll 事件同步渐隐类后再断言，避免把滚动途中的过渡帧当成最终状态。
+    return rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5 &&
+      track.scrollLeft > 0 && Math.abs(track.scrollLeft - max) <= 1 &&
+      !track.classList.contains('fade-right') && track.classList.contains('fade-left')
   }, '选中腮腺后自动滚动至完整可见')
   check(find('[data-filter="parotid"]').classList.contains('active') &&
     !track.classList.contains('fade-right') && track.classList.contains('fade-left') &&
@@ -733,6 +737,26 @@ async function run() {
     return win.getComputedStyle(panel).transform === 'none' && !panel.getAnimations().length
   }, '底栏滑入')
   await checkLandscapeToolbar()
+  // 窄屏横屏：肌肉增减提示条只占左侧空白区，不能遮住右侧工具按钮与加减面板。
+  await viewport(568, 320)
+  await painted()
+  await click('#btnMuscleUp')
+  await until(() => muscleShown() === 8, '568×320 添加一组肌肉')
+  await click('#btnMuscleDown')
+  await until(() => muscleShown() === 0 && visible().length === 54, '568×320 收回肌肉')
+  const landscapeToast = find('#toast').getBoundingClientRect()
+  const controls = [...win.document.querySelectorAll('.stage .tool-btn, .stage .step-btn, .stage .tissue-step')]
+    .map(control => control.getBoundingClientRect())
+  const overlaps = controls.some(box => landscapeToast.left < box.right && landscapeToast.right > box.left &&
+    landscapeToast.top < box.bottom && landscapeToast.bottom > box.top)
+  check(toastText() === '已移除上直肌、下直肌、内直肌、外直肌' && overlaps === false &&
+    landscapeToast.left >= 0 && landscapeToast.right <= 568 && landscapeToast.top >= 0 && landscapeToast.bottom <= 320 &&
+    find('#toast').scrollWidth <= find('#toast').clientWidth + 1,
+    '568×320 横屏肌肉提示条完整可见，不遮挡右侧工具按钮与加减面板')
+  await viewport(844, 390)
+  await painted()
+  await delay(500)
+  check(await waitIdle(), '横屏视口切换后帧调度恢复静止')
   await click('#btnMuscleUp')
   await until(() => muscleShown() === 8, '横屏添加一组肌肉')
   const muscleMinus = find('#btnMuscleDown')

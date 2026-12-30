@@ -44,7 +44,12 @@
   .peek-head { flex: 1; min-width: 0; }
   .peek-acts { flex: none; }
   .peek-act { flex: none; height: 36px; padding: 0 12px; font-size: 12.5px; }
-  .toast { top: calc(56px + env(safe-area-inset-top)); bottom: auto; }
+  .toast {
+    top: calc(56px + env(safe-area-inset-top)); bottom: auto;
+    /* 横屏右侧停靠工具列，提示条只占左侧剩余区域，避免盖住工具按钮。 */
+    left: calc((100% - var(--landscape-tools) - max(12px, env(safe-area-inset-right))) / 2);
+    max-width: min(calc(100% - var(--landscape-tools) - max(12px, env(safe-area-inset-right)) - 24px), 560px);
+  }
 
   .light-panel {
     left: auto; right: var(--landscape-panel-right);
