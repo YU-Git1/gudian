@@ -28,7 +28,7 @@
 .lp-kind:hover { background: rgba(255, 255, 255, .06); }
 .lp-kind-text { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: 1; }
 .lp-kind-label { font-size: 13px; font-weight: 550; white-space: nowrap; transition: color .15s; }
-.lp-kind-hint { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .15s; }
+.lp-kind-hint { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .15s; }
 .lp-kind.on .lp-kind-label { color: var(--brand-ink); }
 .lp-kind.on .lp-kind-hint { color: var(--brand-ink); opacity: .78; }
 .lp-kind-track {
@@ -75,7 +75,11 @@
   font-size: 12px; font-weight: 550; color: #fff; background: #2a1019d9; border: 1px solid #ff9fbe59;
 }
 .lp-sliders { flex: 1; min-width: 0; display: grid; gap: 10px; }
-.lp-row { position: relative; display: grid; align-items: center; grid-template-columns: 30px minmax(0,1fr); gap: 7px; }
+.lp-row { position: relative; display: grid; align-items: center; grid-template-columns: 30px minmax(0,1fr) 18px; gap: 7px; }
+/* 常驻档位读数（0–10 档）：不拖动也能看清当前亮度 / 色温 / 环境。 */
+.lp-val { font-size: 12px; font-weight: 600; color: var(--ink-3); text-align: right; font-variant-numeric: tabular-nums; transition: color .15s; }
+.lp-row:focus-within .lp-val { color: #fff; }
+.lp-row:has(input:disabled) .lp-val { opacity: .55; }
 .lp-row input {
   --track: linear-gradient(90deg, #474747, #fff);
   appearance: none; height: 30px; min-width: 0; width: 100%; margin: 0; cursor: pointer; background: transparent;
@@ -90,8 +94,6 @@
   background: white; border: 1px solid var(--brand); box-shadow: 0 1px 3px #0007;
 }
 .lp-row input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: white; border: 1px solid var(--brand); }
-.lp-bub { position: absolute; top: -14px; pointer-events: none; transform: translateX(-50%); opacity: 0; color: #171717; background: white; font-size: 12px; padding: 1px 6px; border-radius: 5px; }
-.lp-bub.show { opacity: 1; }
 .lp-presets { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; }
 .lp-presets button { font-weight: 550; font-size: 14px; border: 1px solid var(--line); border-radius: 12px; height: 33px; }
 .lp-presets button:hover { background: #393939; }

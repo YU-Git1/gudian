@@ -117,3 +117,18 @@
 .row .eye .off { display: none; }
 .row.hidden .eye .on { display: none; }
 .row.hidden .eye .off { display: inline-flex; }
+
+/* 桌面与平板横屏：10 个分类两行平铺、全部可见，不再横向滚动或渐隐；
+   手机竖屏保持单行横滑（由目录脚本处理滚动与边缘推一格）。 */
+@media (min-width: bp.$desktop) {
+  .tabs-track { flex-wrap: wrap; overflow: visible; touch-action: auto; }
+  .tabs-track.fade-left,
+  .tabs-track.fade-right,
+  .tabs-track.fade-left.fade-right {
+    -webkit-mask-image: none; mask-image: none;
+  }
+}
+/* 桌面 1024–1279：目录浮层收窄，配合取景安全区避免压住头骨；≥1280 保持 344 宽。 */
+@media (min-width: bp.$desktop) and (max-width: 1279px) {
+  :root { --side: 288px; }
+}

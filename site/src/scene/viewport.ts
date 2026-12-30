@@ -36,9 +36,9 @@ function availableArea(panels: Panels, w: number, h: number, mobile: boolean, ga
   const area = { x0: 8, y0: Math.max(8, (topBar?.bottom ?? 0) + 6), x1: w - 8, y1: h - 8 }
   for (const box of [sidebar, inspector, light, dock, hint]) {
     if (!box) continue
-    // 桌面目录是覆盖在画布上的浮层，不参与取景让位，模型保持原位被侧栏遮挡。
-    if (!mobile && box === sidebar) continue
-    const desktopPanel = !mobile && (box === inspector || box === light)
+    // 桌面目录是画布上的浮层，但始终计入取景安全区：≥1280 只在进入时把模型居中到目录右侧的剩余区域，
+    // 开关目录不重新取景（模型保持原位）；1024–1279 由面板逻辑在开关时平滑让位，避免目录压住模型。
+    const desktopPanel = !mobile && (box === sidebar || box === inspector || box === light)
     const landscapeLight = box === light && mobile && h <= 520
     if (desktopPanel || landscapeLight || (box.h > h * 0.45 && box.w < w * 0.62)) {
       if (box.x + box.w / 2 < w / 2) {

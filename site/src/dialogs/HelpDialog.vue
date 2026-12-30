@@ -10,7 +10,7 @@ const closeButton = useTemplateRef<HTMLButtonElement>('close')
 const instructions = [
   { icon: 'rotate', title: '视角', info: '拖动旋转，双指或滚轮缩放，右键拖动平移' },
   { icon: 'target', title: '聚焦', info: '双击骨块或牙齿放大，点「全局」返回' },
-  { icon: 'panel', title: '目录', info: '点左上角按钮展开；左右滑动分类条或列表切换分类' },
+  { icon: 'panel', title: '目录', info: '点左上角按钮展开；手机可点左右或滑动列表切换分类' },
   { icon: 'eyeOff', title: '显隐', info: '点眼睛切换显示，点分件查看详情与独立显示' },
   { icon: 'ghost', title: '透明', info: '点「透明其他」透过颌骨观察选中牙齿的牙根' },
   { icon: 'layers', title: '牙齿', info: '切到「牙齿」可展开牙列、只看牙齿或查看空牙槽' },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from 'vue'
+import { computed } from 'vue'
 
 const props = defineProps<{
   id: string
@@ -12,33 +12,25 @@ const props = defineProps<{
   disabled?: boolean
 }>()
 const emit = defineEmits<{ change: [value: number] }>()
-const bubble = ref({ left: '', text: '', show: false })
-let timer: ReturnType<typeof setTimeout>
 
-function show(input: HTMLInputElement, value = input.valueAsNumber) {
-  const ratio = (value - props.min) / (props.max - props.min)
-  const left = input.offsetLeft + 10 + ratio * Math.max(0, input.clientWidth - 20)
-  bubble.value = { left: left.toFixed(1) + 'px', text: String(Math.round(ratio * 10)), show: true }
-  clearTimeout(timer)
-  timer = setTimeout(() => { bubble.value.show = false }, 900)
-}
+// 常驻档位读数：滑杆统一显示 0–10 档（底层数值按比例换算），拖动时实时更新。
+const level = computed(() => {
+  const ratio = (props.value - props.min) / (props.max - props.min)
+  return String(Math.round(Math.min(1, Math.max(0, ratio)) * 10))
+})
 
 function change(event: Event, reset = false) {
   const input = event.currentTarget as HTMLInputElement
-  const value = reset ? props.reset : input.valueAsNumber
-  emit('change', value)
-  show(input, value)
+  emit('change', reset ? props.reset : input.valueAsNumber)
 }
-
-onUnmounted(() => clearTimeout(timer))
 </script>
 
 <template>
-  <label class="lp-row">
+  <label class="lp-row" title="双击滑杆恢复默认档位">
     <span>{{ label }}</span>
     <input :id="id" type="range" :min="min" :max="max" :step="step" :value="value" :disabled="disabled"
-      :class="{ temp: id === 'lightTemp' }" :aria-label="label === '环境' ? '环境光' : label"
-      @input="change($event)" @pointerdown="show($event.currentTarget as HTMLInputElement)" @dblclick="change($event, true)">
-    <span class="lp-bub" :class="{ show: bubble.show }" :style="{ left: bubble.left }" aria-hidden="true">{{ bubble.text }}</span>
+      :class="{ temp: id === 'lightTemp' }" :aria-label="label === '环境' ? '环境光' : label" :aria-valuetext="level + ' 档'"
+      @input="change($event)" @dblclick="change($event, true)">
+    <span class="lp-val" aria-hidden="true">{{ level }}</span>
   </label>
 </template>

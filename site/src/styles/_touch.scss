@@ -1,0 +1,59 @@
+/* ============================================================
+   触控命中区（pointer: coarse）：可点目标至少 44×44。
+   视觉尺寸能保持的用透明伪元素扩大命中区；整块控件（页签、列表行、
+   面板按钮等）在触控设备上增高到 44px，桌面鼠标样式不受影响。
+   ============================================================ */
+@media (pointer: coarse) {
+  /* 顶部：品牌胶囊（40 高）与视角按钮（40 高）上下各扩 2px */
+  .lead { position: relative; }
+  .lead::before { content: ""; position: absolute; inset: -2px -4px; }
+  #viewToggle::after { content: ""; position: absolute; inset: -2px; }
+
+  /* 右侧五官 / 肌肉加减：视觉 36×36，命中区 44×44 */
+  .step-btn { position: relative; }
+  .step-btn::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
+
+  /* 目录：头部图标按钮、分类页签、分组头、分件行与底栏统一到 44 高 */
+  .side-head .icon-btn,
+  .part-search .icon-btn,
+  .lp-head .icon-btn { width: 44px; height: 44px; }
+  .tab, .lp-mode button { height: 44px; }
+  .section-fold { height: 44px; }
+  .section-eye { width: 44px; height: 44px; border-radius: 12px; }
+  .sidebar .row { height: auto; min-height: 44px; }
+  .sidebar .row .eye { width: 44px; height: 44px; border-radius: 12px; }
+  .side-footer button { height: 44px; }
+
+  /* 详情：收起条与展开态按钮 */
+  .peek-main { min-height: 44px; }
+  .peek-close { width: 44px; height: 44px; }
+  .peek-act { height: 44px; }
+  .peek-menu .peek-act { height: 44px; }
+  .peek-more-btn { min-height: 44px; }
+  .detail-top .icon-btn { width: 44px; height: 44px; }
+  .act-btn { height: 44px; }
+
+  /* 画布分件标签：视觉 28 高不变，上下各扩 8px 到 44 高 */
+  .tag:not(.tooth)::after { content: ""; position: absolute; inset: -8px -2px; }
+
+  /* 光影面板：模式、内窥镜开关、滑杆与预设 */
+  .lp-kind { min-height: 44px; }
+  .lp-row input { height: 44px; }
+  .lp-presets button { height: 44px; }
+
+  /* 视角下拉 */
+  .views button { height: 44px; }
+
+  /* 弹窗：头部图标按钮与截图格式胶囊（胶囊视觉 32 高不变，上下各扩 6px） */
+  .pref-head .icon-btn,
+  .view-page-head .icon-btn,
+  #prefClose, #shareClose, #sourceClose, #helpClose { width: 44px; height: 44px; }
+  .share-format-btn { position: relative; }
+  .share-format-btn::before { content: ""; position: absolute; inset: -6px 0; }
+
+  /* 320×568 等矮屏竖屏：保持 44px 命中区，面板限高并在内部滚动，给模型留出视野 */
+  @media (max-height: 600px) and (orientation: portrait) {
+    .light-panel { max-height: min(calc(100dvh - 76px), 62dvh); }
+    .lp-sliders { gap: 2px; }
+  }
+}

@@ -8,33 +8,51 @@ export function createPanels(state: AtlasState, afterLayout: AfterLayout) {
   let settleTimer: ReturnType<typeof setTimeout>
   // 手机端打开光影面板前详情底栏是否处于打开状态；关闭光影时据此恢复底栏。
   let sheetBeforeLight = false
+  // 手机端展开目录前详情底栏是否处于打开状态；关闭目录时据此恢复轻量底栏。
+  let sheetBeforeSidebar = false
   const focus = (selector: string) => nextTick(() => {
     document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })
   })
   const adjust = () => afterLayout(rig => rig.reframe(280, state.mobile))
+  // 桌面 1024–1279：侧栏占宽较明显，开关时让模型平滑让出安全区；≥1280 保持原位不动。
+  const narrowDesktop = () => typeof window !== 'undefined' && window.innerWidth < 1280
 
   function openSidebar() {
-    const closedSheet = state.mobile && (state.sheetOpen || state.sheetExpanded)
-    state.sidebarOpen = state.mobile
-    state.sideCollapsed = false
-    if (closedSheet) {
-      // 手机端目录抽屉与底部详情互斥：展开目录时收起已打开的右栏面板。
-      state.sheetOpen = state.sheetExpanded = false
-      afterLayout(rig => rig.fit(360, true))
-    } else if (state.mobile) {
-      // 手机抽屉覆盖在画布上，打开时只平移投影，保留原有取景比例。
-      afterLayout(rig => rig.offset())
+    if (state.mobile) {
+      const closedSheet = state.sheetOpen || state.sheetExpanded
+      sheetBeforeSidebar = closedSheet
+      state.sidebarOpen = true
+      if (closedSheet) {
+        // 手机端目录抽屉与底部详情互斥：展开目录时收起已打开的右栏面板，关闭目录后恢复轻量底栏。
+        state.sheetOpen = state.sheetExpanded = false
+        afterLayout(rig => rig.fit(360, true))
+      } else {
+        // 手机抽屉覆盖在画布上，打开时只平移投影，保留原有取景比例。
+        afterLayout(rig => rig.offset())
+      }
+    } else {
+      state.sideCollapsed = false
+      if (narrowDesktop()) adjust()
     }
-    // 桌面目录是画布上的浮层：展开时不让位，模型保持原位、由侧栏直接遮挡。
     focus(state.searchOpen ? '#searchInput' : '.tab.active')
   }
 
   function closeSidebar() {
     if (state.mobile) {
       state.sidebarOpen = false
-      adjust()
+      if (sheetBeforeSidebar && state.selected) {
+        // 关闭目录后恢复进入前的轻量详情底栏（与关闭光影的恢复规则一致，不恢复展开态）。
+        state.sheetOpen = true
+        state.sheetExpanded = false
+        sheetBeforeSidebar = false
+        afterLayout(rig => rig.fit(340))
+      } else {
+        sheetBeforeSidebar = false
+        adjust()
+      }
     } else {
       state.sideCollapsed = true
+      if (narrowDesktop()) adjust()
     }
     focus('#menuBtn')
   }
@@ -118,6 +136,8 @@ export function createPanels(state: AtlasState, afterLayout: AfterLayout) {
     if (!state.mobile) return desktopInspector(selected)
     if (!selected) return closeInspector()
     // 手机端选中分件时收起左侧目录抽屉，只保留底部分件详情，避免两个面板同时显示。
+    // 从目录里新选分件会直接打开新的详情，不再恢复展开目录前的旧底栏。
+    sheetBeforeSidebar = false
     if (state.sidebarOpen) state.sidebarOpen = false
     if (openSheet && !state.sheetOpen) {
       state.sheetOpen = true

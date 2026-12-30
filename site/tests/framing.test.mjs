@@ -43,7 +43,7 @@ test('手机抽屉滑入首帧即为目录让位，关闭后不再占用投影�
   }
 })
 
-test('桌面目录浮层不参与取景让位，展开收起时镜头不偏移', t => {
+test('桌面目录计入取景安全区：展开时模型居中到目录右侧剩余区域，收起时回到全宽', t => {
   const panel = (w, h, y) => ({
     offsetWidth: w, offsetHeight: h, hidden: false, inert: false,
     getAttribute: () => 'false',
@@ -52,11 +52,12 @@ test('桌面目录浮层不参与取景让位，展开收起时镜头不偏移',
   const { document, getComputedStyle } = globalThis
   t.after(() => Object.assign(globalThis, { document, getComputedStyle }))
   globalThis.getComputedStyle = el => el.style
-  for (const [w, h, sideOpen, dx, x0] of [
-    [1366, 850, true, 0, 8], [1366, 850, false, 0, 8],
-    [1024, 768, true, 0, 8], [1024, 768, false, 0, 8],
+  for (const [w, h, sideOpen, dx, x0, sideWidth] of [
+    [1366, 850, true, -178, 364, 344], [1366, 850, false, 0, 8, 344],
+    [1024, 768, true, -178, 364, 344], [1024, 768, false, 0, 8, 344],
+    [1180, 820, true, -150, 308, 288], [1180, 820, false, 0, 8, 288],
   ]) {
-    const sidebar = panel(344, h - 24, 12)
+    const sidebar = panel(sideWidth, h - 24, 12)
     sidebar.inert = !sideOpen
     sidebar.getAttribute = () => sideOpen ? 'false' : 'true'
     const bar = panel(w - 24, 40, 12)
@@ -68,7 +69,8 @@ test('桌面目录浮层不参与取景让位，展开收起时镜头不偏移',
     assert.equal(region.x0, x0)
     assert.equal(region.x1, w - 8)
     assert.equal(camera.view?.offsetX ?? 0, dx)
-    assert.equal(viewport.layout().safe.x0, x0)
+    // 目录展开时标签安全区用 6px 间距，比取景的 8px 少 2px；收起时保持页面 8px 边距。
+    assert.equal(viewport.layout().safe.x0, sideOpen ? x0 - 2 : x0)
   }
 })
 
@@ -81,7 +83,7 @@ test('桌面和手机横竖屏的初始取景与选中额骨后取景保持原�
   })
   const skull = sceneBounds(entries), frontal = focusBounds(entries[0])
   const direction = new Vector3(...views.third).normalize()
-  // 桌面端目录不参与取景让位；其余边界与距离沿用原版实测，覆盖底部信息条和低高度横屏。
+  // 取景距离沿用原版实测，覆盖桌面全宽、手机竖屏与低高度横屏；目录参与安全区只改变投影中心，不改变取景距离。
   const cases = [
     [1366, 850, 8, 1358, 58, 814, 0.88, skull, 604.294927],
     [1366, 850, 8, 1358, 58, 814, 0.88, frontal, 321.397035],

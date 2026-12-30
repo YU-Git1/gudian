@@ -21,6 +21,8 @@ const placeholder = ref('')
 const status = ref('')
 const ready = ref(false)
 const sharing = ref(false)
+// 触屏（手机 / 平板）用「分享至微信 / 保存至相册」；桌面鼠标用「复制图片 / 保存图片」。
+const coarse = ref(true)
 let job = 0
 
 function release() {
@@ -153,6 +155,7 @@ async function generate() {
 function open(keyboard: boolean) {
   if (!dialog.value || dialog.value.open) return
   atlas.hover(null)
+  coarse.value = window.matchMedia('(pointer: coarse)').matches
   format.value = 'png'
   formatMenu.value = false
   dialog.value.showModal()
@@ -175,11 +178,12 @@ async function share() {
   const show = (message: string) => {
     if (current === image.value) status.value = message
   }
-  const fallback = '请先保存图片，再从微信发送。'
+  const fallback = coarse.value ? '请先保存图片，再从微信发送。' : '请先保存图片，再发送给对方。'
   sharing.value = true
   try {
     const { name, blob } = current
-    if (typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && window.File) {
+    // 桌面端直接复制到剪贴板；触屏端优先调起系统分享面板发送到微信。
+    if (coarse.value && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && window.File) {
       const data = { files: [new File([blob], name, { type: blob.type })] }
       if (navigator.canShare(data)) {
         show('请在系统分享菜单中选择微信。')
@@ -190,7 +194,7 @@ async function share() {
     }
     if (navigator.clipboard?.write && window.ClipboardItem) {
       await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })])
-      show('图片已复制，请到微信聊天中粘贴。')
+      show(coarse.value ? '图片已复制，请到微信聊天中粘贴。' : '图片已复制，可粘贴到聊天或文档中。')
       return
     }
     show(fallback)
@@ -246,15 +250,16 @@ defineExpose({ open })
       </div>
       <div class="share-actions">
         <button type="button" id="shareWechat" :disabled="!ready || sharing" @click="share">
-          <svg class="wechat-mark" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" fill-rule="evenodd">
+          <svg v-if="coarse" class="wechat-mark" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" fill-rule="evenodd">
             <path d="M10 2C5 2 1 5.2 1 9.2c0 2.2 1.2 4.2 3.3 5.6l-.9 2.8 3.2-1.7q1.2.4 2.8.5a7 7 0 0 1-.2-1.6c0-3.8 3.6-6.9 8.1-6.9q.9 0 1.6.2C18.2 4.7 14.4 2 10 2ZM5.8 7a1.15 1.15 0 1 0 2.3 0 1.15 1.15 0 1 0-2.3 0Zm6.2 0a1.15 1.15 0 1 0 2.3 0A1.15 1.15 0 1 0 12 7Z"/>
             <path d="M16.7 8.7c-3.9 0-7 2.7-7 6 0 3.4 3.1 6.1 7 6.1q1.3 0 2.5-.4l2.8 1.5-.8-2.5a5.6 5.6 0 0 0 2.6-4.7c0-3.3-3.2-6-7.1-6ZM13.1 13a.96.96 0 1 0 1.92 0 .96.96 0 1 0-1.92 0Zm5.1 0a.96.96 0 1 0 1.92 0 .96.96 0 1 0-1.92 0Z"/>
           </svg>
-          分享至微信
+          <svg v-else viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>
+          {{ coarse ? '分享至微信' : '复制图片' }}
         </button>
         <button type="button" id="shareSave" :disabled="!ready" @click="saveImage">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
-          保存至相册
+          {{ coarse ? '保存至相册' : '保存图片' }}
         </button>
       </div>
     </div>

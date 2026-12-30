@@ -4,6 +4,23 @@ const win = frame.contentWindow
 const find = selector => win.document.querySelector(selector)
 const atlas = () => win.__atlas
 const visible = () => atlas().entries.filter(entry => entry.mesh.visible)
+// 当前可见分件在屏幕上的投影包围盒（CSS 像素），用于检查模型是否被目录压住或居中到剩余区域。
+function modelScreenBounds() {
+  const { entries, camera } = atlas()
+  const point = new camera.position.constructor()
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+  for (const entry of entries) {
+    if (!entry.mesh.visible) continue
+    const box = entry.mesh.geometry.boundingBox
+    if (!box) continue
+    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+      entry.mesh.localToWorld(point.set(x, y, z)).project(camera)
+      const sx = (point.x * 0.5 + 0.5) * win.innerWidth, sy = (-point.y * 0.5 + 0.5) * win.innerHeight
+      minX = Math.min(minX, sx); maxX = Math.max(maxX, sx); minY = Math.min(minY, sy); maxY = Math.max(maxY, sy)
+    }
+  }
+  return { minX, maxX, minY, maxY }
+}
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
 const checks = []
 const errors = []
@@ -171,6 +188,10 @@ async function checkProLight() {
   }
   check(state.light.az === 62 && keyLight.intensity < key && !keyLight.color.equals(tint) &&
     atlas().scene.environmentIntensity > environment, '专业模式响应光位、亮度、色温与环境调整')
+  await painted()
+  check([...win.document.querySelectorAll('.lp-row')].map(row => row.querySelector('.lp-val').textContent).join() === '4,2,6' &&
+    find('#lightAmbient').getAttribute('aria-valuetext') === '6 档',
+  '光影滑杆右侧常驻显示 0–10 档读数，随滑杆实时更新')
   await click('#softLight')
   check(Object.keys(soft).every(k => state.light[k] === soft[k]) && find('#softLight').ariaPressed === 'true',
     '柔光恢复专业模式默认布光')
@@ -348,7 +369,7 @@ async function checkStickyDetail() {
   check(true, '滚动到底部后吸顶折叠按钮可点击并收起详情')
 }
 
-// 目录顶部 10 个分类单行横向排列：数量准确、文字完整、可滚动、选中后完整可见，切换不改变模型显隐。
+// 目录顶部 10 个分类：桌面与平板横屏两行平铺全部可见（不横向滚动），数量准确、文字完整，切换不改变模型显隐。
 async function checkCatalogTabs() {
   const track = find('.tabs-track')
   const tabs = [...track.querySelectorAll('.tab')]
@@ -356,65 +377,35 @@ async function checkCatalogTabs() {
   check(labels.join(' ') === '骨骼(22) 牙齿(32) 肌肉(70) 眼部(10) 鼻部(8) 口部(4) 外耳(6) 脂肪(16) 筋膜与腱膜(5) 腮腺(2)',
     '目录顶部按顺序显示 10 个分类及数量，合计 175 件')
   const boxes = tabs.map(tab => tab.getBoundingClientRect())
+  const box = track.getBoundingClientRect()
   const style = win.getComputedStyle(track)
   const button = win.getComputedStyle(tabs[0])
-  check(boxes.every(box => Math.abs(box.top - boxes[0].top) < 1) &&
+  const tops = [...new Set(boxes.map(b => Math.round(b.top)))]
+  const rows = tops.map(top => boxes.filter(b => Math.round(b.top) === top))
+  check(tops.length >= 2 &&
+    boxes.every(b => b.left >= box.left - 0.5 && b.right <= box.right + 0.5) &&
+    rows.every(row => row.every((b, i) => i === 0 || Math.abs(b.left - row[i - 1].right - 4) < 1)) &&
     tabs.every(tab => tab.scrollWidth <= tab.clientWidth + 1) &&
-    boxes.every((box, i) => i === 0 || box.left >= boxes[i - 1].right) &&
-    boxes.every(box => box.height === 32) && button.fontSize === '13px' && button.borderTopLeftRadius === '8px' &&
-    Math.round(boxes[1].left - boxes[0].right) === 4,
-    '分类单行不换行，按钮按文字自适应，高度、字号、圆角与间距保持原样，文字无裁切')
-  check(style.overflowX === 'auto' && track.scrollWidth > track.clientWidth && style.scrollbarWidth === 'none' &&
-    style.touchAction === 'pan-x',
-    '分类超出宽度时横向滚动，隐藏原生滚动条并支持触摸滑动')
+    boxes.every(b => b.height === 32) && button.fontSize === '13px' && button.borderTopLeftRadius === '8px',
+    '桌面分类页签分多行平铺、全部可见，按钮按文字自适应，高度、字号、圆角与间距保持原样，文字无裁切')
+  check(style.overflowX === 'visible' && track.scrollWidth <= track.clientWidth + 1 &&
+    !track.classList.contains('fade-left') && !track.classList.contains('fade-right'),
+    '桌面分类全部平铺后不再出现横向滚动与边缘渐隐')
   const hidden = [...atlas().state.hidden].sort().join()
-  check(track.scrollLeft === 0 && track.classList.contains('fade-right') && !track.classList.contains('fade-left'),
-    '分类条起始位置只在右侧显示渐隐提示')
-  track.dispatchEvent(new win.WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true }))
-  await painted()
-  check(track.scrollLeft > 0 && track.classList.contains('fade-left'), '鼠标滚轮可横向滚动分类条并显示左侧渐隐')
-  track.scrollLeft = 0
-  await painted()
-  // 点到最后一个可见分类时向前推一格，把下一个分类露出来；往回点时把前一个分类露出来。
   await click('[data-filter="mouth"]')
-  await until(() => {
-    const box = track.getBoundingClientRect()
-    const mouth = find('[data-filter="mouth"]').getBoundingClientRect()
-    const ear = find('[data-filter="ear"]').getBoundingClientRect()
-    return mouth.left >= box.left && mouth.right <= box.right && ear.left >= box.left && ear.right <= box.right + 1 && track.scrollLeft > 0
-  }, '选中口部后自动向前推一格露出外耳')
-  check(find('[data-filter="mouth"]').classList.contains('active') && atlas().state.filter === 'mouth',
-    '靠右分类选中后连相邻的下一个分类一并可见')
-  await click('[data-filter="muscle"]')
-  await until(() => {
-    const box = track.getBoundingClientRect()
-    const prev = find('[data-filter="teeth"]').getBoundingClientRect()
-    const active = find('[data-filter="muscle"]').getBoundingClientRect()
-    return prev.left >= box.left && prev.right <= box.right && active.left >= box.left && active.right <= box.right
-  }, '点回靠左的肌肉后自动向后推一格露出牙齿')
-  check(find('[data-filter="muscle"]').classList.contains('active') && atlas().state.filter === 'muscle',
-    '靠左分类选中后连相邻的前一个分类一并可见')
-  await click('[data-filter="bone"]')
-  await until(() => track.scrollLeft === 0, '分类条复位到骨骼')
+  await until(() => atlas().state.filter === 'mouth', '切换口部')
+  check(find('[data-filter="mouth"]').classList.contains('active') && visible().length === 54 &&
+    [...atlas().state.hidden].sort().join() === hidden, '口部分类可选中且不改变模型显隐')
   await click('[data-filter="parotid"]')
-  await until(() => {
-    const box = track.getBoundingClientRect()
-    const rect = find('[data-filter="parotid"]').getBoundingClientRect()
-    const max = track.scrollWidth - track.clientWidth
-    // 平滑滚动到末尾并等 scroll 事件同步渐隐类后再断言，避免把滚动途中的过渡帧当成最终状态。
-    return rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5 &&
-      track.scrollLeft > 0 && Math.abs(track.scrollLeft - max) <= 1 &&
-      !track.classList.contains('fade-right') && track.classList.contains('fade-left')
-  }, '选中腮腺后自动滚动至完整可见')
+  await until(() => atlas().state.filter === 'parotid', '切换腮腺')
   check(find('[data-filter="parotid"]').classList.contains('active') &&
-    !track.classList.contains('fade-right') && track.classList.contains('fade-left') &&
     atlas().state.filter === 'parotid' && visible().length === 54 && [...atlas().state.hidden].sort().join() === hidden,
-    '选中靠右分类后完整可见且右侧渐隐消失，模型显隐保持不变')
+    '切换靠后分类不改变模型显隐')
   check(find('#partList .catalog-section .section-fold').textContent.includes('腮腺'), '切换分类后下方显示对应分组')
   await click('[data-filter="bone"]')
-  await until(() => track.scrollLeft === 0, '切回骨骼')
+  await until(() => atlas().state.filter === 'bone', '切回骨骼')
   check(atlas().state.filter === 'bone' && visible().length === 54 && [...atlas().state.hidden].sort().join() === hidden,
-    '切换分类不改变默认显隐，回到骨骼后分类条复位')
+    '切换分类不改变默认显隐，回到骨骼后分类恢复选中')
 }
 
 // 桌面 1366×850 新页面：独立显示换件恢复、仅看分类的恢复/禁用、展开牙列叠加其它分类与仅看分类补显。
@@ -504,6 +495,42 @@ async function checkInteractionFixes() {
     visible().length === 11, '仅看眼部时选择额骨显示 11 件，不显示全部 175 件')
 }
 
+// 桌面窄宽（1024–1279）：目录收窄到 288 并计入取景安全区，开关目录时模型平滑让位、不被目录压住；
+// ≥1280：初始取景居中到目录右侧，开关目录时模型保持原位不动。
+function viewOffsetX() {
+  const view = atlas().camera.view
+  return view && view.enabled ? view.offsetX : 0
+}
+
+async function checkDesktopFraming() {
+  const sidebar = () => find('#sidebar').getBoundingClientRect()
+  await until(() => Math.abs(viewOffsetX() + 150) < 2, '窄桌面初始投影偏移')
+  check(find('#sidebar').offsetWidth === 288 && Math.abs(viewOffsetX() + 150) < 2,
+    '1024×768 桌面目录收窄到 288，初始取景居中到目录右侧剩余区域')
+  let bounds = modelScreenBounds()
+  check(bounds.minX > sidebar().right + 40, '1024×768 初始模型完整位于目录右侧，不被目录压住')
+  await click('#sidebarFold')
+  await until(() => atlas().state.sideCollapsed && Math.abs(viewOffsetX()) < 0.5 && find('#sidebar').inert, '收起目录后投影回到全宽')
+  await until(() => Math.abs((modelScreenBounds().minX + modelScreenBounds().maxX) / 2 - 512) < 30, '收起目录后模型回到全宽居中')
+  bounds = modelScreenBounds()
+  check(bounds.minX < 360, '1024×768 收起目录后模型回到全宽居中')
+  await click('.lead')
+  await until(() => !atlas().state.sideCollapsed && Math.abs(viewOffsetX() + 150) < 2, '展开目录后模型再次让位')
+  await until(() => modelScreenBounds().minX > sidebar().right + 40, '展开目录后模型不被目录压住')
+  check(modelScreenBounds().minX > sidebar().right + 40, '1024×768 重新展开目录后模型再次让位到目录右侧')
+
+  await viewport(1440, 900)
+  await load('/?frame=wide')
+  await delay(700)
+  const position = atlas().camera.position.clone()
+  const offsetBefore = viewOffsetX()
+  check(Math.abs(offsetBefore + 178) < 2, '1440×900 初始取景居中到目录右侧剩余区域')
+  await click('#sidebarFold')
+  await delay(700)
+  check(atlas().state.sideCollapsed && Math.abs(viewOffsetX() - offsetBefore) < 0.01 &&
+    atlas().camera.position.distanceTo(position) < 0.01, '1440×900 收起目录时模型保持原位不动')
+}
+
 async function run() {
   await viewport(1366, 850)
   const resources = await load('/')
@@ -511,6 +538,12 @@ async function run() {
   check(['#openVersion', '.app-version', '.source-credit', '.cl-ver'].every(id => find(id).textContent.includes(version)),
     '页面元信息、目录、设置、数据来源和更新日志版本一致')
   check(find('#sidebar').offsetWidth === 344 && !find('.section-fold[aria-expanded="true"]'), '桌面目录布局与初始折叠状态')
+  await until(() => {
+    const view = atlas().camera.view
+    return Math.abs(((view && view.enabled ? view.offsetX : 0)) + 178) < 2
+  }, '桌面初始取景居中到目录右侧')
+  check(modelScreenBounds().minX > find('#sidebar').getBoundingClientRect().right,
+    '桌面初始取景把模型居中到目录右侧剩余区域，不被目录压住')
   const toolStack = find('.tool-stack').getBoundingClientRect()
   const tissueTools = find('.tissue-tools').getBoundingClientRect()
   const muscleStep = find('.muscle-step').getBoundingClientRect()
@@ -904,6 +937,13 @@ async function run() {
     find('#inspector').classList.contains('open') && !find('#inspector').getAnimations().length, '手机关闭光影恢复详情底栏')
   check(atlas().state.sheetExpanded === false && !find('#inspector').inert && Boolean(find('#inspBody .peek')) &&
     atlas().state.selected === 'P01', '手机关闭光影后恢复可交互的轻量详情底栏')
+  // 手机端打开目录同样会先收起详情底栏，关闭目录后恢复同一轻量底栏（不恢复展开态）。
+  await click('#menuBtn')
+  await until(() => atlas().state.sidebarOpen && !atlas().state.sheetOpen && Boolean(atlas().state.selected), '手机打开目录收起详情底栏')
+  await click('#sidebarClose')
+  await until(() => !atlas().state.sidebarOpen && atlas().state.sheetOpen && Boolean(find('#inspBody .peek')), '手机关闭目录恢复详情底栏')
+  check(atlas().state.selected === 'P01' && atlas().state.sheetExpanded === false && !find('#inspector').inert,
+    '手机关闭目录后恢复进入前的轻量详情底栏')
   await delay(900)
   atlas().camera.position.sub(atlas().controls.target).multiplyScalar(0.45).add(atlas().controls.target)
   await painted()
@@ -917,6 +957,9 @@ async function run() {
   await viewport(1366, 850)
   await load('/?fix=1')
   await checkInteractionFixes()
+  await viewport(1024, 768)
+  await load('/?frame=1')
+  await checkDesktopFraming()
   await viewport(390, 844)
   await load('/?sticky=1')
   await click('#menuBtn')

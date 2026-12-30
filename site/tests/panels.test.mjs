@@ -147,6 +147,106 @@ test('手机端关闭光影后恢复之前的详情底栏，展开态收回到�
   assert.deepEqual(calls, [['reframe', 280, true], ['reframe', 280, true]])
 })
 
+test('手机端关闭目录后恢复进入前的轻量详情底栏，展开态收回到底栏', async t => {
+  const state = {
+    mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false, selected: 'P01',
+    sheetOpen: true, sheetExpanded: true,
+  }
+  const { panels, calls, settle } = setup(t, state)
+  panels.openSidebar()
+  await settle()
+  assert.equal(state.sidebarOpen, true)
+  assert.equal(state.sheetOpen, false)
+  assert.deepEqual(calls, [['fit', 360, true]])
+
+  panels.closeSidebar()
+  await settle()
+  assert.equal(state.sidebarOpen, false)
+  assert.equal(state.sheetOpen, true)
+  assert.equal(state.sheetExpanded, false)
+  assert.deepEqual(calls, [['fit', 360, true], ['fit', 340]])
+
+  // 详情原本收起时打开目录，关闭后不再凭空恢复底栏。
+  state.sheetOpen = false
+  panels.openSidebar()
+  await settle()
+  panels.closeSidebar()
+  await settle()
+  assert.equal(state.sheetOpen, false)
+  assert.deepEqual(calls.slice(2), [['offset'], ['reframe', 280, true]])
+})
+
+test('手机端目录里新选分件或原先未选中时，关闭目录不恢复旧底栏', async t => {
+  const picked = {
+    mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false, selected: 'P01',
+    sheetOpen: true, sheetExpanded: false,
+  }
+  const first = setup(t, picked)
+  first.panels.openSidebar()
+  await first.settle()
+  first.panels.selectionChanged(true)
+  await first.settle()
+  assert.equal(picked.sidebarOpen, false)
+  assert.equal(picked.sheetOpen, true)
+  assert.deepEqual(first.calls, [['fit', 360, true], ['fit', 340]])
+
+  const empty = {
+    mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false, selected: null,
+    sheetOpen: false, sheetExpanded: false,
+  }
+  const second = setup(t, empty)
+  second.panels.openSidebar()
+  await second.settle()
+  second.panels.closeSidebar()
+  await second.settle()
+  assert.equal(empty.sheetOpen, false)
+  assert.deepEqual(second.calls, [['offset'], ['reframe', 280, true]])
+
+  // 打开目录后取消选中，关闭目录不恢复底栏。
+  const cleared = {
+    mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false, selected: 'P01',
+    sheetOpen: true, sheetExpanded: false,
+  }
+  const third = setup(t, cleared)
+  third.panels.openSidebar()
+  await third.settle()
+  cleared.selected = null
+  third.panels.closeSidebar()
+  await third.settle()
+  assert.equal(cleared.sheetOpen, false)
+})
+
+test('桌面 1024–1279：开关目录让模型平滑让位；≥1280 保持原位', async t => {
+  const original = globalThis.window
+  t.after(() => { if (original === undefined) delete globalThis.window; else globalThis.window = original })
+  globalThis.window = { innerWidth: 1180 }
+  const narrow = {
+    mobile: false, sidebarOpen: false, sideCollapsed: true, searchOpen: false,
+    sheetOpen: false, sheetExpanded: false, selected: null,
+  }
+  const first = setup(t, narrow)
+  first.panels.openSidebar()
+  await first.settle()
+  assert.equal(narrow.sideCollapsed, false)
+  assert.deepEqual(first.calls, [['reframe', 280, false]])
+  first.panels.closeSidebar()
+  await first.settle()
+  assert.equal(narrow.sideCollapsed, true)
+  assert.deepEqual(first.calls, [['reframe', 280, false], ['reframe', 280, false]])
+
+  globalThis.window = { innerWidth: 1440 }
+  const wide = {
+    mobile: false, sidebarOpen: false, sideCollapsed: true, searchOpen: false,
+    sheetOpen: false, sheetExpanded: false, selected: null,
+  }
+  const second = setup(t, wide)
+  second.panels.openSidebar()
+  await second.settle()
+  second.panels.closeSidebar()
+  await second.settle()
+  assert.deepEqual(second.calls, [])
+})
+
 test('手机端详情底栏原本收起时，关闭光影不凭空弹出底栏', async t => {
   const state = {
     mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false, selected: 'P01',
