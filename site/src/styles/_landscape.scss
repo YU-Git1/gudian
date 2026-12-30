@@ -11,14 +11,18 @@
   }
   .stage-tools { flex-direction: row; align-items: flex-start; gap: 8px; }
   .tissue-tools { flex-direction: row; align-items: flex-start; gap: 6px; }
-  /* 横屏低高度：滑杆与操作栏合成同一条底栏，低频操作收进「更多」 */
+  /* 横屏低高度：滑杆与操作栏合成同一条底栏，低频操作收进「更多」。
+     刘海屏横屏时左右安全区较大，详情底栏、展开详情、下颌条与更多菜单统一让出安全区。 */
   .inspector {
-    position: fixed; left: auto; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom));
-    width: min(560px, calc(100% - 20px)); max-height: 82dvh; height: auto;
+    position: fixed; left: auto; right: max(10px, env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom));
+    width: min(560px, calc(100% - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right))));
+    max-height: 82dvh; height: auto;
     transform: translateX(calc(100% + 24px)); border-radius: 18px;
   }
   .inspector.open { transform: none; }
-  .inspector.expanded { left: 10px; right: 10px; width: auto; }
+  .inspector.expanded {
+    left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); width: auto;
+  }
   #app:has(#jawDock:not([hidden])) .inspector:not(.expanded) { width: 300px; }
   #app:has(#jawDock:not([hidden])) .inspector:not(.expanded) .peek .meta-text,
   #app:has(#jawDock:not([hidden])) .inspector:not(.expanded) .peek .peek-more { display: none; }
@@ -37,7 +41,7 @@
   // 面板的背景模糊会让固定定位的菜单受面板裁剪，只在菜单展开时允许溢出。
   .inspector:not(.expanded):has(.peek-menu:not([hidden])) { overflow: visible; }
   .peek-menu {
-    position: fixed; right: 10px; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 86;
+    position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 86;
     width: 196px; padding: 8px; border-radius: 14px; background: var(--panel);
     border: 1px solid var(--glass-line); box-shadow: 0 14px 34px rgba(8, 26, 22, .22);
     display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
@@ -47,8 +51,9 @@
   .peek-menu .peek-act.on { background: var(--brand-soft); border-color: #aa506f; color: var(--brand-ink); }
   .peek-menu .peek-act.coral { color: var(--coral); border-color: #925d4d; background: #44342f; }
   .jaw-dock {
-    left: 10px; right: auto; bottom: calc(8px + env(safe-area-inset-bottom));
-    transform: none; width: calc(100% - 20px - 308px); max-width: none;
+    left: max(10px, env(safe-area-inset-left)); right: auto; bottom: calc(8px + env(safe-area-inset-bottom));
+    transform: none;
+    width: calc(100% - 308px - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right))); max-width: none;
     height: 46px; padding: 5px 11px 5px 7px; gap: 8px; border-radius: 18px;
     animation: none; z-index: 77;
   }

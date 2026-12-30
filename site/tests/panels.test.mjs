@@ -125,6 +125,95 @@ test('手机端未打开详情时展开目录保持原投影平移；桌面端�
   assert.deepEqual(second.calls, [])
 })
 
+test('手机端关闭光影后恢复之前的详情底栏，展开态收回到轻量底栏', async t => {
+  const state = {
+    mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false, selected: 'P01',
+    sheetOpen: true, sheetExpanded: true, lightOpen: false, hintGone: false,
+  }
+  const { panels, calls, settle } = setup(t, state)
+  panels.toggleLight()
+  await settle()
+  assert.equal(state.lightOpen, true)
+  assert.equal(state.sheetOpen, false)
+  assert.equal(state.sheetExpanded, false)
+  assert.equal(state.hintGone, true)
+  assert.deepEqual(calls, [['reframe', 280, true]])
+
+  panels.toggleLight(false)
+  await settle()
+  assert.equal(state.lightOpen, false)
+  assert.equal(state.sheetOpen, true)
+  assert.equal(state.sheetExpanded, false)
+  assert.deepEqual(calls, [['reframe', 280, true], ['reframe', 280, true]])
+})
+
+test('手机端详情底栏原本收起时，关闭光影不凭空弹出底栏', async t => {
+  const state = {
+    mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false, selected: 'P01',
+    sheetOpen: false, sheetExpanded: false, lightOpen: false, hintGone: false,
+  }
+  const { panels, settle } = setup(t, state)
+  panels.toggleLight()
+  panels.toggleLight(false)
+  await settle()
+  assert.equal(state.lightOpen, false)
+  assert.equal(state.sheetOpen, false)
+})
+
+test('手机端关闭光影时若已取消选中、目录已展开或面板由选择流程关闭，则不恢复底栏', async t => {
+  const cancelled = {
+    mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false, selected: 'P01',
+    sheetOpen: true, sheetExpanded: false, lightOpen: false, hintGone: false,
+  }
+  const first = setup(t, cancelled)
+  first.panels.toggleLight()
+  cancelled.selected = null
+  first.panels.toggleLight(false)
+  await first.settle()
+  assert.equal(cancelled.sheetOpen, false)
+
+  const drawered = {
+    mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false, selected: 'P01',
+    sheetOpen: true, sheetExpanded: false, lightOpen: false, hintGone: false,
+  }
+  const second = setup(t, drawered)
+  second.panels.toggleLight()
+  drawered.sidebarOpen = true
+  second.panels.toggleLight(false)
+  await second.settle()
+  assert.equal(drawered.sheetOpen, false)
+
+  // 光影打开时点选别的分件：由选择流程负责打开详情并取景，此处不提前恢复。
+  const picking = {
+    mobile: true, sidebarOpen: false, sideCollapsed: false, searchOpen: false, selected: 'P01',
+    sheetOpen: true, sheetExpanded: false, lightOpen: false, hintGone: false,
+  }
+  const third = setup(t, picking)
+  third.panels.toggleLight()
+  await third.settle()
+  third.calls.length = 0
+  third.panels.toggleLight(false, false)
+  await third.settle()
+  assert.equal(picking.lightOpen, false)
+  assert.equal(picking.sheetOpen, false)
+  assert.deepEqual(third.calls, [])
+})
+
+test('桌面端光影面板开关不触碰详情状态', async t => {
+  const state = {
+    mobile: false, sidebarOpen: false, sideCollapsed: true, searchOpen: false, selected: 'P01',
+    sheetOpen: true, sheetExpanded: false, inspectorCollapsed: false, lightOpen: false, hintGone: false,
+  }
+  const { panels, settle } = setup(t, state)
+  panels.toggleLight()
+  panels.toggleLight(false)
+  await settle()
+  assert.equal(state.lightOpen, false)
+  assert.equal(state.sheetOpen, true)
+  assert.equal(state.sheetExpanded, false)
+  assert.equal(state.inspectorCollapsed, false)
+})
+
 test('手机端目录抽屉打开时选中分件，收起目录只保留底部详情', async t => {
   const state = {
     mobile: true, sidebarOpen: true, sideCollapsed: false, searchOpen: false,

@@ -6,6 +6,8 @@ export type AfterLayout = (task: (rig: CameraRig) => void) => void
 
 export function createPanels(state: AtlasState, afterLayout: AfterLayout) {
   let settleTimer: ReturnType<typeof setTimeout>
+  // 手机端打开光影面板前详情底栏是否处于打开状态；关闭光影时据此恢复底栏。
+  let sheetBeforeLight = false
   const focus = (selector: string) => nextTick(() => {
     document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })
   })
@@ -44,7 +46,22 @@ export function createPanels(state: AtlasState, afterLayout: AfterLayout) {
   function toggleLight(open = !state.lightOpen, reframe = true) {
     if (open === state.lightOpen) return
     if (!open && document.activeElement?.closest('#lightPanel')) focus('#btnLight')
-    if (open && state.mobile) state.sheetOpen = state.sheetExpanded = false
+    if (state.mobile) {
+      if (open) {
+        // 光影浮卡与详情底栏互斥：先收起详情，并记下关闭光影后是否需要恢复轻量底栏。
+        sheetBeforeLight = state.sheetOpen && Boolean(state.selected)
+        state.sheetOpen = state.sheetExpanded = false
+      } else {
+        // 仅当调用方需要重新取景（用户主动关闭光影）且选中项仍在、目录未展开时恢复为收起态底栏；
+        // 选件、切展示模式等 reframe=false 的路径由调用方自行处理面板与镜头。
+        const restore = sheetBeforeLight && Boolean(state.selected) && !state.sidebarOpen && reframe
+        sheetBeforeLight = false
+        if (restore) {
+          state.sheetOpen = true
+          state.sheetExpanded = false
+        }
+      }
+    }
     state.lightOpen = open
     if (open) state.hintGone = true
     if (reframe) adjust()

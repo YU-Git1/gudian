@@ -893,6 +893,17 @@ async function run() {
     find('#inspBody [data-act="foldinsp"]').getClientRects().length === 0 &&
     find('.detail-top').lastElementChild.getBoundingClientRect().right > win.innerWidth * 0.8,
     '手机展开详情只在右上角固定折叠与关闭，不再有顶部横条')
+  // 手机端打开光影会先收起详情，关闭光影后恢复为可交互的轻量详情底栏（不恢复展开态）。
+  await click('#btnLight')
+  await until(() => atlas().state.lightOpen && !atlas().state.sheetOpen &&
+    !find('#lightPanel').getAnimations().length, '手机打开光影收起详情底栏')
+  check(find('#inspector').inert && !find('#inspector').classList.contains('open'),
+    '手机光影面板打开时详情底栏收起且不可交互')
+  await click('#lightClose')
+  await until(() => !atlas().state.lightOpen && atlas().state.sheetOpen &&
+    find('#inspector').classList.contains('open') && !find('#inspector').getAnimations().length, '手机关闭光影恢复详情底栏')
+  check(atlas().state.sheetExpanded === false && !find('#inspector').inert && Boolean(find('#inspBody .peek')) &&
+    atlas().state.selected === 'P01', '手机关闭光影后恢复可交互的轻量详情底栏')
   await delay(900)
   atlas().camera.position.sub(atlas().controls.target).multiplyScalar(0.45).add(atlas().controls.target)
   await painted()

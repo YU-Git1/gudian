@@ -3,7 +3,7 @@
 /* 截图按 3:4 输出，预览在手机横屏时给两项操作留出空间。 */
 #shareDialog {
   /* 预览宽度：上限 420，随可用高度等比收窄；操作按钮独立成组排在预览下方。 */
-  --share-w: min(420px, calc(100vw - 54px), max(160px, calc((100dvh - 164px) * .75)));
+  --share-w: min(420px, calc(100vw - 54px), max(160px, calc((100dvh - 164px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .75)));
   width: calc(var(--share-w) + 30px); padding: 0 14px 14px;
   background: rgba(42,42,42,.84);
   -webkit-backdrop-filter: blur(52px); backdrop-filter: blur(52px);
@@ -80,6 +80,6 @@ body:has(#shareDialog[open]) :is(#sidebarFold, .side-footer button) { background
 #shareStatus:not(:empty) { padding: 8px 12px 10px; }
 @media (max-height: bp.$landscape-height) and (min-width: 440px) {
   /* 横屏按可用高度取 3:4 预览宽度，按钮组仍覆盖在预览底部。 */
-  #shareDialog { --share-w: min(260px, calc((100dvh - 94px) * .75)); }
+  #shareDialog { --share-w: min(260px, calc((100dvh - 94px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .75)); }
   #shareDialog .pref-head { padding: 0; height: 46px; }
 }
